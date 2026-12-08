@@ -1,0 +1,70 @@
+{
+  "app": {
+    "name": "CivicDesk",
+    "tagline": "Servicii publice online pentru cetățeni",
+    "skipToContent": "Salt la conținut"
+  },
+  "nav": {
+    "label": "Navigare principală",
+    "home": "Acasă",
+    "citizen": "Cererile mele",
+    "backOffice": "Back office",
+    "admin": "Administrare",
+    "account": "Contul meu"
+  },
+  "language": {
+    "label": "Limba",
+    "switchTo": "Switch to English",
+    "short": "EN"
+  },
+  "auth": {
+    "login": "Autentificare",
+    "logout": "Deconectare",
+    "loginRequired": "Trebuie să vă autentificați pentru a accesa această pagină.",
+    "forbiddenTitle": "Acces interzis",
+    "forbiddenText": "Contul dumneavoastră nu are rolul necesar pentru această pagină.",
+    "error": "Autentificarea a eșuat: {{message}}"
+  },
+  "common": {
+    "loading": "Se încarcă..."
+  },
+  "home": {
+    "title": "Bine ați venit la CivicDesk",
+    "intro": "Depuneți cereri la primărie online, plătiți taxele și urmăriți stadiul dosarului.",
+    "ctaLogin": "Autentificați-vă pentru a începe",
+    "ctaContinue": "Continuați către pagina dumneavoastră"
+  },
+  "citizen": {
+    "title": "Cererile mele",
+    "placeholder": "Aici veți vedea cererile depuse. (Faza 2)"
+  },
+  "backOffice": {
+    "title": "Back office",
+    "placeholder": "Aici va fi coada de dosare a departamentului. (Faza 3)"
+  },
+  "admin": {
+    "title": "Administrare",
+    "placeholder": "Aici veți gestiona tipurile de cereri. (Faza 2)"
+  },
+  "account": {
+    "title": "Contul meu",
+    "fromToken": "Din tokenul de acces (citit în browser)",
+    "fromBackend": "Confirmat de case-service (/api/me)",
+    "username": "Utilizator",
+    "name": "Nume",
+    "email": "Email",
+    "roles": "Roluri",
+    "departments": "Departamente",
+    "none": "—",
+    "backendError": "case-service nu a putut fi contactat: {{message}}"
+  },
+  "roles": {
+    "CITIZEN": "Cetățean",
+    "CLERK": "Funcționar",
+    "HEAD_OF_DEPARTMENT": "Șef de departament",
+    "ADMIN": "Administrator"
+  },
+  "notFound": {
+    "title": "Pagina nu a fost găsită"
+  }
+}

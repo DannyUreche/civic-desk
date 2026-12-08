@@ -1,0 +1,70 @@
+{
+  "app": {
+    "name": "CivicDesk",
+    "tagline": "Online public services for citizens",
+    "skipToContent": "Skip to content"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "citizen": "My requests",
+    "backOffice": "Back office",
+    "admin": "Administration",
+    "account": "My account"
+  },
+  "language": {
+    "label": "Language",
+    "switchTo": "Treceți la română",
+    "short": "RO"
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "loginRequired": "You need to log in to access this page.",
+    "forbiddenTitle": "Access denied",
+    "forbiddenText": "Your account does not have the role required for this page.",
+    "error": "Login failed: {{message}}"
+  },
+  "common": {
+    "loading": "Loading..."
+  },
+  "home": {
+    "title": "Welcome to CivicDesk",
+    "intro": "Submit requests to the city hall online, pay fees and track your case.",
+    "ctaLogin": "Log in to get started",
+    "ctaContinue": "Continue to your page"
+  },
+  "citizen": {
+    "title": "My requests",
+    "placeholder": "Your submitted requests will appear here. (Phase 2)"
+  },
+  "backOffice": {
+    "title": "Back office",
+    "placeholder": "The department queue will appear here. (Phase 3)"
+  },
+  "admin": {
+    "title": "Administration",
+    "placeholder": "Request types will be managed here. (Phase 2)"
+  },
+  "account": {
+    "title": "My account",
+    "fromToken": "From the access token (read in the browser)",
+    "fromBackend": "Confirmed by case-service (/api/me)",
+    "username": "Username",
+    "name": "Name",
+    "email": "Email",
+    "roles": "Roles",
+    "departments": "Departments",
+    "none": "—",
+    "backendError": "Could not reach case-service: {{message}}"
+  },
+  "roles": {
+    "CITIZEN": "Citizen",
+    "CLERK": "Clerk",
+    "HEAD_OF_DEPARTMENT": "Head of department",
+    "ADMIN": "Administrator"
+  },
+  "notFound": {
+    "title": "Page not found"
+  }
+}
