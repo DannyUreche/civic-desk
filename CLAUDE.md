@@ -87,4 +87,42 @@ docker compose ps
 docker compose down          # add -v to wipe data
 ```
 
-More commands are added per service below as they are created.
+### case-service (Java 21, Spring Boot 4.0.x, Maven wrapper)
+
+```powershell
+. .\scripts\set-java.ps1                 # JAVA_HOME for this session only (no global JDK needed)
+cd services\case-service
+.\mvnw.cmd verify                        # build + tests (Testcontainers starts its own Postgres: Docker must run)
+.\mvnw.cmd spring-boot:run               # http://localhost:8081 (reads secrets from ../../.env)
+```
+
+- Endpoints: `GET /health` (public), `GET /api/me` (JWT required).
+- Spring Boot stays on 4.0.x because Flowable 8 is built against it.
+- Migrations: `src/main/resources/db/migration` (Flyway, `V<n>__description.sql`); Hibernate only validates.
+
+### document-service / notification-service (.NET 10)
+
+```powershell
+cd services\document-service             # or services\notification-service
+dotnet test
+dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8083)
+```
+
+### frontend (React + Vite)
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (port fixed: it is registered in Keycloak)
+npm test           # Vitest
+npm run lint       # oxlint
+npm run build      # type-check + production build
+```
+
+## Conventions
+
+- Java packages: `ro.civicdesk.<service>`; .NET namespaces: `<Service>.Api`.
+- Roles come only from the Keycloak token (`realm_access.roles`); the frontend uses them for UI only,
+  the backend enforces them.
+- UI text lives in `frontend/src/i18n/{ro,en}.json`; never hard-code user-facing strings.
+- Tests must not depend on manually started infrastructure (use Testcontainers / WebApplicationFactory).
