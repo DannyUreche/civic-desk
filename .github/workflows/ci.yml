@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Decides which components changed, so unchanged ones are skipped.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      case-service: ${{ steps.filter.outputs.case-service }}
+      dotnet: ${{ steps.filter.outputs.dotnet }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          # First push of a branch (or unknown base): build everything.
+          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then
+            changed="ALL"
+          else
+            changed=$(git diff --name-only "$base" "${{ github.sha }}")
+          fi
+          check() {
+            if [ "$changed" = "ALL" ] || echo "$changed" | grep -qE "$2"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          check case-service '^(services/case-service/|\.github/workflows/)'
+          check dotnet       '^(services/(document|notification)-service/|\.github/workflows/)'
+          check frontend     '^(frontend/|\.github/workflows/)'
+          check infra        '^(docker-compose\.yml|\.env\.example|infra/|\.github/workflows/)'
+
+  case-service:
+    needs: changes
+    if: needs.changes.outputs.case-service == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/case-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Testcontainers uses the Docker engine preinstalled on GitHub runners.
+      - run: ./mvnw -B verify
+
+  dotnet:
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [document-service, notification-service]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  infra:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate docker compose file
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Validate Keycloak realm JSON
+        run: python3 -m json.tool infra/docker/keycloak/civicdesk-realm.json > /dev/null
