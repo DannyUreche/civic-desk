@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: case-service
+  # Local development: read secrets (e.g. CASE_DB_PASSWORD) from the git-ignored .env at the repo root.
+  config:
+    import: optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${CASE_DB_HOST:localhost}:${POSTGRES_HOST_PORT:5442}/case_db
+    username: case_user
+    password: ${CASE_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # the schema is owned by Flyway migrations
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/civicdesk}
+          audiences: case-service
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+civicdesk:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
