@@ -7,7 +7,8 @@ A digital public-services portal for a Romanian city hall.
   (human in the loop – the AI never decides alone).
 - **Approved requests** produce a PDF certificate with a QR code that anyone can verify on a public page.
 
-> Status: work in progress – Phase 1 (skeleton, infrastructure, login).
+> Status: work in progress. Phase 1 done: infrastructure, Keycloak login for every role,
+> service skeletons with health checks, CI.
 
 ## Architecture (overview)
 
@@ -21,9 +22,26 @@ A digital public-services portal for a Romanian city hall.
 
 ## Getting started
 
+Prerequisites: Docker Desktop, JDK 21+, .NET 10 SDK, Node 22+.
+
 ```powershell
-Copy-Item .env.example .env
-docker compose up -d
+Copy-Item .env.example .env          # then change the passwords in .env
+docker compose up -d                 # Postgres, Keycloak, RabbitMQ, MinIO, Mailpit
+
+. .\scripts\set-java.ps1
+cd services\case-service; .\mvnw.cmd spring-boot:run      # http://localhost:8081
+cd frontend; npm install; npm run dev                     # http://localhost:5173
 ```
+
+Log in with one of the demo users (`citizen.ion`, `clerk.urbanism`, `head.urbanism`, `admin`, ...)
+using the `DEMO_USER_PASSWORD` from your `.env`.
+
+| Tool | URL |
+|---|---|
+| Web app | http://localhost:5173 |
+| Keycloak admin | http://localhost:8180 |
+| RabbitMQ UI | http://localhost:15672 |
+| MinIO console | http://localhost:9001 |
+| Mailpit (emails) | http://localhost:8025 |
 
 See [CLAUDE.md](CLAUDE.md) for all commands and conventions, and [docs/adr](docs/adr) for design decisions.
