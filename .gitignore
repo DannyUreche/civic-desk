@@ -1,0 +1,40 @@
+# --- Secrets & local env (never commit) ---
+.env
+.env.*
+!.env.example
+*.local.json
+*.pfx
+*.pem
+*.key
+appsettings.*.local.json
+application-local.yml
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Java / Maven ---
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- .NET ---
+bin/
+obj/
+*.user
+TestResults/
+
+# --- Node / frontend ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# --- Logs ---
+*.log
