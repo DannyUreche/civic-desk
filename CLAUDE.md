@@ -35,10 +35,45 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | Service | URL / port | Notes |
 |---|---|---|
 | PostgreSQL | `localhost:5442` | one DB + owner per service (`case_db`/`case_user`, ...) + `keycloak`; host port via `POSTGRES_HOST_PORT` |
-| Keycloak | http://localhost:8180 | realm `civicdesk`, admin console user from `.env` |
+| Keycloak | http://localhost:8180 | realm `civicdesk`, admin console user from `.env`; health on container port 9000 |
 | RabbitMQ | `localhost:5672`, UI http://localhost:15672 | |
 | MinIO | API http://localhost:9000, console http://localhost:9001 | community image `pgsty/minio`; buckets created by `minio-init` |
 | Mailpit | SMTP `localhost:1025`, UI http://localhost:8025 | |
+
+## Keycloak realm `civicdesk`
+
+Imported on first start from `infra/docker/keycloak/civicdesk-realm.json` (skipped if the realm
+already exists: to re-import, `docker compose down -v` or delete the realm in the admin console).
+
+- Realm roles: `CITIZEN`, `CLERK`, `HEAD_OF_DEPARTMENT`, `ADMIN` (claim `realm_access.roles`).
+- Departments are groups under `/departments` (`TAX`, `URBANISM`, `PUBLIC_WORKS`), exposed in the
+  `departments` token claim.
+- Access tokens carry `aud: case-service`.
+- Clients: `civicdesk-frontend` (public, Authorization Code + PKCE S256),
+  `civicdesk-dev-cli` (public, password grant – local testing only).
+- Demo users (password = `DEMO_USER_PASSWORD` from `.env`, never committed):
+
+| Username | Roles | Department |
+|---|---|---|
+| `citizen.ion` | CITIZEN | – |
+| `citizen.maria` | CITIZEN | – |
+| `clerk.taxe` | CLERK | TAX |
+| `clerk.urbanism` | CLERK | URBANISM |
+| `head.urbanism` | CLERK, HEAD_OF_DEPARTMENT | URBANISM |
+| `admin` | ADMIN | – |
+
+Get a token from PowerShell (local testing):
+
+```powershell
+$t = Invoke-RestMethod -Method Post http://localhost:8180/realms/civicdesk/protocol/openid-connect/token `
+  -Body @{ grant_type='password'; client_id='civicdesk-dev-cli'; username='citizen.ion'; password='<DEMO_USER_PASSWORD>' }
+$t.access_token
+```
+
+## Local resources
+
+The machine has 8 GB RAM: Keycloak is capped (`-Xmx512m`, `mem_limit: 900m`). Stop containers of
+other projects while working on CivicDesk.
 
 ## Commands (PowerShell)
 

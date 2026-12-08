@@ -1,0 +1,179 @@
+{
+  "realm": "civicdesk",
+  "displayName": "CivicDesk",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "loginWithEmailAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ro", "en"],
+  "defaultLocale": "ro",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      { "name": "CITIZEN", "description": "Citizen who submits and tracks requests" },
+      { "name": "CLERK", "description": "City hall clerk who processes requests of a department" },
+      { "name": "HEAD_OF_DEPARTMENT", "description": "Head of department who approves requests" },
+      { "name": "ADMIN", "description": "Administrator who manages request types and users" }
+    ]
+  },
+  "defaultRoles": ["CITIZEN"],
+  "groups": [
+    {
+      "name": "departments",
+      "subGroups": [
+        { "name": "TAX", "attributes": { "displayName": ["Directia Taxe si Impozite"] } },
+        { "name": "URBANISM", "attributes": { "displayName": ["Directia Urbanism"] } },
+        { "name": "PUBLIC_WORKS", "attributes": { "displayName": ["Directia Servicii Publice"] } }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "civicdesk-frontend",
+      "name": "CivicDesk web app",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:5173",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-case-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "case-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "departments",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "departments",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "civicdesk-dev-cli",
+      "name": "Developer CLI (password grant, local testing only)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-case-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "case-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "departments",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "departments",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "citizen.ion",
+      "firstName": "Ion",
+      "lastName": "Popescu",
+      "email": "ion.popescu@example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CITIZEN"]
+    },
+    {
+      "username": "citizen.maria",
+      "firstName": "Maria",
+      "lastName": "Ionescu",
+      "email": "maria.ionescu@example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CITIZEN"]
+    },
+    {
+      "username": "clerk.taxe",
+      "firstName": "Andrei",
+      "lastName": "Dumitrescu",
+      "email": "andrei.dumitrescu@primaria.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CLERK"],
+      "groups": ["/departments/TAX"]
+    },
+    {
+      "username": "clerk.urbanism",
+      "firstName": "Elena",
+      "lastName": "Constantinescu",
+      "email": "elena.constantinescu@primaria.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CLERK"],
+      "groups": ["/departments/URBANISM"]
+    },
+    {
+      "username": "head.urbanism",
+      "firstName": "Mihai",
+      "lastName": "Stanciu",
+      "email": "mihai.stanciu@primaria.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CLERK", "HEAD_OF_DEPARTMENT"],
+      "groups": ["/departments/URBANISM"]
+    },
+    {
+      "username": "admin",
+      "firstName": "Ana",
+      "lastName": "Marin",
+      "email": "ana.marin@primaria.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}
