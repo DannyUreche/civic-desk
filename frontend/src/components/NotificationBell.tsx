@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { fetchUnreadCount, NOTIFICATIONS_CHANGED } from '../api/notificationApi'
+import { useAccessToken } from '../auth/useAccessToken'
+
+const POLL_MS = 30_000
+
+/** Link to the inbox with the unread count, polled every 30 s and refreshed after read changes. */
+export function NotificationBell() {
+  const { t } = useTranslation()
+  const token = useAccessToken()
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+    const load = () => {
+      fetchUnreadCount(token, controller.signal)
+        .then(setCount)
+        .catch(() => {
+          // The bell is a hint: if notification-service is down the rest of the app keeps working.
+        })
+    }
+    load()
+    const timer = window.setInterval(load, POLL_MS)
+    window.addEventListener(NOTIFICATIONS_CHANGED, load)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      window.removeEventListener(NOTIFICATIONS_CHANGED, load)
+    }
+  }, [token])
+
+  const label = count > 0 ? t('notifications.bellUnread', { count }) : t('notifications.title')
+  return (
+    <Link to="/notifications" className="relative rounded p-2 text-blue-900 hover:bg-blue-100" aria-label={label} title={label}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-700 px-1 text-center text-xs font-bold text-white"
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </Link>
+  )
+}

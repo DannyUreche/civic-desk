@@ -11,6 +11,7 @@ import { HomePage } from './pages/HomePage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { ServicesCatalogPage } from './pages/ServicesCatalogPage'
 
 export function App() {
@@ -80,6 +81,14 @@ export function App() {
           element={
             <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN']}>
               <AccountPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="notifications"
+          element={
+            <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN']}>
+              <NotificationsPage />
             </RequireRole>
           }
         />

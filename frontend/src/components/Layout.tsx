@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { NavLink, Outlet } from 'react-router'
 import { useRoles } from '../auth/useRoles'
 import { LanguageToggle } from './LanguageToggle'
+import { NotificationBell } from './NotificationBell'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded px-3 py-2 ${isActive ? 'bg-blue-900 text-white' : 'text-blue-900 hover:bg-blue-100'}`
@@ -70,6 +71,7 @@ export function Layout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {auth.isAuthenticated && <NotificationBell />}
             <LanguageToggle />
             {auth.isAuthenticated ? (
               <button

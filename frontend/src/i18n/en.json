@@ -11,7 +11,8 @@
     "backOffice": "Back office",
     "admin": "Administration",
     "account": "My account",
-    "services": "Services"
+    "services": "Services",
+    "notifications": "Notifications"
   },
   "language": {
     "label": "Language",
@@ -306,5 +307,17 @@
     "action": "Action",
     "entity": "Object and details",
     "hash": "Hash"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Messages about your requests and about your department's work.",
+    "empty": "You have no notifications.",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "unread": "Unread",
+    "open": "Open the request",
+    "unreadOnly": "Unread only",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread"
   }
 }

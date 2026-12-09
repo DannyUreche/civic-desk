@@ -11,7 +11,8 @@
     "backOffice": "Back office",
     "admin": "Administrare",
     "account": "Contul meu",
-    "services": "Servicii"
+    "services": "Servicii",
+    "notifications": "Notificări"
   },
   "language": {
     "label": "Limba",
@@ -309,5 +310,18 @@
     "action": "Acțiune",
     "entity": "Obiect și detalii",
     "hash": "Hash"
+  },
+  "notifications": {
+    "title": "Notificări",
+    "intro": "Mesajele despre cererile dumneavoastră și despre activitatea din departament.",
+    "empty": "Nu aveți notificări.",
+    "markAllRead": "Marchează toate ca citite",
+    "markRead": "Marchează ca citită",
+    "unread": "Necitită",
+    "open": "Deschide cererea",
+    "unreadOnly": "Doar necitite",
+    "bellUnread_one": "Notificări, {{count}} necitită",
+    "bellUnread_few": "Notificări, {{count}} necitite",
+    "bellUnread_other": "Notificări, {{count}} de necitite"
   }
 }
