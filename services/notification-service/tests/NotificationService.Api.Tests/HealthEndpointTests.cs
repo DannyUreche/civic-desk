@@ -1,10 +1,10 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using NotificationService.Api.Tests.Infrastructure;
 
 namespace NotificationService.Api.Tests;
 
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection(NotificationServiceFixtureGroup.Name)]
+public sealed class HealthEndpointTests(NotificationServiceFactory factory)
 {
     [Fact]
     public async Task HealthReturnsHealthy()
