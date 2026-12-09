@@ -20,9 +20,15 @@ export function deleteDocument(token: string, id: string): Promise<void> {
   return request<void>(api, `/api/documents/${id}`, { method: 'DELETE', token })
 }
 
+/** Clerks and heads of department: documents of a case in their department (read-only). */
+export function fetchStaffDocuments(token: string, caseId: string, signal?: AbortSignal): Promise<StoredDocument[]> {
+  return request<StoredDocument[]>(api, `/api/staff/documents?caseId=${caseId}`, { token, signal })
+}
+
 /** Downloads with the bearer token (a plain link cannot send it) and opens the browser's save dialog. */
-export async function downloadDocument(token: string, document: StoredDocument): Promise<void> {
-  const response = await fetch(`${api}/api/documents/${document.id}/content`, {
+export async function downloadDocument(token: string, document: StoredDocument, asStaff = false): Promise<void> {
+  const base = asStaff ? '/api/staff/documents' : '/api/documents'
+  const response = await fetch(`${api}${base}/${document.id}/content`, {
     headers: { Authorization: `Bearer ${token}` },
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)

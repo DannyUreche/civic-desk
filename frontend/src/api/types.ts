@@ -55,6 +55,8 @@ export interface RequestType {
   slaDays: number
   fee: number
   processKey: string
+  /** Adds the head-of-department approval step to the workflow. */
+  requiresApproval: boolean
   formSchema: FormSchema
   requiredDocuments: RequiredDocument[]
   active: boolean
@@ -82,6 +84,8 @@ export type CaseStatus =
 
 export interface TimelineEntry {
   type: string
+  /** false for internal steps (assignment, proposals, SLA breach), shown only in the back office */
+  visibleToApplicant: boolean
   fromStatus: CaseStatus | null
   toStatus: CaseStatus | null
   actorName: string
@@ -106,8 +110,67 @@ export interface CaseDetail extends CaseSummary {
   feeAmount: number
   paymentReference: string | null
   paidAt: string | null
+  /** Shown to the citizen only when the case was rejected. */
+  decisionReason: string | null
   timeline: TimelineEntry[]
   version: number
+}
+
+// --- Back office (phase 3) ---
+
+export type SlaState = 'ON_TRACK' | 'DUE_SOON' | 'OVERDUE' | 'PAUSED' | 'CLOSED'
+export type QueueScope = 'UNASSIGNED' | 'MINE' | 'APPROVALS' | 'ALL'
+export type BackOfficeAction = 'CLAIM' | 'RELEASE' | 'REQUEST_INFO' | 'DECIDE' | 'CONFIRM' | 'RETURN'
+export type Decision = 'APPROVE' | 'REJECT'
+
+export interface QueueItem {
+  id: string
+  registrationNumber: string
+  requestTypeCode: string
+  requestTypeName: LocalizedText
+  department: string
+  status: CaseStatus
+  applicantName: string
+  submittedAt: string
+  slaDueAt: string | null
+  slaState: SlaState
+  assigneeName: string | null
+}
+
+export interface BackOfficeCase extends Omit<QueueItem, 'assigneeName'> {
+  applicantEmail: string | null
+  formData: FormData
+  feeAmount: number
+  paymentReference: string | null
+  paidAt: string | null
+  requiresApproval: boolean
+  assigneeName: string | null
+  proposedByName: string | null
+  proposedDecision: Decision | null
+  decisionReason: string | null
+  timeline: TimelineEntry[]
+  allowedActions: BackOfficeAction[]
+  version: number
+}
+
+export interface AuditEntry {
+  id: number
+  occurredAt: string
+  actorId: string
+  actorName: string
+  actorRoles: string
+  action: string
+  entityType: string
+  entityId: string
+  details: string
+  prevHash: string
+  hash: string
+}
+
+export interface AuditVerification {
+  valid: boolean
+  checkedEntries: number
+  firstBrokenId: number | null
 }
 
 export interface SubmitResult {
