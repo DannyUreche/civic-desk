@@ -17,6 +17,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 - **Never commit secrets**: real values live in `.env` (git-ignored); only `.env.example` is committed.
 - Work proceeds in phases; stop after each phase for review.
 - Record important decisions as ADRs in `docs/adr/` (see `docs/adr/0000-template.md`).
+- The code is proprietary (`LICENSE`, ADR 0007): never add an open-source license or license headers from other projects.
 
 ## Layout
 

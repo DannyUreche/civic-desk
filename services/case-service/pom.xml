@@ -18,6 +18,18 @@
     <name>case-service</name>
     <description>CivicDesk case management: requests, workflow, audit log</description>
 
+    <licenses>
+        <license>
+            <name>Proprietary - All rights reserved</name>
+            <url>LICENSE</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Daniel Ureche</name>
+        </developer>
+    </developers>
+
     <properties>
         <java.version>21</java.version>
         <!-- Compile for Java 21 even when a newer JDK runs Maven. -->

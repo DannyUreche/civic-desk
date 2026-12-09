@@ -45,3 +45,10 @@ using the `DEMO_USER_PASSWORD` from your `.env`.
 | Mailpit (emails) | http://localhost:8025 |
 
 See [CLAUDE.md](CLAUDE.md) for all commands and conventions, and [docs/adr](docs/adr) for design decisions.
+
+## License
+
+Copyright (c) 2026 Daniel Ureche. All rights reserved.
+
+This repository is published for portfolio viewing only. No license is granted to copy, modify,
+distribute or reuse any part of it without prior written permission. See [LICENSE](LICENSE).

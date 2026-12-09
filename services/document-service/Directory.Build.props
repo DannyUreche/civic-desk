@@ -5,5 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Authors>Daniel Ureche</Authors>
+    <Copyright>Copyright (c) 2026 Daniel Ureche. All rights reserved.</Copyright>
   </PropertyGroup>
 </Project>
