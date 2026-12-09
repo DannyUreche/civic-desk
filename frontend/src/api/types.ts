@@ -224,3 +224,13 @@ export interface PreCheckReport {
   warningCount: number
   documents: DocumentPreCheck[]
 }
+
+/** Certificate of an approved case (ADR 0014). */
+export interface Certificate {
+  id: string
+  certificateNumber: string
+  registrationNumber: string
+  issuedAt: string
+  sha256: string
+  verificationCode: string
+}

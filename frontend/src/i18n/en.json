@@ -12,7 +12,9 @@
     "admin": "Administration",
     "account": "My account",
     "services": "Services",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "track": "Track a request",
+    "verify": "Verify a certificate"
   },
   "language": {
     "label": "Language",
@@ -198,7 +200,8 @@
     "ALREADY_ASSIGNED": "Another clerk has already picked up this case.",
     "FOUR_EYES": "You cannot approve your own proposal.",
     "NO_ACTIVE_TASK": "The case is no longer waiting for this step. Reload the page.",
-    "UNKNOWN_PROCESS": "The process does not exist."
+    "UNKNOWN_PROCESS": "The process does not exist.",
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Please try again in 15 minutes."
   },
   "status": {
     "DRAFT": "Draft",
@@ -353,5 +356,36 @@
       "AI_INCOMPLETE": "The document looks incomplete (cut off or missing pages).",
       "AI_NOT_A_DOCUMENT": "The file does not look like an official document."
     }
+  },
+  "track": {
+    "title": "Track a request",
+    "intro": "Enter the registration number and access code you received when you submitted the request. No account needed.",
+    "number": "Registration number",
+    "code": "Access code",
+    "submit": "Check",
+    "notFound": "No request matches this number and code. Please check what you typed."
+  },
+  "verify": {
+    "title": "Verify a certificate",
+    "intro": "Scan the QR code on the certificate or type the code printed under it.",
+    "code": "Verification code",
+    "submit": "Verify",
+    "notFound": "This certificate does not exist. The document may be forged.",
+    "valid": "Authentic certificate, issued through CivicDesk.",
+    "document": "Document",
+    "number": "Certificate number",
+    "holder": "Holder (initials)",
+    "issuedAt": "Issued on",
+    "fileLabel": "Also check the PDF file (optional)",
+    "fileHint": "The file is not uploaded anywhere: its fingerprint is computed in your browser and compared with the issued certificate.",
+    "fileMatch": "The file is identical to the issued certificate.",
+    "fileMismatch": "The file differs from the issued certificate (it was changed or is another document)."
+  },
+  "certificate": {
+    "title": "Your certificate is ready",
+    "pending": "The certificate is being generated, check again in a few seconds.",
+    "issued": "Certificate {{number}} was issued on {{date}}.",
+    "download": "Download the certificate (PDF)",
+    "verifyHint": "Anyone can verify it with the code:"
   }
 }

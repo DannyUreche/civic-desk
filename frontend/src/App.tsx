@@ -12,6 +12,8 @@ import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { NotificationsPage } from './pages/NotificationsPage'
+import { TrackPage } from './pages/TrackPage'
+import { VerifyPage } from './pages/VerifyPage'
 import { ServicesCatalogPage } from './pages/ServicesCatalogPage'
 
 export function App() {
@@ -20,6 +22,9 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="services" element={<ServicesCatalogPage />} />
+        <Route path="track" element={<TrackPage />} />
+        <Route path="verify" element={<VerifyPage />} />
+        <Route path="verify/:code" element={<VerifyPage />} />
         <Route
           path="citizen"
           element={

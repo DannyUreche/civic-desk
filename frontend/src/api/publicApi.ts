@@ -1,0 +1,47 @@
+import { config } from '../config'
+import { request } from './http'
+import type { CaseStatus, LocalizedText } from './types'
+
+/** Progress of a case as shown to anyone holding its registration number and access code. */
+export interface PublicCaseStatus {
+  registrationNumber: string
+  requestTypeName: LocalizedText
+  status: CaseStatus
+  submittedAt: string | null
+  slaDueAt: string | null
+  closedAt: string | null
+  steps: { type: string; status: CaseStatus | null; at: string }[]
+}
+
+/** Public data of an issued certificate (ADR 0014). */
+export interface CertificateVerification {
+  certificateNumber: string
+  registrationNumber: string
+  requestTypeNameRo: string
+  requestTypeNameEn: string
+  holderInitials: string
+  issuedAt: string
+  sha256: string
+}
+
+/** POST so the access code stays out of URLs and logs. */
+export function trackCase(registrationNumber: string, accessCode: string): Promise<PublicCaseStatus> {
+  return request<PublicCaseStatus>(config.caseApiUrl, '/api/public/cases/track', {
+    method: 'POST',
+    body: { registrationNumber, accessCode },
+  })
+}
+
+export function verifyCertificate(code: string, signal?: AbortSignal): Promise<CertificateVerification> {
+  return request<CertificateVerification>(
+    config.documentApiUrl,
+    `/api/public/certificates/${encodeURIComponent(code.trim())}`,
+    { signal },
+  )
+}
+
+/** SHA-256 of a file, computed in the browser: the file never leaves the user's computer. */
+export async function sha256Hex(file: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}

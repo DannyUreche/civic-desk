@@ -6,6 +6,7 @@ import { downloadDocument, fetchCaseDocuments } from '../api/documentApi'
 import { ApiError } from '../api/http'
 import type { CaseDetail, RequestType, StoredDocument } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
+import { CertificatePanel } from '../components/CertificatePanel'
 import { DocumentUploader } from '../components/DocumentUploader'
 import { FormDataList } from '../components/FormDataList'
 import { StatusBadge } from '../components/StatusBadge'
@@ -46,6 +47,7 @@ export function CaseDetailPage() {
       {detail.status === 'NEEDS_INFO' && (
         <InfoRequestPanel token={token} detail={detail} type={type} documents={documents ?? []} onDone={reload} />
       )}
+      {detail.status === 'APPROVED' && <CertificatePanel caseId={detail.id} />}
       {detail.status === 'REJECTED' && detail.decisionReason && (
         <div className="rounded border-2 border-red-400 bg-red-50 p-4">
           <h2 className="font-semibold text-red-900">{t('case.rejectionReason')}</h2>

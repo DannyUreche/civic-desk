@@ -1,6 +1,6 @@
 import { config } from '../config'
 import { request } from './http'
-import type { PreCheckReport, StoredDocument } from './types'
+import type { Certificate, PreCheckReport, StoredDocument } from './types'
 
 const api = config.documentApiUrl
 
@@ -30,17 +30,28 @@ export function fetchPreCheck(token: string, caseId: string, signal?: AbortSigna
   return request<PreCheckReport>(api, `/api/staff/documents/pre-check?caseId=${caseId}`, { token, signal })
 }
 
+/** The certificate of the citizen's approved case; 404 (ApiError) while it is being issued. */
+export function fetchCertificate(token: string, caseId: string, signal?: AbortSignal): Promise<Certificate> {
+  return request<Certificate>(api, `/api/certificates?caseId=${caseId}`, { token, signal })
+}
+
+export async function downloadCertificate(token: string, certificate: Certificate): Promise<void> {
+  await saveFrom(`${api}/api/certificates/${certificate.id}/content`, token, `${certificate.certificateNumber}.pdf`)
+}
+
 /** Downloads with the bearer token (a plain link cannot send it) and opens the browser's save dialog. */
 export async function downloadDocument(token: string, document: StoredDocument, asStaff = false): Promise<void> {
   const base = asStaff ? '/api/staff/documents' : '/api/documents'
-  const response = await fetch(`${api}${base}/${document.id}/content`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+  await saveFrom(`${api}${base}/${document.id}/content`, token, document.fileName)
+}
+
+async function saveFrom(url: string, token: string, fileName: string): Promise<void> {
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const url = URL.createObjectURL(await response.blob())
+  const objectUrl = URL.createObjectURL(await response.blob())
   const link = window.document.createElement('a')
-  link.href = url
-  link.download = document.fileName
+  link.href = objectUrl
+  link.download = fileName
   link.click()
-  URL.revokeObjectURL(url)
+  URL.revokeObjectURL(objectUrl)
 }

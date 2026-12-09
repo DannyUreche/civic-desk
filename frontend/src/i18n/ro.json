@@ -12,7 +12,9 @@
     "admin": "Administrare",
     "account": "Contul meu",
     "services": "Servicii",
-    "notifications": "Notificări"
+    "notifications": "Notificări",
+    "track": "Verifică o cerere",
+    "verify": "Verifică un certificat"
   },
   "language": {
     "label": "Limba",
@@ -200,7 +202,8 @@
     "ALREADY_ASSIGNED": "Cererea a fost deja preluată de alt funcționar.",
     "FOUR_EYES": "Nu puteți aproba propria propunere.",
     "NO_ACTIVE_TASK": "Cererea nu mai așteaptă acest pas. Reîncărcați pagina.",
-    "UNKNOWN_PROCESS": "Procesul nu există."
+    "UNKNOWN_PROCESS": "Procesul nu există.",
+    "TOO_MANY_ATTEMPTS": "Prea multe încercări. Încercați din nou peste 15 minute."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -358,5 +361,36 @@
       "AI_INCOMPLETE": "Documentul pare incomplet (tăiat sau pagini lipsă).",
       "AI_NOT_A_DOCUMENT": "Fișierul nu pare a fi un document oficial."
     }
+  },
+  "track": {
+    "title": "Verifică stadiul unei cereri",
+    "intro": "Introduceți numărul de înregistrare și codul de acces primite la depunere. Nu este nevoie de cont.",
+    "number": "Număr de înregistrare",
+    "code": "Cod de acces",
+    "submit": "Verifică",
+    "notFound": "Nu am găsit o cerere cu acest număr și cod. Verificați datele introduse."
+  },
+  "verify": {
+    "title": "Verifică un certificat",
+    "intro": "Scanați codul QR de pe certificat sau introduceți codul tipărit sub el.",
+    "code": "Cod de verificare",
+    "submit": "Verifică",
+    "notFound": "Certificatul nu există. Documentul poate fi fals.",
+    "valid": "Certificat autentic, emis prin CivicDesk.",
+    "document": "Document",
+    "number": "Număr certificat",
+    "holder": "Titular (inițiale)",
+    "issuedAt": "Emis la",
+    "fileLabel": "Verificați și fișierul PDF (opțional)",
+    "fileHint": "Fișierul nu este trimis nicăieri: amprenta lui se calculează în browser și se compară cu cea a certificatului emis.",
+    "fileMatch": "Fișierul este identic cu certificatul emis.",
+    "fileMismatch": "Fișierul diferă de certificatul emis (a fost modificat sau este alt document)."
+  },
+  "certificate": {
+    "title": "Certificatul este gata",
+    "pending": "Certificatul se generează, revine în câteva secunde.",
+    "issued": "Certificatul {{number}} a fost emis la {{date}}.",
+    "download": "Descarcă certificatul (PDF)",
+    "verifyHint": "Oricine îl poate verifica cu codul:"
   }
 }
