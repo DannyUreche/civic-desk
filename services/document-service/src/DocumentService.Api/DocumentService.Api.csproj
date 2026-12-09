@@ -18,6 +18,8 @@
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageReference Include="Tesseract" Version="5.2.0" />
   </ItemGroup>
@@ -35,8 +37,7 @@
     <None Include="$(TessdataDir)/ron.traineddata;$(TessdataDir)/eng.traineddata" Link="tessdata/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="DownloadTessdata" BeforeTargets="BeforeBuild">
-    <DownloadFile SourceUrl="$(TessdataUrl)/%(TessdataFile.Identity).traineddata" DestinationFolder="$(TessdataDir)" Retries="3"
-                  Condition="!Exists('$(TessdataDir)/%(TessdataFile.Identity).traineddata')" />
+    <DownloadFile SourceUrl="$(TessdataUrl)/%(TessdataFile.Identity).traineddata" DestinationFolder="$(TessdataDir)" Retries="3" Condition="!Exists('$(TessdataDir)/%(TessdataFile.Identity).traineddata')" />
   </Target>
 
 </Project>

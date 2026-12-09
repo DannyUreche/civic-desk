@@ -1,21 +1,43 @@
 using System.Text.Json;
+using DocumentService.Api.Certificates;
 using DocumentService.Api.Configuration;
+using DocumentService.Api.PreCheck;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
-namespace DocumentService.Api.PreCheck;
+namespace DocumentService.Api.Messaging;
+
+/// <summary>Fields of case-service's event payload (ADR 0011) that document-service uses.</summary>
+public sealed record CaseEventPayload(
+    Guid EventId,
+    string EventType,
+    Guid CaseId,
+    string? RegistrationNumber,
+    string? RequestTypeCode,
+    LocalizedName? RequestTypeName,
+    string? Department,
+    PayloadApplicant? Applicant,
+    DateTimeOffset OccurredAt);
+
+public sealed record LocalizedName(string Ro, string En);
+
+public sealed record PayloadApplicant(string Id, string? Name);
 
 /// <summary>
-/// Starts the pre-check when case-service publishes case.submitted (ADR 0011, ADR 0013). Own durable queue,
-/// manual acks, failures dead-lettered; reconnects when RabbitMQ is down.
+/// One durable queue bound to one routing key on civicdesk.events, manual acks, failures dead-lettered,
+/// reconnects when RabbitMQ is down. Each subclass handles one kind of case event.
 /// </summary>
-public sealed class CaseSubmittedConsumer(
-    IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger<CaseSubmittedConsumer> log) : BackgroundService
+public abstract class CaseEventConsumer(
+    IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger log) : BackgroundService
 {
-    public const string RoutingKey = "case.submitted";
-
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    protected abstract string RoutingKey { get; }
+
+    protected abstract string QueueSuffix { get; }
+
+    protected abstract Task HandleAsync(CaseEventPayload payload, IServiceProvider services, CancellationToken ct);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -45,13 +67,14 @@ public sealed class CaseSubmittedConsumer(
 
     private async Task ConsumeAsync(RabbitOptions settings, CancellationToken ct)
     {
+        var queue = $"{settings.QueuePrefix}.{QueueSuffix}";
         var factory = new ConnectionFactory
         {
             HostName = settings.Host,
             Port = settings.Port,
             UserName = settings.User,
             Password = settings.Password,
-            ClientProvidedName = "document-service",
+            ClientProvidedName = $"document-service ({QueueSuffix})",
         };
         await using var connection = await factory.CreateConnectionAsync(ct);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: ct);
@@ -61,17 +84,17 @@ public sealed class CaseSubmittedConsumer(
         await channel.QueueDeclareAsync(settings.DeadLetterQueue, durable: true, exclusive: false, autoDelete: false,
             cancellationToken: ct);
         await channel.QueueBindAsync(settings.DeadLetterQueue, settings.DeadLetterExchange, "", cancellationToken: ct);
-        await channel.QueueDeclareAsync(settings.Queue, durable: true, exclusive: false, autoDelete: false,
+        await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false,
             arguments: new Dictionary<string, object?> { ["x-dead-letter-exchange"] = settings.DeadLetterExchange },
             cancellationToken: ct);
-        await channel.QueueBindAsync(settings.Queue, settings.Exchange, RoutingKey, cancellationToken: ct);
-        // OCR is CPU-heavy: a small prefetch keeps the work spread over instances.
+        await channel.QueueBindAsync(queue, settings.Exchange, RoutingKey, cancellationToken: ct);
+        // OCR and PDF generation are CPU-heavy: a small prefetch spreads the work over instances.
         await channel.BasicQosAsync(0, settings.Prefetch, false, ct);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.ReceivedAsync += async (_, delivery) => await OnMessageAsync(channel, delivery, ct);
-        await channel.BasicConsumeAsync(settings.Queue, autoAck: false, consumer, ct);
-        log.Consuming(settings.Queue);
+        await channel.BasicConsumeAsync(queue, autoAck: false, consumer, ct);
+        log.Consuming(queue);
 
         var closed = new TaskCompletionSource();
         connection.ConnectionShutdownAsync += (_, _) =>
@@ -87,11 +110,10 @@ public sealed class CaseSubmittedConsumer(
     {
         try
         {
-            var message = JsonSerializer.Deserialize<CaseSubmitted>(delivery.Body.Span, Json)
+            var payload = JsonSerializer.Deserialize<CaseEventPayload>(delivery.Body.Span, Json)
                 ?? throw new JsonException("Empty message");
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<DocumentAnalyzer>()
-                .AnalyzeCaseAsync(message.CaseId, message.Applicant?.Name, ct);
+            await HandleAsync(payload, scope.ServiceProvider, ct);
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -100,9 +122,30 @@ public sealed class CaseSubmittedConsumer(
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
         }
     }
+}
 
-    /// <summary>The fields of case-service's event payload that the pre-check needs.</summary>
-    private sealed record CaseSubmitted(Guid CaseId, Applicant? Applicant);
+/// <summary>case.submitted starts the document pre-check (ADR 0013).</summary>
+public sealed class CaseSubmittedConsumer(
+    IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger<CaseSubmittedConsumer> log)
+    : CaseEventConsumer(options, scopes, log)
+{
+    protected override string RoutingKey => "case.submitted";
 
-    private sealed record Applicant(string? Name);
+    protected override string QueueSuffix => "case-submitted";
+
+    protected override async Task HandleAsync(CaseEventPayload payload, IServiceProvider services, CancellationToken ct) =>
+        await services.GetRequiredService<DocumentAnalyzer>().AnalyzeCaseAsync(payload.CaseId, payload.Applicant?.Name, ct);
+}
+
+/// <summary>case.approved issues the certificate (ADR 0014).</summary>
+public sealed class CaseApprovedConsumer(
+    IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger<CaseApprovedConsumer> log)
+    : CaseEventConsumer(options, scopes, log)
+{
+    protected override string RoutingKey => "case.approved";
+
+    protected override string QueueSuffix => "case-approved";
+
+    protected override async Task HandleAsync(CaseEventPayload payload, IServiceProvider services, CancellationToken ct) =>
+        await services.GetRequiredService<CertificateIssuer>().IssueAsync(payload, ct);
 }

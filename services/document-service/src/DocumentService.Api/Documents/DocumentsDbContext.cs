@@ -1,3 +1,4 @@
+using DocumentService.Api.Certificates;
 using DocumentService.Api.PreCheck;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,7 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
 {
     public DbSet<StoredDocument> Documents => Set<StoredDocument>();
     public DbSet<DocumentAnalysis> Analyses => Set<DocumentAnalysis>();
+    public DbSet<Certificate> Certificates => Set<Certificate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +55,29 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
             entity.HasIndex(a => a.DocumentId).IsUnique();
             entity.HasIndex(a => a.CaseId);
             entity.HasOne<StoredDocument>().WithMany().HasForeignKey(a => a.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Certificate>(entity =>
+        {
+            entity.ToTable("certificate");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id).HasColumnName("id");
+            entity.Property(c => c.CaseId).HasColumnName("case_id");
+            entity.Property(c => c.CertificateNumber).HasColumnName("certificate_number").HasMaxLength(30);
+            entity.Property(c => c.VerificationCode).HasColumnName("verification_code").HasMaxLength(20);
+            entity.Property(c => c.RegistrationNumber).HasColumnName("registration_number").HasMaxLength(20);
+            entity.Property(c => c.RequestTypeCode).HasColumnName("request_type_code").HasMaxLength(50);
+            entity.Property(c => c.RequestTypeNameRo).HasColumnName("request_type_name_ro").HasMaxLength(200);
+            entity.Property(c => c.RequestTypeNameEn).HasColumnName("request_type_name_en").HasMaxLength(200);
+            entity.Property(c => c.HolderId).HasColumnName("holder_id").HasMaxLength(64);
+            entity.Property(c => c.HolderName).HasColumnName("holder_name").HasMaxLength(200);
+            entity.Property(c => c.IssuedAt).HasColumnName("issued_at");
+            entity.Property(c => c.Sha256).HasColumnName("sha256").HasMaxLength(64);
+            entity.Property(c => c.SizeBytes).HasColumnName("size_bytes");
+            entity.Property(c => c.ObjectKey).HasColumnName("object_key").HasMaxLength(300);
+            // One certificate per case: a redelivered case.approved cannot issue a second one.
+            entity.HasIndex(c => c.CaseId).IsUnique();
+            entity.HasIndex(c => c.VerificationCode).IsUnique();
         });
     }
 }

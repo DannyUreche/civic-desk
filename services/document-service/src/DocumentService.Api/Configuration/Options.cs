@@ -45,7 +45,7 @@ public sealed class PreCheckOptions
     public string HashKey { get; set; } = "";
 }
 
-/// <summary>RabbitMQ: document-service listens for submitted cases (ADR 0011).</summary>
+/// <summary>RabbitMQ: document-service listens for submitted and approved cases (ADR 0011).</summary>
 public sealed class RabbitOptions
 {
     public const string Section = "Rabbit";
@@ -55,9 +55,21 @@ public sealed class RabbitOptions
     public string User { get; set; } = "";
     public string Password { get; set; } = "";
     public string Exchange { get; set; } = "civicdesk.events";
-    public string Queue { get; set; } = "document-service.case-submitted";
+    /// <summary>Queues are named prefix.case-submitted and prefix.case-approved.</summary>
+    public string QueuePrefix { get; set; } = "document-service";
     public string DeadLetterExchange { get; set; } = "document-service.dlx";
-    public string DeadLetterQueue { get; set; } = "document-service.case-submitted.dlq";
+    public string DeadLetterQueue { get; set; } = "document-service.dlq";
     public ushort Prefetch { get; set; } = 2;
     public bool Enabled { get; set; } = true;
+}
+
+/// <summary>Certificates issued for approved cases (ADR 0014).</summary>
+public sealed class CertificateOptions
+{
+    public const string Section = "Certificates";
+
+    /// <summary>Base URL of the web app; the QR code points to {WebAppUrl}/verify/{code}.</summary>
+    public string WebAppUrl { get; set; } = "http://localhost:5180";
+    /// <summary>Fictional issuer: a demo must never look like a document of a real authority.</summary>
+    public string IssuerName { get; set; } = "Primăria Municipiului Exemplu (demonstrație CivicDesk)";
 }

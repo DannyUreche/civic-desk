@@ -60,8 +60,8 @@ public static class NotificationComposer
                     ToCitizen(
                         $"Cererea {number} a fost aprobată",
                         $"Request {number} has been approved",
-                        $"Cererea „{nameRo}” a fost aprobată.",
-                        $"Your request \"{nameEn}\" has been approved."),
+                        $"Cererea „{nameRo}” a fost aprobată. Certificatul poate fi descărcat din pagina cererii.",
+                        $"Your request \"{nameEn}\" has been approved. The certificate can be downloaded from the request page."),
                 ];
             case "CASE_REJECTED":
                 return

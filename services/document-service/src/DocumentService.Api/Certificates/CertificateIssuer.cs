@@ -1,0 +1,80 @@
+using System.Security.Cryptography;
+using DocumentService.Api.Configuration;
+using DocumentService.Api.Documents;
+using DocumentService.Api.Messaging;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace DocumentService.Api.Certificates;
+
+/// <summary>
+/// Issues the certificate of an approved case once (unique case id): renders the PDF, stores it in
+/// object storage, then records its fingerprint. A redelivered case.approved finds it and does nothing.
+/// </summary>
+public sealed class CertificateIssuer(
+    DocumentsDbContext db, IDocumentStorage storage, IOptions<CertificateOptions> options, TimeProvider time)
+{
+    /// <summary>No 0/O, 1/I/L: easy to type from paper.</summary>
+    private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    public async Task<Certificate?> IssueAsync(CaseEventPayload approved, CancellationToken ct)
+    {
+        if (await db.Certificates.AnyAsync(c => c.CaseId == approved.CaseId, ct))
+        {
+            return null;
+        }
+
+        var settings = options.Value;
+        var issuedAt = approved.OccurredAt == default ? time.GetUtcNow() : approved.OccurredAt;
+        var code = RandomNumberGenerator.GetString(Alphabet, 12);
+        var registration = approved.RegistrationNumber ?? throw new InvalidOperationException("Approved case without number");
+        var content = new CertificateContent(
+            settings.IssuerName,
+            CertificateNumber: registration.Replace("CD-", "CERT-", StringComparison.Ordinal),
+            registration,
+            approved.RequestTypeName?.Ro ?? approved.RequestTypeCode ?? "",
+            approved.RequestTypeName?.En ?? approved.RequestTypeCode ?? "",
+            approved.Applicant?.Name ?? "",
+            issuedAt,
+            code,
+            $"{settings.WebAppUrl.TrimEnd('/')}/verify/{code}");
+
+        var pdf = CertificatePdf.Render(content);
+        var key = $"certificates/{approved.CaseId}/{content.CertificateNumber}.pdf";
+        using (var stream = new MemoryStream(pdf))
+        {
+            await storage.PutAsync(key, stream, "application/pdf", ct);
+        }
+
+        var certificate = new Certificate
+        {
+            Id = Guid.NewGuid(),
+            CaseId = approved.CaseId,
+            CertificateNumber = content.CertificateNumber,
+            VerificationCode = code,
+            RegistrationNumber = registration,
+            RequestTypeCode = approved.RequestTypeCode ?? "",
+            RequestTypeNameRo = content.RequestTypeNameRo,
+            RequestTypeNameEn = content.RequestTypeNameEn,
+            HolderId = approved.Applicant?.Id ?? "",
+            HolderName = content.HolderName,
+            IssuedAt = issuedAt,
+            Sha256 = Convert.ToHexStringLower(SHA256.HashData(pdf)),
+            SizeBytes = pdf.Length,
+            ObjectKey = key,
+        };
+        db.Certificates.Add(certificate);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return certificate;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A parallel delivery issued it first; its PDF is the one recorded, this one is removed.
+            await storage.DeleteAsync(key, ct);
+            return null;
+        }
+    }
+}

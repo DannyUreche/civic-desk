@@ -6,6 +6,8 @@ using Amazon.Runtime;
 using Amazon.S3;
 using DocumentService.Api.Auth;
 using DocumentService.Api.Cases;
+using DocumentService.Api.Certificates;
+using DocumentService.Api.Messaging;
 using DocumentService.Api.Configuration;
 using DocumentService.Api.Documents;
 using DocumentService.Api.PreCheck;
@@ -100,6 +102,12 @@ else
 builder.Services.AddScoped<DocumentAnalyzer>();
 builder.Services.AddHostedService<CaseSubmittedConsumer>();
 
+// --- Certificates (ADR 0014) ---
+builder.Services.Configure<CertificateOptions>(builder.Configuration.GetSection(CertificateOptions.Section));
+builder.Services.AddScoped<CertificateIssuer>();
+builder.Services.AddHostedService<CaseApprovedConsumer>();
+builder.Services.AddCertificateRateLimits();
+
 // --- case-service client ---
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>
 {
@@ -155,15 +163,23 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
     await scope.ServiceProvider.GetRequiredService<DocumentsDbContext>().Database.MigrateAsync();
 }
 
-app.UseExceptionHandler();
+// Binding errors (a missing or malformed query value) are client errors, not 500s.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = ex => ex is BadHttpRequestException bad
+        ? bad.StatusCode
+        : StatusCodes.Status500InternalServerError,
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapDocumentEndpoints();
 app.MapStaffDocumentEndpoints();
 app.MapPreCheckEndpoints();
+app.MapCertificateEndpoints();
 
 await app.RunAsync();
 

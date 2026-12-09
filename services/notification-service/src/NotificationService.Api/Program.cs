@@ -84,7 +84,13 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
     await scope.ServiceProvider.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
 }
 
-app.UseExceptionHandler();
+// Binding errors (a missing or malformed query value) are client errors, not 500s.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = ex => ex is BadHttpRequestException bad
+        ? bad.StatusCode
+        : StatusCodes.Status500InternalServerError,
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
