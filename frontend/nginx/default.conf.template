@@ -1,0 +1,32 @@
+# Served by nginx-unprivileged (port 8080). At start-up the image substitutes the ${...} environment
+# variables below, so one image works in every environment (ADR 0016).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options DENY always;
+
+    # Runtime configuration read by src/config.ts.
+    location = /config.js {
+        default_type application/javascript;
+        expires -1;
+        return 200 'window.__CIVICDESK_CONFIG__ = { oidcAuthority: "${OIDC_AUTHORITY}", oidcClientId: "${OIDC_CLIENT_ID}", caseApiUrl: "${CASE_API_URL}", documentApiUrl: "${DOCUMENT_API_URL}", notificationApiUrl: "${NOTIFICATION_API_URL}" };';
+    }
+
+    # Hashed file names: safe to cache for a long time. (expires, not add_header, so the
+    # security headers above are still inherited.)
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # Single-page app: unknown paths (/citizen, /verify/ABC...) get index.html.
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

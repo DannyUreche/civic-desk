@@ -1,0 +1,7 @@
+# Build context is the repository root (for the shared .editorconfig): send only this service.
+*
+!.editorconfig
+!services/notification-service
+services/notification-service/**/bin
+services/notification-service/**/obj
+services/notification-service/tests

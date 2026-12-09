@@ -1,0 +1,7 @@
+# Build context is the repository root (for the shared .editorconfig): send only this service.
+*
+!.editorconfig
+!services/document-service
+services/document-service/**/bin
+services/document-service/**/obj
+services/document-service/tests
