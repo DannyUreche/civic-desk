@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { fetchMyCase, fetchRequestType } from '../api/caseApi'
+import { fetchMyCase, fetchRequestType, respondToInfoRequest } from '../api/caseApi'
 import { downloadDocument, fetchCaseDocuments } from '../api/documentApi'
-import type { FormValue } from '../api/types'
+import { ApiError } from '../api/http'
+import type { CaseDetail, RequestType, StoredDocument } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
+import { DocumentUploader } from '../components/DocumentUploader'
+import { FormDataList } from '../components/FormDataList'
 import { StatusBadge } from '../components/StatusBadge'
 import { Timeline } from '../components/Timeline'
-import { isGeoPoint } from '../forms/validateForm'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 
@@ -17,7 +20,7 @@ export function CaseDetailPage() {
   const { text, date, money } = useLocalized()
   const token = useAccessToken()
 
-  const { state } = useAsync(async (signal) => {
+  const { state, reload } = useAsync(async (signal) => {
     const detail = await fetchMyCase(token, id, signal)
     const [type, documents] = await Promise.all([
       fetchRequestType(detail.requestTypeCode, signal),
@@ -30,14 +33,6 @@ export function CaseDetailPage() {
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>
   const { detail, type, documents } = state.data
 
-  const show = (value: FormValue | undefined, name: string) => {
-    if (value === undefined || value === null || value === '') return '—'
-    if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no')
-    if (isGeoPoint(value)) return `${value.lat}, ${value.lng}`
-    const option = type.formSchema.fields.find((f) => f.name === name)?.options?.find((o) => o.value === value)
-    return option ? text(option.label) : String(value)
-  }
-
   return (
     <section className="space-y-6">
       <Link to="/citizen" className="text-blue-900 underline">
@@ -47,6 +42,16 @@ export function CaseDetailPage() {
         <h1 className="text-3xl font-bold">{text(detail.requestTypeName)}</h1>
         <StatusBadge status={detail.status} />
       </div>
+
+      {detail.status === 'NEEDS_INFO' && (
+        <InfoRequestPanel token={token} detail={detail} type={type} documents={documents ?? []} onDone={reload} />
+      )}
+      {detail.status === 'REJECTED' && detail.decisionReason && (
+        <div className="rounded border-2 border-red-400 bg-red-50 p-4">
+          <h2 className="font-semibold text-red-900">{t('case.rejectionReason')}</h2>
+          <p className="mt-1 whitespace-pre-line">{detail.decisionReason}</p>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -72,14 +77,7 @@ export function CaseDetailPage() {
 
           <div className="card">
             <h2 className="mb-3 text-lg font-semibold">{t('case.details')}</h2>
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
-              {type.formSchema.fields.map((field) => (
-                <div key={field.name} className="contents">
-                  <dt className="font-medium">{text(field.label)}</dt>
-                  <dd className="whitespace-pre-line">{show(detail.formData[field.name], field.name)}</dd>
-                </div>
-              ))}
-            </dl>
+            <FormDataList type={type} formData={detail.formData} />
           </div>
 
           <div className="card">
@@ -111,5 +109,80 @@ export function CaseDetailPage() {
         </div>
       </div>
     </section>
+  )
+}
+
+/** NEEDS_INFO: the clerk's question, extra uploads and the citizen's answer. */
+function InfoRequestPanel(props: {
+  token: string
+  detail: CaseDetail
+  type: RequestType
+  documents: StoredDocument[]
+  onDone: () => void
+}) {
+  const { t } = useTranslation()
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const question = [...props.detail.timeline].reverse().find((e) => e.type === 'INFO_REQUESTED')
+
+  const send = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await respondToInfoRequest(props.token, props.detail.id, message)
+      props.onDone()
+    } catch (e) {
+      const code = e instanceof ApiError ? (e.errors[0]?.code ?? e.code) : undefined
+      setError(t(`errors.${code ?? 'GENERIC'}`, { defaultValue: t('errors.GENERIC') }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="card space-y-4 border-2 border-amber-500">
+      <h2 className="text-xl font-semibold">{t('infoRequest.title')}</h2>
+      {question?.message && (
+        <blockquote className="border-l-4 border-amber-500 bg-amber-50 p-3 whitespace-pre-line">
+          {question.message}
+          <footer className="mt-1 text-sm text-slate-600">— {question.actorName}</footer>
+        </blockquote>
+      )}
+      <p className="text-sm text-slate-600">{t('infoRequest.documentsHint')}</p>
+      {props.type.requiredDocuments.map((requirement) => (
+        <DocumentUploader
+          key={requirement.code}
+          token={props.token}
+          caseId={props.detail.id}
+          requirement={requirement}
+          documents={props.documents.filter((d) => d.documentType === requirement.code)}
+          onChanged={props.onDone}
+          missing={false}
+        />
+      ))}
+      <div>
+        <label htmlFor="info-answer" className="mb-1 block font-medium">
+          {t('infoRequest.answer')}
+        </label>
+        <textarea
+          id="info-answer"
+          className="input h-28"
+          maxLength={2000}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'info-answer-error' : undefined}
+        />
+        {error && (
+          <p id="info-answer-error" role="alert" className="mt-1 text-sm font-medium text-red-800">
+            {error}
+          </p>
+        )}
+      </div>
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => void send()}>
+        {busy ? t('common.saving') : t('infoRequest.send')}
+      </button>
+    </div>
   )
 }

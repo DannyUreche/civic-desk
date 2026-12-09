@@ -55,6 +55,11 @@ export function fetchMyCase(token: string, id: string, signal?: AbortSignal): Pr
   return request<CaseDetail>(api, `/api/cases/${id}`, { token, signal })
 }
 
+/** Answer to a clerk's NEEDS_INFO request; new documents are uploaded to document-service first. */
+export function respondToInfoRequest(token: string, id: string, message: string): Promise<CaseDetail> {
+  return request<CaseDetail>(api, `/api/cases/${id}/info-response`, { method: 'POST', token, body: { message } })
+}
+
 // --- Admin ---
 
 export type RequestTypeInput = Omit<RequestType, 'version'> & { version?: number }
