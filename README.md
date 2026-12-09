@@ -11,6 +11,8 @@ A digital public-services portal for a Romanian city hall.
 > - Phase 1 done: infrastructure, Keycloak login for every role, service skeletons with health checks, CI.
 > - Phase 2 done: request types as data with an admin editor, dynamic forms, document uploads to MinIO,
 >   simulated payment, registration numbers, "my requests" and the case timeline.
+> - Phase 3 done: Flowable workflow, clerk work lists, requests for more information, head-of-department
+>   approval with the four-eyes rule, tamper-evident audit log, SLA tracking.
 
 ## Architecture (overview)
 

@@ -105,6 +105,20 @@ cd services\case-service
 - Registration numbers `CD-YYYY-NNNNNN` come from a gapless counter row locked in the submit
   transaction (ADR 0005); the 8-character access code is shown once and stored as a BCrypt hash.
 - Calls document-service with the citizen's own token (`DOCUMENT_SERVICE_URL`, default :8082).
+- Workflow (ADR 0008): Flowable 8 embedded, one BPMN process `civicCase`
+  (`src/main/resources/processes/civic-case.bpmn20.xml`) for every request type; `requires_approval`
+  adds the head-of-department step. Only `CaseWorkflow` talks to the engine; the case status lives in
+  `civic_case` and changes through `CaseFile` methods in the same transaction as the task.
+- Back office: `/api/back-office/cases` (CLERK, HEAD_OF_DEPARTMENT; only cases of the token's
+  `departments`): list `?scope=UNASSIGNED|MINE|APPROVALS|ALL`, get, `claim`, `release`, `request-info`,
+  `decision` (APPROVE/REJECT, reason required to reject), `approval` (CONFIRM/RETURN, heads only,
+  never their own proposal). Citizens answer with `POST /api/cases/{id}/info-response`.
+- Audit (ADR 0009): `audit_log` is append-only (triggers) and hash-chained; write through
+  `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
+- SLA (ADR 0010): `SlaMonitor` runs every `SLA_CHECK_INTERVAL` (default `PT1M`); the clock pauses in
+  NEEDS_INFO. Tests disable scheduling (`civicdesk.scheduling.enabled=false`) and call it directly.
+- Flyway migrations are immutable once run: to change one locally, add a new migration (or reset the
+  database with `docker compose down -v`).
 - Spring Boot stays on 4.0.x because Flowable 8 is built against it.
 - Migrations: `src/main/resources/db/migration` (Flyway, `V<n>__description.sql`); Hibernate only validates.
 
@@ -121,7 +135,8 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
 - document-service (ADR 0006): `/api/documents` (CITIZEN) upload / list by case / download / delete /
   lock. File type is detected from magic bytes, the SHA-256 is stored, files go to MinIO bucket
   `civicdesk-documents`. Ownership and upload rules are checked by calling case-service with the
-  forwarded token; documents are locked when the case is submitted.
+  forwarded token; documents are locked when the case is submitted. Staff read documents through
+  `/api/staff/documents` (CLERK, HEAD_OF_DEPARTMENT); access is decided by case-service.
 - EF Core migrations (document-service), with the local tool:
   `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.
   They are applied on startup (`Database:MigrateOnStartup`).
@@ -139,7 +154,8 @@ npm run build      # type-check + production build
 
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
 - Pages: `/services` (public catalog), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
-  documents, payment, review), `/citizen/cases/:id`, `/admin` (request-type JSON editor with preview).
+  documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
+  `/back-office/cases/:id` (review and actions), `/admin` (request-type editor), `/admin/audit`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 
