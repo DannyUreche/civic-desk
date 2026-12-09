@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CivicDesk case workflow (ADR 0008), shared by every request type.
+  The case status lives in civic_case and is changed by CaseWorkflow in the same transaction
+  that completes a task; this process decides which task comes next and who may do it.
+
+  Variables: caseId, department, applicantId, requiresApproval (set at start),
+             reviewer (clerk who keeps the case after NEEDS_INFO or RETURN),
+             reviewDecision = APPROVE | REJECT | NEEDS_INFO, approvalDecision = CONFIRM | RETURN.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="https://civicdesk.ro/processes">
+
+  <process id="civicCase" name="CivicDesk case" isExecutable="true">
+
+    <startEvent id="submitted" name="Case submitted"/>
+    <sequenceFlow id="toPreCheck" sourceRef="submitted" targetRef="preCheck"/>
+
+    <!-- Automatic checks. Phase 5 replaces this with the AI document pre-check. -->
+    <serviceTask id="preCheck" name="Pre-check" flowable:delegateExpression="${preCheckDelegate}"/>
+    <sequenceFlow id="toReview" sourceRef="preCheck" targetRef="review"/>
+
+    <!-- Any clerk of the department can claim it; after NEEDS_INFO or RETURN it goes back to the same clerk. -->
+    <userTask id="review" name="Review the case"
+              flowable:candidateGroups="${department}" flowable:assignee="${reviewer}"/>
+    <sequenceFlow id="toReviewOutcome" sourceRef="review" targetRef="reviewOutcome"/>
+
+    <exclusiveGateway id="reviewOutcome" name="Review outcome"/>
+    <sequenceFlow id="needsInfo" sourceRef="reviewOutcome" targetRef="provideInfo">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${reviewDecision == 'NEEDS_INFO'}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="toApproval" sourceRef="reviewOutcome" targetRef="approval">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${reviewDecision != 'NEEDS_INFO' && requiresApproval}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="approvedByClerk" sourceRef="reviewOutcome" targetRef="approved">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${reviewDecision == 'APPROVE' && !requiresApproval}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="rejectedByClerk" sourceRef="reviewOutcome" targetRef="rejected">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${reviewDecision == 'REJECT' && !requiresApproval}]]></conditionExpression>
+    </sequenceFlow>
+
+    <!-- The citizen completes the file; the SLA clock is paused meanwhile (ADR 0010). -->
+    <userTask id="provideInfo" name="Provide more information" flowable:assignee="${applicantId}"/>
+    <sequenceFlow id="backToReview" sourceRef="provideInfo" targetRef="review"/>
+
+    <!-- A head of department confirms the clerk's proposal or sends it back (four-eyes principle). -->
+    <userTask id="approval" name="Approve the decision" flowable:candidateGroups="${department}"/>
+    <sequenceFlow id="toApprovalOutcome" sourceRef="approval" targetRef="approvalOutcome"/>
+
+    <exclusiveGateway id="approvalOutcome" name="Approval outcome"/>
+    <sequenceFlow id="returned" sourceRef="approvalOutcome" targetRef="review">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approvalDecision == 'RETURN'}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="approvedByHead" sourceRef="approvalOutcome" targetRef="approved">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approvalDecision == 'CONFIRM' && reviewDecision == 'APPROVE'}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="rejectedByHead" sourceRef="approvalOutcome" targetRef="rejected">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approvalDecision == 'CONFIRM' && reviewDecision == 'REJECT'}]]></conditionExpression>
+    </sequenceFlow>
+
+    <endEvent id="approved" name="Approved"/>
+    <endEvent id="rejected" name="Rejected"/>
+  </process>
+</definitions>

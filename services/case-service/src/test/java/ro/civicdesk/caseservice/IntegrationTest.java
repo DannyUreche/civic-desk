@@ -20,7 +20,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * Base class for tests that start the whole application against a Testcontainers PostgreSQL.
  * All subclasses share one Spring context (and one database container), so the suite stays fast.
  */
-@SpringBootTest
+// Background jobs are off: tests trigger them explicitly.
+@SpringBootTest(properties = "civicdesk.scheduling.enabled=false")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
@@ -42,6 +43,18 @@ public abstract class IntegrationTest {
                         .claim("email", username + "@example.ro")
                         .claim("realm_access", Map.of("roles", List.of(roles))))
                 // Same role mapping as production, so tests also cover it.
+                .authorities(new KeycloakRealmRoleConverter());
+    }
+
+    /** A city hall employee: realm roles plus the Keycloak {@code departments} claim. */
+    protected static JwtRequestPostProcessor staff(String username, String department, String... roles) {
+        return jwt()
+                .jwt(token -> token
+                        .subject("sub-" + username)
+                        .claim("preferred_username", username)
+                        .claim("name", "Test " + username)
+                        .claim("realm_access", Map.of("roles", List.of(roles)))
+                        .claim("departments", List.of(department)))
                 .authorities(new KeycloakRealmRoleConverter());
     }
 }

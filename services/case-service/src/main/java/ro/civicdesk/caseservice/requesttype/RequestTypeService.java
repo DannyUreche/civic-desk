@@ -4,11 +4,15 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.flowable.engine.RepositoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ro.civicdesk.caseservice.audit.Actor;
+import ro.civicdesk.caseservice.audit.AuditLog;
 import ro.civicdesk.caseservice.common.ApiExceptions.ConflictException;
 import ro.civicdesk.caseservice.common.ApiExceptions.NotFoundException;
 import ro.civicdesk.caseservice.common.ApiExceptions.ValidationException;
@@ -32,13 +36,17 @@ public class RequestTypeService {
     private final SchemaDefinitionValidator schemaValidator;
     private final JsonMapper jsonMapper;
     private final Clock clock;
+    private final RepositoryService processRepository;
+    private final AuditLog auditLog;
 
     public RequestTypeService(RequestTypeRepository repository, SchemaDefinitionValidator schemaValidator,
-            JsonMapper jsonMapper, Clock clock) {
+            JsonMapper jsonMapper, Clock clock, RepositoryService processRepository, AuditLog auditLog) {
         this.repository = repository;
         this.schemaValidator = schemaValidator;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+        this.processRepository = processRepository;
+        this.auditLog = auditLog;
     }
 
     @Transactional(readOnly = true)
@@ -68,18 +76,20 @@ public class RequestTypeService {
     }
 
     @Transactional
-    public RequestTypeResponse create(RequestTypeRequest request) {
+    public RequestTypeResponse create(Actor actor, RequestTypeRequest request) {
         validate(request);
         if (repository.existsById(request.code())) {
             throw new ConflictException("ALREADY_EXISTS", "Request type " + request.code() + " already exists");
         }
         RequestType type = new RequestType(request.code(), clock.instant());
         apply(type, request);
-        return toResponse(repository.saveAndFlush(type));
+        RequestTypeResponse saved = toResponse(repository.saveAndFlush(type));
+        audit(actor, "REQUEST_TYPE_CREATED", saved);
+        return saved;
     }
 
     @Transactional
-    public RequestTypeResponse update(String code, RequestTypeRequest request) {
+    public RequestTypeResponse update(Actor actor, String code, RequestTypeRequest request) {
         validate(request);
         if (!code.equals(request.code())) {
             throw new ValidationException(List.of(new FieldError("code", "CANNOT_CHANGE")));
@@ -91,7 +101,20 @@ public class RequestTypeService {
                     "The request type was changed by someone else. Reload and try again.");
         }
         apply(type, request);
-        return toResponse(repository.saveAndFlush(type));
+        RequestTypeResponse saved = toResponse(repository.saveAndFlush(type));
+        audit(actor, "REQUEST_TYPE_UPDATED", saved);
+        return saved;
+    }
+
+    private void audit(Actor actor, String action, RequestTypeResponse type) {
+        auditLog.append(actor, action, "REQUEST_TYPE", type.code(), Map.of(
+                "version", type.version(),
+                "department", type.department(),
+                "slaDays", type.slaDays(),
+                "fee", type.fee().toPlainString(),
+                "processKey", type.processKey(),
+                "requiresApproval", type.requiresApproval(),
+                "active", type.active()));
     }
 
     public FormSchema formSchemaOf(RequestType type) {
@@ -128,6 +151,9 @@ public class RequestTypeService {
         }
         if (request.processKey() == null || !PROCESS_KEY.matcher(request.processKey()).matches()) {
             errors.add(new FieldError("processKey", "INVALID_CODE"));
+        } else if (processRepository.createProcessDefinitionQuery().processDefinitionKey(request.processKey())
+                .latestVersion().count() == 0) {
+            errors.add(new FieldError("processKey", "UNKNOWN_PROCESS"));
         }
         errors.addAll(schemaValidator.validate(request.formSchema(), request.requiredDocuments()));
         if (!errors.isEmpty()) {
@@ -144,6 +170,7 @@ public class RequestTypeService {
                 type.getSlaDays(),
                 type.getFeeAmount(),
                 type.getProcessKey(),
+                type.isRequiresApproval(),
                 formSchemaOf(type),
                 requiredDocumentsOf(type),
                 type.isActive(),

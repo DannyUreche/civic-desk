@@ -92,9 +92,11 @@ class CaseApiTests extends IntegrationTest {
 
         mockMvc.perform(get("/api/cases/{id}", id).with(user("citizen.flow", "CITIZEN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                // The workflow started in the same transaction and the pre-check moved it to review.
+                .andExpect(jsonPath("$.status").value("IN_REVIEW"))
                 .andExpect(jsonPath("$.slaDueAt").exists())
-                .andExpect(jsonPath("$.timeline[*].type", hasItems("CREATED", "PAYMENT_COMPLETED", "SUBMITTED")));
+                .andExpect(jsonPath("$.timeline[*].type",
+                        hasItems("CREATED", "PAYMENT_COMPLETED", "SUBMITTED", "PRE_CHECK_COMPLETED")));
 
         // Submitted cases are frozen.
         mockMvc.perform(put("/api/cases/{id}/form-data", id).with(user("citizen.flow", "CITIZEN"))

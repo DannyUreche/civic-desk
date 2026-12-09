@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseDetail;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseSummary;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CreateCaseRequest;
+import ro.civicdesk.caseservice.casefile.CaseDtos.InfoResponseRequest;
 import ro.civicdesk.caseservice.casefile.CaseDtos.PageResponse;
 import ro.civicdesk.caseservice.casefile.CaseDtos.PaymentRequest;
 import ro.civicdesk.caseservice.casefile.CaseDtos.SubmitResponse;
@@ -65,5 +66,11 @@ public class CaseController {
     @PostMapping("/{id}/submit")
     public SubmitResponse submit(JwtAuthenticationToken auth, @PathVariable UUID id) {
         return service.submit(CurrentUser.from(auth), id);
+    }
+
+    @PostMapping("/{id}/info-response")
+    public CaseDetail respondToInfoRequest(JwtAuthenticationToken auth, @PathVariable UUID id,
+            @RequestBody InfoResponseRequest request) {
+        return service.respondToInfoRequest(CurrentUser.from(auth), id, request.message(), request.formData());
     }
 }

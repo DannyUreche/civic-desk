@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ro.civicdesk.caseservice.audit.Actor;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseDetail;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseSummary;
 import ro.civicdesk.caseservice.casefile.CaseDtos.PageResponse;
@@ -36,15 +37,18 @@ import ro.civicdesk.caseservice.requesttype.schema.RequiredDocument;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Citizen-side use cases: draft, pay, submit, list and view own cases. */
+/** Citizen-side use cases: draft, pay, submit, answer an information request, list and view own cases. */
 @Service
 public class CaseService {
 
     private static final int MAX_FORM_DATA_CHARS = 50_000;
     private static final int MAX_PAGE_SIZE = 50;
+    static final int MAX_MESSAGE_CHARS = 2000;
 
     private final CaseFileRepository cases;
     private final CaseEventRepository events;
+    private final CaseHistory history;
+    private final CaseWorkflow workflow;
     private final RequestTypeRepository requestTypes;
     private final RequestTypeService requestTypeService;
     private final FormDataValidator formDataValidator;
@@ -55,12 +59,15 @@ public class CaseService {
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
-    public CaseService(CaseFileRepository cases, CaseEventRepository events, RequestTypeRepository requestTypes,
+    public CaseService(CaseFileRepository cases, CaseEventRepository events, CaseHistory history,
+            CaseWorkflow workflow, RequestTypeRepository requestTypes,
             RequestTypeService requestTypeService, FormDataValidator formDataValidator, DocumentClient documentClient,
             RegistrationNumberGenerator registrationNumbers, AccessCodeGenerator accessCodes,
             PasswordEncoder passwordEncoder, JsonMapper jsonMapper, Clock clock) {
         this.cases = cases;
         this.events = events;
+        this.history = history;
+        this.workflow = workflow;
         this.requestTypes = requestTypes;
         this.requestTypeService = requestTypeService;
         this.formDataValidator = formDataValidator;
@@ -79,7 +86,7 @@ public class CaseService {
         CaseFile draft = CaseFile.draft(type.getCode(), type.getDepartment(), type.getFeeAmount(),
                 user.id(), user.fullName(), user.email(), toJson(formData), now);
         cases.save(draft);
-        record(draft, CaseEvent.Type.CREATED, null, CaseStatus.DRAFT, user, null, now);
+        record(draft, CaseEvent.Type.CREATED, null, user, null, now);
         return toDetail(draft, type);
     }
 
@@ -99,7 +106,7 @@ public class CaseService {
         Instant now = clock.instant();
         String reference = "SIM-" + HexFormat.of().formatHex(UUID.randomUUID().toString().getBytes(), 0, 6).toUpperCase();
         c.markPaid(reference, now);
-        record(c, CaseEvent.Type.PAYMENT_COMPLETED, c.getStatus(), c.getStatus(), user,
+        record(c, CaseEvent.Type.PAYMENT_COMPLETED, c.getStatus(), user,
                 "Fee " + c.getFeeAmount() + " RON, reference " + reference, now);
         return toDetail(c, requestTypeOf(c));
     }
@@ -130,14 +137,60 @@ public class CaseService {
         String accessCode = accessCodes.generate();
         Instant slaDueAt = now.plus(Duration.ofDays(type.getSlaDays()));
         String registrationNumber = registrationNumbers.next();
-        c.submit(registrationNumber, passwordEncoder.encode(accessCode), slaDueAt, now);
+        c.submit(registrationNumber, passwordEncoder.encode(accessCode), slaDueAt, type.isRequiresApproval(), now);
         cases.saveAndFlush(c);
-        record(c, CaseEvent.Type.SUBMITTED, CaseStatus.DRAFT, CaseStatus.SUBMITTED, user,
-                "Registration number " + registrationNumber, now);
+        record(c, CaseEvent.Type.SUBMITTED, CaseStatus.DRAFT, user, "Registration number " + registrationNumber, now);
+
+        // Same transaction: if the process cannot start, the submission (and its number) rolls back.
+        c.attachProcess(workflow.start(c, type));
 
         // Last step: if it fails the whole submission rolls back, number included.
         documentClient.lockCase(c.getId(), user.accessToken());
         return new SubmitResponse(c.getId(), registrationNumber, accessCode, slaDueAt);
+    }
+
+    /**
+     * The citizen answers a NEEDS_INFO request: optional corrected form data, new documents already
+     * uploaded to document-service, and a message. The case goes back to the same clerk.
+     */
+    @Transactional
+    public CaseDetail respondToInfoRequest(CurrentUser user, UUID caseId, String message, JsonNode formData) {
+        CaseFile c = ownCase(user, caseId);
+        if (c.getStatus() != CaseStatus.NEEDS_INFO) {
+            throw new ConflictException("INVALID_TRANSITION", "The case is not waiting for information");
+        }
+        RequestType type = requestTypeOf(c);
+        String text = requireMessage(message);
+        Instant now = clock.instant();
+        if (formData != null && !formData.isNull()) {
+            c.replaceFormData(toJson(formData), now);
+        }
+
+        List<FieldError> errors = new ArrayList<>(
+                formDataValidator.validate(requestTypeService.formSchemaOf(type), jsonMapper.readTree(c.getFormData())));
+        errors.addAll(missingDocuments(type, c.getId(), user.accessToken()));
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        c.provideInfo(now);
+        record(c, CaseEvent.Type.INFO_PROVIDED, CaseStatus.NEEDS_INFO, user, text, now);
+        workflow.completeProvideInfo(c);
+        cases.saveAndFlush(c);
+        documentClient.lockCase(c.getId(), user.accessToken());
+        return toDetail(c, type);
+    }
+
+    /** Free-text messages between clerk and citizen: required, trimmed, bounded. */
+    static String requireMessage(String message) {
+        String text = message == null ? "" : message.strip();
+        if (text.isEmpty()) {
+            throw new ValidationException(List.of(new FieldError("message", "REQUIRED")));
+        }
+        if (text.length() > MAX_MESSAGE_CHARS) {
+            throw new ValidationException(List.of(new FieldError("message", "TOO_LONG")));
+        }
+        return text;
     }
 
     @Transactional(readOnly = true)
@@ -186,9 +239,9 @@ public class CaseService {
         return requestTypes.findById(c.getRequestTypeCode()).orElseThrow();
     }
 
-    private void record(CaseFile c, CaseEvent.Type type, CaseStatus from, CaseStatus to, CurrentUser actor,
-            String message, Instant at) {
-        events.save(new CaseEvent(c.getId(), type, from, to, actor.id(), actor.fullName(), message, at));
+    private void record(CaseFile c, CaseEvent.Type type, CaseStatus from, CurrentUser actor, String message,
+            Instant at) {
+        history.record(c, type, from, Actor.of(actor), message, true, at);
     }
 
     private String toJson(JsonNode formData) {
@@ -208,13 +261,15 @@ public class CaseService {
     }
 
     private CaseDetail toDetail(CaseFile c, RequestType type) {
+        // Internal steps (assignment, SLA breach) stay in the back office.
         List<TimelineEntry> timeline = events.findByCaseIdOrderByIdAsc(c.getId()).stream()
-                .map(e -> new TimelineEntry(e.getEventType(), e.getFromStatus(), e.getToStatus(), e.getActorName(),
+                .filter(CaseEvent::isVisibleToApplicant)
+                .map(e -> new TimelineEntry(e.getEventType(), true, e.getFromStatus(), e.getToStatus(), e.getActorName(),
                         e.getMessage(), e.getCreatedAt()))
                 .toList();
         return new CaseDetail(c.getId(), c.getRegistrationNumber(), c.getRequestTypeCode(), nameOf(type),
                 c.getDepartment(), c.getStatus(), jsonMapper.readTree(c.getFormData()), c.getFeeAmount(),
                 c.getPaymentReference(), c.getPaidAt(), c.getCreatedAt(), c.getSubmittedAt(), c.getSlaDueAt(),
-                timeline, c.getVersion());
+                c.getStatus() == CaseStatus.REJECTED ? c.getDecisionReason() : null, timeline, c.getVersion());
     }
 }

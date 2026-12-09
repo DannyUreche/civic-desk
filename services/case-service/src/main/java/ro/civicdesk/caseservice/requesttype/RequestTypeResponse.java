@@ -15,6 +15,7 @@ public record RequestTypeResponse(
         int slaDays,
         BigDecimal fee,
         String processKey,
+        boolean requiresApproval,
         FormSchema formSchema,
         List<RequiredDocument> requiredDocuments,
         boolean active,

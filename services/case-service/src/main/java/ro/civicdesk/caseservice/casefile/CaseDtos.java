@@ -49,12 +49,19 @@ public final class CaseDtos {
             Instant createdAt,
             Instant submittedAt,
             Instant slaDueAt,
+            /** Shown to the citizen only when the case was rejected. */
+            String decisionReason,
             List<TimelineEntry> timeline,
             long version) {
     }
 
+    /** The citizen's answer to a NEEDS_INFO request; formData replaces the form when present. */
+    public record InfoResponseRequest(String message, JsonNode formData) {
+    }
+
     public record TimelineEntry(
             CaseEvent.Type type,
+            boolean visibleToApplicant,
             CaseStatus fromStatus,
             CaseStatus toStatus,
             String actorName,

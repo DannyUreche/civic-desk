@@ -19,7 +19,17 @@ public class CaseEvent {
     public enum Type {
         CREATED,
         PAYMENT_COMPLETED,
-        SUBMITTED
+        SUBMITTED,
+        PRE_CHECK_COMPLETED,
+        ASSIGNED,
+        RELEASED,
+        INFO_REQUESTED,
+        INFO_PROVIDED,
+        DECISION_PROPOSED,
+        APPROVED,
+        REJECTED,
+        RETURNED_FOR_REVIEW,
+        SLA_BREACHED
     }
 
     @Id
@@ -41,13 +51,14 @@ public class CaseEvent {
     private String actorName;
     private String message;
     private Instant createdAt;
+    private boolean visibleToApplicant;
 
     protected CaseEvent() {
         // for JPA
     }
 
     public CaseEvent(UUID caseId, Type eventType, CaseStatus fromStatus, CaseStatus toStatus,
-            String actorId, String actorName, String message, Instant createdAt) {
+            String actorId, String actorName, String message, Instant createdAt, boolean visibleToApplicant) {
         this.caseId = caseId;
         this.eventType = eventType;
         this.fromStatus = fromStatus;
@@ -56,6 +67,7 @@ public class CaseEvent {
         this.actorName = actorName;
         this.message = message;
         this.createdAt = createdAt;
+        this.visibleToApplicant = visibleToApplicant;
     }
 
     public Long getId() { return id; }
@@ -67,4 +79,5 @@ public class CaseEvent {
     public String getActorName() { return actorName; }
     public String getMessage() { return message; }
     public Instant getCreatedAt() { return createdAt; }
+    public boolean isVisibleToApplicant() { return visibleToApplicant; }
 }

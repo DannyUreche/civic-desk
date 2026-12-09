@@ -23,7 +23,8 @@ class RequestTypeApiTests extends IntegrationTest {
                   "department": "URBANISM",
                   "slaDays": 30,
                   "fee": 100.00,
-                  "processKey": "urbanismCertificate",
+                  "processKey": "civicCase",
+                  "requiresApproval": true,
                   "formSchema": {"fields": [
                     {"name": "address", "type": "TEXT", "required": true,
                      "label": {"ro": "Adresa", "en": "Address"}}
@@ -107,5 +108,16 @@ class RequestTypeApiTests extends IntegrationTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[*].field", hasItems("code", "slaDays")));
+    }
+
+    @Test
+    void processKeyMustNameADeployedProcess() throws Exception {
+        String unknownProcess = body("NO_SUCH_PROCESS_TYPE", "").replace("\"civicCase\"", "\"noSuchProcess\"");
+
+        mockMvc.perform(post("/api/admin/request-types").with(user("admin", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(unknownProcess))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("processKey"))
+                .andExpect(jsonPath("$.errors[0].code").value("UNKNOWN_PROCESS"));
     }
 }

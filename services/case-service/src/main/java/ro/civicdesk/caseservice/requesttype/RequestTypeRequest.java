@@ -10,6 +10,7 @@ import ro.civicdesk.caseservice.requesttype.schema.RequiredDocument;
 /**
  * Body of the admin create/update endpoints. {@code version} must match the stored version on
  * update (optimistic locking: two admins cannot silently overwrite each other).
+ * {@code requiresApproval} adds the head-of-department approval step to the workflow (ADR 0008).
  */
 public record RequestTypeRequest(
         String code,
@@ -19,6 +20,7 @@ public record RequestTypeRequest(
         int slaDays,
         BigDecimal fee,
         String processKey,
+        boolean requiresApproval,
         FormSchema formSchema,
         List<RequiredDocument> requiredDocuments,
         boolean active,

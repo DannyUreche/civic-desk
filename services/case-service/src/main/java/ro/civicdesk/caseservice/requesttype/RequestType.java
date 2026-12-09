@@ -30,6 +30,7 @@ public class RequestType {
     private int slaDays;
     private BigDecimal feeAmount;
     private String processKey;
+    private boolean requiresApproval;
 
     @Column(columnDefinition = "jsonb")
     @ColumnTransformer(write = "?::jsonb")
@@ -66,6 +67,7 @@ public class RequestType {
     public int getSlaDays() { return slaDays; }
     public BigDecimal getFeeAmount() { return feeAmount; }
     public String getProcessKey() { return processKey; }
+    public boolean isRequiresApproval() { return requiresApproval; }
     public String getFormSchema() { return formSchema; }
     public String getRequiredDocuments() { return requiredDocuments; }
     public boolean isActive() { return active; }
@@ -82,6 +84,7 @@ public class RequestType {
         this.slaDays = request.slaDays();
         this.feeAmount = request.fee();
         this.processKey = request.processKey();
+        this.requiresApproval = request.requiresApproval();
         this.formSchema = formSchemaJson;
         this.requiredDocuments = requiredDocumentsJson;
         this.active = request.active();
