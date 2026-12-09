@@ -1,0 +1,23 @@
+namespace DocumentService.Api;
+
+/// <summary>Source-generated log messages.</summary>
+internal static partial class Log
+{
+    [LoggerMessage(Level = LogLevel.Warning, Message = "AI classifier unavailable ({Reason}); using the heuristic classifier")]
+    public static partial void ClassifierUnavailable(this ILogger logger, Exception? exception, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Pre-check of case {CaseId}: {Count} document(s) analyzed")]
+    public static partial void CaseAnalyzed(this ILogger logger, Guid caseId, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Pre-check of document {DocumentId} failed")]
+    public static partial void DocumentAnalysisFailed(this ILogger logger, Exception exception, Guid documentId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Consuming {Queue}")]
+    public static partial void Consuming(this ILogger logger, string queue);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "RabbitMQ unavailable; retrying in 5 seconds")]
+    public static partial void BrokerUnavailable(this ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not handle message {MessageId}; sent to the dead-letter queue")]
+    public static partial void MessageDeadLettered(this ILogger logger, Exception exception, string? messageId);
+}

@@ -1,6 +1,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using DocumentService.Api.Cases;
+using DocumentService.Api.PreCheck;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -30,6 +31,10 @@ public sealed class DocumentServiceFactory : WebApplicationFactory<Program>, IAs
 
     public FakeCaseServiceClient Cases { get; } = new();
 
+    public FakeOcrEngine Ocr { get; } = new();
+
+    public const string HashKey = "test-precheck-hash-key";
+
     public async Task InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _minio.StartAsync());
@@ -56,6 +61,10 @@ public sealed class DocumentServiceFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("Storage:AccessKey", _minio.GetAccessKey());
         builder.UseSetting("Storage:SecretKey", _minio.GetSecretKey());
         builder.UseSetting("Storage:Bucket", Bucket);
+        // No broker in these tests: the analyzer is called directly. No network AI: local rules.
+        builder.UseSetting("Rabbit:Enabled", "false");
+        builder.UseSetting("PreCheck:Classifier", "Heuristic");
+        builder.UseSetting("PreCheck:HashKey", HashKey);
 
         builder.ConfigureTestServices(services =>
         {
@@ -68,6 +77,8 @@ public sealed class DocumentServiceFactory : WebApplicationFactory<Program>, IAs
             });
             services.RemoveAll<ICaseServiceClient>();
             services.AddSingleton<ICaseServiceClient>(Cases);
+            services.RemoveAll<IOcrEngine>();
+            services.AddSingleton<IOcrEngine>(Ocr);
         });
     }
 

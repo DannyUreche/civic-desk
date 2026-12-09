@@ -1,12 +1,14 @@
 // CivicDesk document-service: document storage (MinIO/S3 + PostgreSQL metadata).
 // Later phases add OCR + AI pre-check and PDF certificates.
 
+using Anthropic;
 using Amazon.Runtime;
 using Amazon.S3;
 using DocumentService.Api.Auth;
 using DocumentService.Api.Cases;
 using DocumentService.Api.Configuration;
 using DocumentService.Api.Documents;
+using DocumentService.Api.PreCheck;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,28 @@ builder.Services.PostConfigure<StorageOptions>(storage =>
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.Section));
 builder.Services.Configure<CaseServiceOptions>(builder.Configuration.GetSection(CaseServiceOptions.Section));
 
+builder.Services.Configure<PreCheckOptions>(builder.Configuration.GetSection(PreCheckOptions.Section));
+builder.Services.PostConfigure<PreCheckOptions>(preCheck =>
+{
+    if (string.IsNullOrEmpty(preCheck.HashKey))
+    {
+        preCheck.HashKey = builder.Configuration["PRECHECK_HASH_KEY"] ?? "";
+    }
+});
+builder.Services.Configure<RabbitOptions>(builder.Configuration.GetSection(RabbitOptions.Section));
+builder.Services.PostConfigure<RabbitOptions>(rabbit =>
+{
+    if (string.IsNullOrEmpty(rabbit.User))
+    {
+        rabbit.User = builder.Configuration["RABBITMQ_USER"] ?? "guest";
+    }
+
+    if (string.IsNullOrEmpty(rabbit.Password))
+    {
+        rabbit.Password = builder.Configuration["RABBITMQ_PASSWORD"] ?? "guest";
+    }
+});
+
 // --- Database (metadata) ---
 var connectionString = builder.Configuration.GetConnectionString("Documents")
     ?? $"Host=localhost;Port={builder.Configuration["POSTGRES_HOST_PORT"] ?? "5442"};Database=document_db;"
@@ -56,6 +80,25 @@ builder.Services.AddSingleton<IAmazonS3>(sp =>
     return new AmazonS3Client(new BasicAWSCredentials(storage.AccessKey, storage.SecretKey), config);
 });
 builder.Services.AddSingleton<IDocumentStorage, S3DocumentStorage>();
+
+// --- Automatic pre-check (ADR 0013): OCR, field checks, classification ---
+builder.Services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
+builder.Services.AddSingleton<TextExtractor>();
+builder.Services.AddSingleton<HeuristicClassifier>();
+var classifier = builder.Configuration["PreCheck:Classifier"] ?? "Auto";
+var anthropicKey = builder.Configuration["ANTHROPIC_API_KEY"];
+if (classifier == "Claude" || (classifier == "Auto" && !string.IsNullOrWhiteSpace(anthropicKey)))
+{
+    builder.Services.AddSingleton(_ => new AnthropicClient { ApiKey = anthropicKey });
+    builder.Services.AddSingleton<IDocumentClassifier, ClaudeClassifier>();
+}
+else
+{
+    builder.Services.AddSingleton<IDocumentClassifier>(sp => sp.GetRequiredService<HeuristicClassifier>());
+}
+
+builder.Services.AddScoped<DocumentAnalyzer>();
+builder.Services.AddHostedService<CaseSubmittedConsumer>();
 
 // --- case-service client ---
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>
@@ -101,6 +144,11 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+if (string.IsNullOrEmpty(app.Services.GetRequiredService<IOptions<PreCheckOptions>>().Value.HashKey))
+{
+    throw new InvalidOperationException("PRECHECK_HASH_KEY is not configured (see .env.example)");
+}
+
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
     using var scope = app.Services.CreateScope();
@@ -115,6 +163,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapDocumentEndpoints();
 app.MapStaffDocumentEndpoints();
+app.MapPreCheckEndpoints();
 
 await app.RunAsync();
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace DocumentService.Api.Cases;
 
@@ -8,6 +9,9 @@ namespace DocumentService.Api.Cases;
 public sealed record CaseInfo(Guid Id, string Status, string RequestTypeCode);
 
 public sealed record LocalizedText(string Ro, string En);
+
+/// <summary>What an employee sees of a case and the pre-check needs: the form and when it was submitted.</summary>
+public sealed record StaffCase(Guid Id, Dictionary<string, JsonElement>? FormData, DateTimeOffset? SubmittedAt);
 
 /// <summary>Upload rules of one document type, defined as data in case-service (ADR 0004).</summary>
 public sealed record RequiredDocumentRule(
@@ -29,6 +33,9 @@ public interface ICaseServiceClient
     /// so document-service never duplicates them.
     /// </summary>
     Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct);
+
+    /// <summary>The case as the token's employee sees it, or null when they may not work on it.</summary>
+    Task<StaffCase?> GetStaffCaseAsync(Guid caseId, string accessToken, CancellationToken ct);
 }
 
 /// <summary>
@@ -58,18 +65,21 @@ public sealed class HttpCaseServiceClient(HttpClient http) : ICaseServiceClient
         return type?.RequiredDocuments ?? [];
     }
 
-    public async Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct)
+    public async Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
+        await GetStaffCaseAsync(caseId, accessToken, ct) is not null;
+
+    public async Task<StaffCase?> GetStaffCaseAsync(Guid caseId, string accessToken, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/back-office/cases/{caseId}", UriKind.Relative));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
         {
-            return false;
+            return null;
         }
 
         response.EnsureSuccessStatusCode();
-        return true;
+        return await response.Content.ReadFromJsonAsync<StaffCase>(ct);
     }
 
     private sealed record RequestTypeDocuments(IReadOnlyList<RequiredDocumentRule> RequiredDocuments);

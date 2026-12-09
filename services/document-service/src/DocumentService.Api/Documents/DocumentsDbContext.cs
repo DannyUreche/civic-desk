@@ -1,3 +1,4 @@
+using DocumentService.Api.PreCheck;
 using Microsoft.EntityFrameworkCore;
 
 namespace DocumentService.Api.Documents;
@@ -5,6 +6,7 @@ namespace DocumentService.Api.Documents;
 public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> options) : DbContext(options)
 {
     public DbSet<StoredDocument> Documents => Set<StoredDocument>();
+    public DbSet<DocumentAnalysis> Analyses => Set<DocumentAnalysis>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +26,33 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
             entity.Property(d => d.Locked).HasColumnName("locked");
             entity.Property(d => d.UploadedAt).HasColumnName("uploaded_at");
             entity.HasIndex(d => new { d.CaseId, d.OwnerId });
+        });
+
+        modelBuilder.Entity<DocumentAnalysis>(entity =>
+        {
+            entity.ToTable("document_analysis");
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Id).HasColumnName("id");
+            entity.Property(a => a.DocumentId).HasColumnName("document_id");
+            entity.Property(a => a.CaseId).HasColumnName("case_id");
+            entity.Property(a => a.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20);
+            entity.Property(a => a.TextSource).HasColumnName("text_source").HasConversion<string>().HasMaxLength(20);
+            entity.Property(a => a.OcrConfidence).HasColumnName("ocr_confidence");
+            entity.Property(a => a.TextLength).HasColumnName("text_length");
+            entity.Property(a => a.DetectedType).HasColumnName("detected_type").HasMaxLength(50);
+            entity.Property(a => a.TypeConfidence).HasColumnName("type_confidence");
+            entity.Property(a => a.Classifier).HasColumnName("classifier").HasMaxLength(60);
+            entity.Property(a => a.Summary).HasColumnName("summary").HasMaxLength(500);
+            entity.Property(a => a.ClassifierIssues).HasColumnName("classifier_issues");
+            entity.Property(a => a.NumberFingerprints).HasColumnName("number_fingerprints");
+            entity.Property(a => a.ApplicantNameFound).HasColumnName("applicant_name_found");
+            entity.Property(a => a.ExpiresOn).HasColumnName("expires_on");
+            entity.Property(a => a.Error).HasColumnName("error").HasMaxLength(1000);
+            entity.Property(a => a.AnalyzedAt).HasColumnName("analyzed_at");
+            // One analysis per document: a redelivered event finds it and does nothing.
+            entity.HasIndex(a => a.DocumentId).IsUnique();
+            entity.HasIndex(a => a.CaseId);
+            entity.HasOne<StoredDocument>().WithMany().HasForeignKey(a => a.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

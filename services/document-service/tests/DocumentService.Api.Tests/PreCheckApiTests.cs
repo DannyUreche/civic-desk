@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using DocumentService.Api.Documents;
+using DocumentService.Api.PreCheck;
+using DocumentService.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DocumentService.Api.Tests;
+
+/// <summary>Upload → analysis (as after case.submitted) → report for the clerk, against real PostgreSQL and MinIO.</summary>
+[Collection(DocumentServiceFixtureGroup.Name)]
+public sealed class PreCheckApiTests(DocumentServiceFactory factory)
+{
+    private const string IdCardText = """
+        ROMANIA
+        CARTE DE IDENTITATE / IDENTITY CARD
+        Nume / Last name: POPESCU
+        Prenume / First name: ION
+        CNP 1960101330019
+        Valabilitate: 12.05.2016 - 12.05.2026
+        """;
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    [Fact]
+    public async Task ReportComparesTheDocumentWithTheForm()
+    {
+        var (caseId, clerk) = await SubmittedCaseWithIdCardAsync("citizen-pc-1", "clerk-pc-1", new { cnp = "1960101330019" });
+
+        var report = await clerk.GetFromJsonAsync<PreCheckReport>(Report(caseId));
+
+        var document = Assert.Single(report!.Documents);
+        Assert.Equal("COMPLETED", document.Status);
+        Assert.Equal("ID_CARD", document.DetectedType);
+        Assert.Equal("heuristic", document.Classifier);
+        Assert.Contains(new Finding("TYPE_MATCH", "INFO"), document.Findings);
+        Assert.Contains(new Finding("NUMBER_MATCH", "INFO", "cnp"), document.Findings);
+        // Valid until 12.05.2026, the case was submitted on 1.12.2026.
+        Assert.Contains(new Finding("EXPIRED", "WARNING"), document.Findings);
+        Assert.Equal("NEEDS_ATTENTION", report.Status);
+        Assert.Equal(1, report.WarningCount);
+    }
+
+    [Fact]
+    public async Task ADifferentCnpInTheFormIsReported()
+    {
+        var (caseId, clerk) = await SubmittedCaseWithIdCardAsync("citizen-pc-2", "clerk-pc-2", new { cnp = "2850505330011" });
+
+        var report = await clerk.GetFromJsonAsync<PreCheckReport>(Report(caseId));
+
+        Assert.Contains(new Finding("NUMBER_NOT_FOUND", "WARNING", "cnp"), Assert.Single(report!.Documents).Findings);
+    }
+
+    [Fact]
+    public async Task OnlyConclusionsAndFingerprintsAreStored()
+    {
+        var (caseId, _) = await SubmittedCaseWithIdCardAsync("citizen-pc-3", "clerk-pc-3", new { cnp = "1960101330019" });
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var analysis = await scope.ServiceProvider.GetRequiredService<DocumentsDbContext>()
+            .Analyses.AsNoTracking().SingleAsync(a => a.CaseId == caseId);
+        Assert.DoesNotContain("1960101330019", analysis.NumberFingerprints);
+        Assert.Contains(FieldExtractor.Fingerprint("1960101330019", DocumentServiceFactory.HashKey), analysis.NumberFingerprints);
+        Assert.True(analysis.ApplicantNameFound);
+    }
+
+    [Fact]
+    public async Task AnalyzingTwiceChangesNothing()
+    {
+        var (caseId, _) = await SubmittedCaseWithIdCardAsync("citizen-pc-4", "clerk-pc-4", new { });
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var analyzed = await scope.ServiceProvider.GetRequiredService<DocumentAnalyzer>()
+            .AnalyzeCaseAsync(caseId, "Ion Popescu", CancellationToken.None);
+
+        Assert.Equal(0, analyzed);
+    }
+
+    [Fact]
+    public async Task ReportIsPendingBeforeTheAnalysisAndHiddenFromOtherDepartments()
+    {
+        var caseId = factory.Cases.NewCase("citizen-pc-5");
+        await UploadIdCardAsync(caseId, "citizen-pc-5");
+        factory.Cases.GrantStaffAccess(caseId, "clerk-pc-5");
+        using var clerk = factory.ClientFor("clerk-pc-5", "CLERK");
+        using var other = factory.ClientFor("clerk-elsewhere", "CLERK");
+
+        var report = await clerk.GetFromJsonAsync<PreCheckReport>(Report(caseId));
+        using var hidden = await other.GetAsync(Report(caseId));
+
+        Assert.Equal("PENDING", report!.Status);
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+    }
+
+    private static Uri Report(Guid caseId) => new($"/api/staff/documents/pre-check?caseId={caseId}", UriKind.Relative);
+
+    private async Task<(Guid CaseId, HttpClient Clerk)> SubmittedCaseWithIdCardAsync(string citizen, string clerk, object form)
+    {
+        var caseId = factory.Cases.NewCase(citizen);
+        factory.Cases.SetForm(caseId, form);
+        factory.Cases.GrantStaffAccess(caseId, clerk);
+        await UploadIdCardAsync(caseId, citizen);
+
+        factory.Ocr.Text = IdCardText;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DocumentAnalyzer>()
+                .AnalyzeCaseAsync(caseId, "Ion Popescu", CancellationToken.None);
+        }
+
+        return (caseId, factory.ClientFor(clerk, "CLERK"));
+    }
+
+    private async Task UploadIdCardAsync(Guid caseId, string citizen)
+    {
+        using var client = factory.ClientFor(citizen, "CITIZEN");
+        var file = new ByteArrayContent(Png);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(caseId.ToString()), "caseId" },
+            { new StringContent("ID_CARD"), "documentType" },
+            { file, "file", "buletin.png" },
+        };
+        using var response = await client.PostAsync(new Uri("/api/documents", UriKind.Relative), form);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+}

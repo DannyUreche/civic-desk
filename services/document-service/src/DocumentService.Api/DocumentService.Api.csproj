@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.18.0" />
     <PackageReference Include="AWSSDK.S3" Version="4.1.4.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
@@ -16,6 +17,26 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+    <PackageReference Include="Tesseract" Version="5.2.0" />
   </ItemGroup>
+
+  <!--
+    Tesseract language data (Apache-2.0, tesseract-ocr/tessdata_fast) is downloaded on the first build
+    instead of being committed, then copied next to the binaries.
+  -->
+  <PropertyGroup>
+    <TessdataDir>$(MSBuildProjectDirectory)/../../tessdata</TessdataDir>
+    <TessdataUrl>https://github.com/tesseract-ocr/tessdata_fast/raw/main</TessdataUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <TessdataFile Include="ron;eng" />
+    <None Include="$(TessdataDir)/ron.traineddata;$(TessdataDir)/eng.traineddata" Link="tessdata/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="DownloadTessdata" BeforeTargets="BeforeBuild">
+    <DownloadFile SourceUrl="$(TessdataUrl)/%(TessdataFile.Identity).traineddata" DestinationFolder="$(TessdataDir)" Retries="3"
+                  Condition="!Exists('$(TessdataDir)/%(TessdataFile.Identity).traineddata')" />
+  </Target>
 
 </Project>
