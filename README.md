@@ -20,6 +20,8 @@ A digital public-services portal for a Romanian city hall.
 >   expiry, names) and document classification with Claude on redacted text (local rules without a key).
 > - Phase 6 done: PDF certificates with a QR code and public verification (file hash checked in the
 >   browser), public status tracking with the access code, demo data script (`scripts/seed-demo.ps1`).
+> - Phase 7 done: container images, Kubernetes deployment (Helm chart, Terraform, local k3d cluster) and
+>   distributed tracing with OpenTelemetry across services and RabbitMQ (Jaeger UI).
 
 ## Architecture (overview)
 
@@ -30,6 +32,7 @@ A digital public-services portal for a Romanian city hall.
 | notification-service | .NET 10, RabbitMQ consumer, email (Mailpit locally) + in-app notifications |
 | frontend | React, TypeScript (strict), Vite, Tailwind, OIDC (Keycloak, PKCE) |
 | infrastructure | PostgreSQL, Keycloak, RabbitMQ, MinIO, Mailpit (docker compose) |
+| deployment | Docker images, Helm, Terraform, k3d (Kubernetes); OpenTelemetry tracing with Jaeger |
 
 ## Getting started
 
@@ -54,6 +57,18 @@ using the `DEMO_USER_PASSWORD` from your `.env`.
 | RabbitMQ UI | http://localhost:15672 |
 | MinIO console | http://localhost:9001 |
 | Mailpit (emails) | http://localhost:8025 |
+
+### On Kubernetes (k3d)
+
+With docker compose running and `k3d`, `helm` and `terraform` installed
+(`winget install k3d.k3d Helm.Helm Hashicorp.Terraform`):
+
+```powershell
+.\scripts\k8s-up.ps1      # builds the images, creates the cluster, deploys with Terraform + Helm
+```
+
+The web app is then at http://civicdesk.localhost:8090. Traces: start Jaeger with
+`docker compose --profile observability up -d jaeger`, add `-Tracing`, open http://localhost:16686.
 
 See [CLAUDE.md](CLAUDE.md) for all commands and conventions, and [docs/adr](docs/adr) for design decisions.
 

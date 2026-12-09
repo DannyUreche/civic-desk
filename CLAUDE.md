@@ -28,6 +28,9 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `services/notification-service` | .NET 10, RabbitMQ consumer, email + in-app notifications (port 8083) |
 | `frontend` | React + TypeScript (strict) + Vite + Tailwind, OIDC with Keycloak (port 5180) |
 | `infra/docker` | Files mounted by `docker-compose.yml` (Keycloak realm, Postgres init) |
+| `infra/helm/civicdesk` | Helm chart of the four application components (ADR 0016) |
+| `infra/terraform` | Namespace, credentials Secret and Helm release (providers `kubernetes`, `helm`) |
+| `infra/k3d` | Local k3d cluster definition (ingress on host port 8090) |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
 
@@ -40,6 +43,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | RabbitMQ | `localhost:5672`, UI http://localhost:15672 | |
 | MinIO | API http://localhost:9000, console http://localhost:9001 | community image `pgsty/minio`; buckets created by `minio-init` |
 | Mailpit | SMTP `localhost:1025`, UI http://localhost:8025 | |
+| Jaeger (optional) | UI http://localhost:16686, OTLP/HTTP `localhost:4318` | `docker compose --profile observability up -d jaeger` |
 
 ## Keycloak realm `civicdesk`
 
@@ -91,6 +95,29 @@ docker compose down          # add -v to wipe data
 .\scripts\seed-demo.ps1
 ```
 
+### Kubernetes (k3d, ADR 0016)
+
+```powershell
+# Needs docker compose up and: winget install k3d.k3d Helm.Helm Hashicorp.Terraform
+.\scripts\k8s-up.ps1 [-Tracing]   # build images (tag = commit), create cluster, import, terraform apply
+kubectl -n civicdesk get pods
+.\scripts\k8s-down.ps1            # delete the cluster and the local Terraform state
+```
+
+- Only the application runs in the cluster; Postgres, RabbitMQ, MinIO, Keycloak and Mailpit stay in
+  docker compose and are reached at `host.k3d.internal`. Web app: http://civicdesk.localhost:8090, APIs on
+  `case.`, `documents.`, `notifications.civicdesk.localhost:8090` (one Traefik host each). Browsers and
+  curl resolve `*.localhost`; Windows PowerShell 5.1 does not (hosts-file entries needed for scripts).
+- Tokens keep the issuer `http://localhost:8180/...`; pods read keys from `host.k3d.internal:8180`
+  (`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI`, .NET `Auth__MetadataAddress`).
+- Credentials: Terraform creates the `civicdesk-secrets` Secret from `TF_VAR_*` that the script reads
+  from `.env`; the chart only references it. Terraform state is local and git-ignored (it holds secrets).
+- Images: multi-stage Dockerfiles, non-root numeric users (namespace enforces Pod Security `restricted`).
+  The .NET images build from the repository root (`docker build -f services/<svc>/Dockerfile .`) for the
+  shared `.editorconfig`; document-service links Ubuntu's Tesseract/Leptonica for OCR.
+- The frontend image reads its URLs at start-up: nginx serves `/config.js` from environment variables
+  (`frontend/nginx/default.conf.template`); `src/config.ts` prefers it over `VITE_*`.
+
 ### case-service (Java 21, Spring Boot 4.0.x, Maven wrapper)
 
 ```powershell
@@ -127,6 +154,10 @@ cd services\case-service
   transaction (`OutboxWriter`); `OutboxPublisher` (every `OUTBOX_PUBLISH_INTERVAL`, default `PT2S`)
   publishes them with publisher confirms to the topic exchange `civicdesk.events`, routing key
   `case.<event>` (e.g. `case.info_requested`). Delivery is at-least-once: consumers must be idempotent.
+- Tracing (ADR 0015): `spring-boot-starter-opentelemetry`; spans always created and propagated, exported
+  over OTLP/HTTP only with `TRACING_ENABLED=true` (`OTEL_EXPORTER_OTLP_ENDPOINT`, default :4318).
+  `OutboxWriter` stores the request's `traceparent` (V7) and `OutboxPublisher` sends it as a message header.
+  Health probes and scheduled jobs are not traced (`TracingConfig`).
 - Flyway migrations are immutable once run: to change one locally, add a new migration (or reset the
   database with `docker compose down -v`).
 - Spring Boot stays on 4.0.x because Flowable 8 is built against it.
@@ -140,6 +171,8 @@ dotnet test
 dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8083)
 ```
 
+- Tracing (ADR 0015): `Observability/Tracing.cs`, enabled by `TRACING_ENABLED=true`; RabbitMQ.Client 7
+  continues the publisher's trace from the `traceparent` header (source `RabbitMQ.Client.Subscriber`).
 - In Development the services read the repository `.env` (`Configuration/DotEnv.cs`); the connection
   string and MinIO keys are built from it, never stored in `appsettings.json`.
 - document-service (ADR 0006): `/api/documents` (CITIZEN) upload / list by case / download / delete /
