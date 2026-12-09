@@ -97,7 +97,14 @@ cd services\case-service
 .\mvnw.cmd spring-boot:run               # http://localhost:8081 (reads secrets from ../../.env)
 ```
 
-- Endpoints: `GET /health` (public), `GET /api/me` (JWT required).
+- Endpoints: `GET /health`, `GET /api/public/request-types[/{code}]` (public); `GET /api/me`;
+  `/api/admin/request-types` (ADMIN: GET, POST, PUT with `version`); `/api/cases` (CITIZEN: create draft,
+  list, get, `PUT /{id}/form-data`, `POST /{id}/payment` simulated, `POST /{id}/submit`).
+- Request types are data (ADR 0004): form schema and required documents are JSONB, validated by
+  `SchemaDefinitionValidator` on save and `FormDataValidator` on submit.
+- Registration numbers `CD-YYYY-NNNNNN` come from a gapless counter row locked in the submit
+  transaction (ADR 0005); the 8-character access code is shown once and stored as a BCrypt hash.
+- Calls document-service with the citizen's own token (`DOCUMENT_SERVICE_URL`, default :8082).
 - Spring Boot stays on 4.0.x because Flowable 8 is built against it.
 - Migrations: `src/main/resources/db/migration` (Flyway, `V<n>__description.sql`); Hibernate only validates.
 
@@ -108,6 +115,16 @@ cd services\document-service             # or services\notification-service
 dotnet test
 dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8083)
 ```
+
+- In Development the services read the repository `.env` (`Configuration/DotEnv.cs`); the connection
+  string and MinIO keys are built from it, never stored in `appsettings.json`.
+- document-service (ADR 0006): `/api/documents` (CITIZEN) upload / list by case / download / delete /
+  lock. File type is detected from magic bytes, the SHA-256 is stored, files go to MinIO bucket
+  `civicdesk-documents`. Ownership and upload rules are checked by calling case-service with the
+  forwarded token; documents are locked when the case is submitted.
+- EF Core migrations (document-service), with the local tool:
+  `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.
+  They are applied on startup (`Database:MigrateOnStartup`).
 
 ### frontend (React + Vite)
 
@@ -120,10 +137,20 @@ npm run lint       # oxlint
 npm run build      # type-check + production build
 ```
 
+- `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
+- Pages: `/services` (public catalog), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
+  documents, payment, review), `/citizen/cases/:id`, `/admin` (request-type JSON editor with preview).
+- Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
+  error codes, and every error code has a translation `errors.<CODE>`.
+
 ## Conventions
 
 - Java packages: `ro.civicdesk.<service>`; .NET namespaces: `<Service>.Api`.
 - Roles come only from the Keycloak token (`realm_access.roles`); the frontend uses them for UI only,
   the backend enforces them.
-- UI text lives in `frontend/src/i18n/{ro,en}.json`; never hard-code user-facing strings.
+- UI text lives in `frontend/src/i18n/{ro,en}.json`; never hard-code user-facing strings. A test checks
+  that both files have the same keys.
+- API errors are RFC 9457 problem details with a stable `code` and, for 422, `errors: [{field, code}]`;
+  the frontend translates codes, it never shows server messages.
+- A resource that belongs to someone else answers 404, not 403.
 - Tests must not depend on manually started infrastructure (use Testcontainers / WebApplicationFactory).

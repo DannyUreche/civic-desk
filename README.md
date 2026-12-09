@@ -7,8 +7,10 @@ A digital public-services portal for a Romanian city hall.
   (human in the loop – the AI never decides alone).
 - **Approved requests** produce a PDF certificate with a QR code that anyone can verify on a public page.
 
-> Status: work in progress. Phase 1 done: infrastructure, Keycloak login for every role,
-> service skeletons with health checks, CI.
+> Status: work in progress.
+> - Phase 1 done: infrastructure, Keycloak login for every role, service skeletons with health checks, CI.
+> - Phase 2 done: request types as data with an admin editor, dynamic forms, document uploads to MinIO,
+>   simulated payment, registration numbers, "my requests" and the case timeline.
 
 ## Architecture (overview)
 
