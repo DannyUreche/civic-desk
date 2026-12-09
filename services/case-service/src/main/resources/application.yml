@@ -14,6 +14,12 @@ spring:
       ddl-auto: validate # the schema is owned by Flyway migrations
   flyway:
     enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: simple   # OutboxPublisher waits for the broker's confirm before marking a row
   security:
     oauth2:
       resourceserver:
@@ -37,6 +43,9 @@ management:
       base-path: /
       exposure:
         include: health
+  health:
+    rabbit:
+      enabled: false   # the outbox keeps events while RabbitMQ is down: not a reason to mark the service unhealthy
   endpoint:
     health:
       show-details: never
@@ -48,5 +57,7 @@ civicdesk:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5180}
   document-service:
     url: ${DOCUMENT_SERVICE_URL:http://localhost:8082}
+  outbox:
+    publish-interval: ${OUTBOX_PUBLISH_INTERVAL:PT2S}   # ADR 0011
   sla:
     check-interval: ${SLA_CHECK_INTERVAL:PT1M}   # how often SlaMonitor looks for overdue cases (ADR 0010)
