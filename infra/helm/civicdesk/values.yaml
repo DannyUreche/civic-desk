@@ -1,0 +1,83 @@
+# CivicDesk Helm values (ADR 0016). Defaults fit the local k3d cluster (scripts/k8s-up.ps1), where the
+# stateful infrastructure keeps running in docker compose and is reached through host.k3d.internal.
+
+image:
+  # Images are built locally and imported into k3d: no registry, never pulled.
+  registry: civicdesk
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Public entry point: Traefik ingress behind the k3d load balancer (host port 8090).
+ingress:
+  className: traefik
+  scheme: http
+  port: 8090
+  hosts:
+    frontend: civicdesk.localhost
+    caseService: case.civicdesk.localhost
+    documentService: documents.civicdesk.localhost
+    notificationService: notifications.civicdesk.localhost
+
+keycloak:
+  # Issuer inside the tokens: what the browser uses.
+  issuerUri: http://localhost:8180/realms/civicdesk
+  # Same realm as seen from the pods (signing keys and metadata are read here).
+  internalUri: http://host.k3d.internal:8180/realms/civicdesk
+  frontendClientId: civicdesk-frontend
+
+# Infrastructure outside the cluster (docker compose locally, managed services in a cloud).
+external:
+  postgres:
+    host: host.k3d.internal
+    port: 5442
+  rabbitmq:
+    host: host.k3d.internal
+    port: 5672
+  objectStorage:
+    url: http://host.k3d.internal:9000
+  smtp:
+    host: host.k3d.internal
+    port: 1025
+
+# Added to every pod; a changed value rolls the pods (Terraform sets a hash of the credentials).
+podAnnotations: {}
+
+# Kubernetes Secret with the credentials (created by Terraform, never stored in this chart). Keys:
+# CASE_DB_PASSWORD, DOCUMENT_DB_PASSWORD, NOTIFICATION_DB_PASSWORD, RABBITMQ_USER, RABBITMQ_PASSWORD,
+# MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, PRECHECK_HASH_KEY and, optionally, ANTHROPIC_API_KEY.
+secretName: civicdesk-secrets
+
+tracing:
+  enabled: false
+  # OTLP over HTTP, e.g. the Jaeger container of docker compose (ADR 0015).
+  otlpEndpoint: http://host.k3d.internal:4318
+  environment: k3d
+
+# Sized for a laptop with 8 GB RAM. No CPU limits: throttling only slows the JVM start-up.
+caseService:
+  replicas: 1
+  port: 8081
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 768Mi }
+
+documentService:
+  replicas: 1
+  port: 8082
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 512Mi }
+
+notificationService:
+  replicas: 1
+  port: 8083
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+frontend:
+  replicas: 1
+  port: 8080
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }

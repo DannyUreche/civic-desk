@@ -41,3 +41,11 @@ test-results/
 
 # --- document-service: Tesseract language data (downloaded by the build) ---
 services/document-service/tessdata/
+
+# --- Terraform: local state holds secret values; the provider lock file IS committed ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

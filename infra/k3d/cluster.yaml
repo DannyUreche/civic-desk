@@ -1,0 +1,23 @@
+# Local Kubernetes cluster for CivicDesk (ADR 0016):  k3d cluster create --config infra/k3d/cluster.yaml
+# One small node; the web app and the APIs are reached through Traefik on http://*.civicdesk.localhost:8090.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: civicdesk
+servers: 1
+agents: 0
+image: rancher/k3s:v1.35.5-k3s1
+ports:
+  - port: 8090:80
+    nodeFilters:
+      - loadbalancer
+options:
+  k3s:
+    extraArgs:
+      # Not used here: saves memory on an 8 GB laptop.
+      - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false

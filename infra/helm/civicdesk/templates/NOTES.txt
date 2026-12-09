@@ -1,0 +1,8 @@
+CivicDesk is deployed in namespace {{ .Release.Namespace }}.
+
+  Web app:              {{ include "civicdesk.url" (list . .Values.ingress.hosts.frontend) }}
+  case-service:         {{ include "civicdesk.url" (list . .Values.ingress.hosts.caseService) }}/health
+  document-service:     {{ include "civicdesk.url" (list . .Values.ingress.hosts.documentService) }}/health
+  notification-service: {{ include "civicdesk.url" (list . .Values.ingress.hosts.notificationService) }}/health
+
+Watch the pods:  kubectl -n {{ .Release.Namespace }} get pods -w

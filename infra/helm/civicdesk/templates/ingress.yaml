@@ -1,0 +1,28 @@
+{{- $hosts := .Values.ingress.hosts -}}
+{{- $routes := list
+      (list $hosts.frontend "frontend" .Values.frontend.port)
+      (list $hosts.caseService "case-service" .Values.caseService.port)
+      (list $hosts.documentService "document-service" .Values.documentService.port)
+      (list $hosts.notificationService "notification-service" .Values.notificationService.port) -}}
+# One host per component: the three APIs share the /api prefix, so they cannot be split by path.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: civicdesk
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    {{- range $routes }}
+    - host: {{ index . 0 }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ index . 1 }}
+                port:
+                  number: {{ index . 2 }}
+    {{- end }}

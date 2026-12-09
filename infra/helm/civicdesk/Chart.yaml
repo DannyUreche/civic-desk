@@ -1,0 +1,6 @@
+apiVersion: v2
+name: civicdesk
+description: CivicDesk application (case, document and notification services, web frontend) - ADR 0016
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

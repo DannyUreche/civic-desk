@@ -1,0 +1,68 @@
+{{- $name := "frontend" -}}
+{{- $v := .Values.frontend -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  selector:
+    matchLabels:
+      {{- include "civicdesk.selector" (list . $name) | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "civicdesk.labels" . | nindent 8 }}
+        {{- include "civicdesk.selector" (list . $name) | nindent 8 }}
+    spec:
+      {{- include "civicdesk.podSecurity" . | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "civicdesk.image" (list . $name) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $v.port }}
+          env:
+            # Written into /config.js by nginx at start-up (frontend/nginx/default.conf.template).
+            - name: OIDC_AUTHORITY
+              value: {{ .Values.keycloak.issuerUri | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ .Values.keycloak.frontendClientId | quote }}
+            - name: CASE_API_URL
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.caseService) | quote }}
+            - name: DOCUMENT_API_URL
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.documentService) | quote }}
+            - name: NOTIFICATION_API_URL
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.notificationService) | quote }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          livenessProbe:
+            httpGet: { path: /config.js, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /config.js, port: http }
+            periodSeconds: 10
+          # nginx writes its configuration from templates at start-up: the root file system stays writable.
+          {{- include "civicdesk.containerSecurity" false | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $v.port }}
+      targetPort: http

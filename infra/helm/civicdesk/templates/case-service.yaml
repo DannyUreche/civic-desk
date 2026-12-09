@@ -1,0 +1,88 @@
+{{- $name := "case-service" -}}
+{{- $v := .Values.caseService -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  selector:
+    matchLabels:
+      {{- include "civicdesk.selector" (list . $name) | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "civicdesk.labels" . | nindent 8 }}
+        {{- include "civicdesk.selector" (list . $name) | nindent 8 }}
+    spec:
+      {{- include "civicdesk.podSecurity" . | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "civicdesk.image" (list . $name) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $v.port }}
+          env:
+            - name: CASE_DB_HOST
+              value: {{ .Values.external.postgres.host | quote }}
+            - name: POSTGRES_HOST_PORT
+              value: {{ .Values.external.postgres.port | quote }}
+            {{- include "civicdesk.secretEnv" (list . "CASE_DB_PASSWORD") | nindent 12 }}
+            - name: RABBITMQ_HOST
+              value: {{ .Values.external.rabbitmq.host | quote }}
+            - name: RABBITMQ_PORT
+              value: {{ .Values.external.rabbitmq.port | quote }}
+            {{- include "civicdesk.secretEnv" (list . "RABBITMQ_USER") | nindent 12 }}
+            {{- include "civicdesk.secretEnv" (list . "RABBITMQ_PASSWORD") | nindent 12 }}
+            - name: KEYCLOAK_ISSUER_URI
+              value: {{ .Values.keycloak.issuerUri | quote }}
+            # Keys come from the in-cluster address; the issuer claim is still checked against KEYCLOAK_ISSUER_URI.
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI
+              value: {{ printf "%s/protocol/openid-connect/certs" .Values.keycloak.internalUri | quote }}
+            - name: DOCUMENT_SERVICE_URL
+              value: {{ printf "http://document-service:%d" (int .Values.documentService.port) | quote }}
+            - name: CORS_ALLOWED_ORIGINS
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.frontend) | quote }}
+            {{- include "civicdesk.tracingEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          # Flyway + Flowable make the first start slow: up to 5 minutes before liveness checks begin.
+          startupProbe:
+            httpGet: { path: /health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/liveness, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /health/readiness, port: http }
+            periodSeconds: 10
+          {{- include "civicdesk.containerSecurity" true | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $v.port }}
+      targetPort: http

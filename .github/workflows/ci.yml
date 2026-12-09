@@ -21,6 +21,7 @@ jobs:
       dotnet: ${{ steps.filter.outputs.dotnet }}
       frontend: ${{ steps.filter.outputs.frontend }}
       infra: ${{ steps.filter.outputs.infra }}
+      images: ${{ steps.filter.outputs.images }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,6 +51,7 @@ jobs:
           check dotnet       '^(services/(document|notification)-service/|\.github/workflows/)'
           check frontend     '^(frontend/|\.github/workflows/)'
           check infra        '^(docker-compose\.yml|\.env\.example|infra/|\.github/workflows/)'
+          check images       '^(services/|frontend/|\.editorconfig|\.github/workflows/)'
 
   case-service:
     needs: changes
@@ -119,3 +121,48 @@ jobs:
           docker compose config --quiet
       - name: Validate Keycloak realm JSON
         run: python3 -m json.tool infra/docker/keycloak/civicdesk-realm.json > /dev/null
+      - uses: azure/setup-helm@v5
+      - name: Lint the Helm chart
+        run: |
+          helm lint infra/helm/civicdesk
+          helm template civicdesk infra/helm/civicdesk > /dev/null
+      - uses: hashicorp/setup-terraform@v4
+      - name: Validate Terraform
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+
+  # The container images build (they are not pushed anywhere: ADR 0016).
+  images:
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: case-service
+            context: services/case-service
+            dockerfile: services/case-service/Dockerfile
+          - image: document-service
+            context: .
+            dockerfile: services/document-service/Dockerfile
+          - image: notification-service
+            context: .
+            dockerfile: services/notification-service/Dockerfile
+          - image: frontend
+            context: frontend
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: civicdesk/${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

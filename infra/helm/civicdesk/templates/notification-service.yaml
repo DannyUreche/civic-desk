@@ -1,0 +1,90 @@
+{{- $name := "notification-service" -}}
+{{- $v := .Values.notificationService -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  selector:
+    matchLabels:
+      {{- include "civicdesk.selector" (list . $name) | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "civicdesk.labels" . | nindent 8 }}
+        {{- include "civicdesk.selector" (list . $name) | nindent 8 }}
+    spec:
+      {{- include "civicdesk.podSecurity" . | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "civicdesk.image" (list . $name) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $v.port }}
+          env:
+            {{- include "civicdesk.secretEnv" (list . "NOTIFICATION_DB_PASSWORD") | nindent 12 }}
+            # $(VAR) is expanded by Kubernetes from the variable defined just above.
+            - name: ConnectionStrings__Notifications
+              value: {{ printf "Host=%s;Port=%v;Database=notification_db;Username=notification_user;Password=$(NOTIFICATION_DB_PASSWORD)" .Values.external.postgres.host .Values.external.postgres.port | quote }}
+            - name: Email__SmtpHost
+              value: {{ .Values.external.smtp.host | quote }}
+            - name: Email__SmtpPort
+              value: {{ .Values.external.smtp.port | quote }}
+            - name: Email__WebAppUrl
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.frontend) | quote }}
+            - name: Rabbit__Host
+              value: {{ .Values.external.rabbitmq.host | quote }}
+            - name: Rabbit__Port
+              value: {{ .Values.external.rabbitmq.port | quote }}
+            {{- include "civicdesk.secretEnv" (list . "RABBITMQ_USER") | nindent 12 }}
+            {{- include "civicdesk.secretEnv" (list . "RABBITMQ_PASSWORD") | nindent 12 }}
+            - name: Auth__Authority
+              value: {{ .Values.keycloak.issuerUri | quote }}
+            # Metadata and keys from the in-cluster address; tokens keep the browser-facing issuer.
+            - name: Auth__MetadataAddress
+              value: {{ printf "%s/.well-known/openid-configuration" .Values.keycloak.internalUri | quote }}
+            - name: Cors__AllowedOrigins__0
+              value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.frontend) | quote }}
+            {{- include "civicdesk.tracingEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          {{- include "civicdesk.containerSecurity" true | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "civicdesk.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "civicdesk.selector" (list . $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $v.port }}
+      targetPort: http

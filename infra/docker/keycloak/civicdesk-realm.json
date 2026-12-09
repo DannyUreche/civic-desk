@@ -46,11 +46,11 @@
       "serviceAccountsEnabled": false,
       "rootUrl": "http://localhost:5180",
       "baseUrl": "/",
-      "redirectUris": ["http://localhost:5180/*"],
-      "webOrigins": ["http://localhost:5180"],
+      "redirectUris": ["http://localhost:5180/*", "http://civicdesk.localhost:8090/*"],
+      "webOrigins": ["http://localhost:5180", "http://civicdesk.localhost:8090"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5180/*"
+        "post.logout.redirect.uris": "http://localhost:5180/*##http://civicdesk.localhost:8090/*"
       },
       "protocolMappers": [
         {
