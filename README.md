@@ -16,6 +16,8 @@ A digital public-services portal for a Romanian city hall.
 > - Phase 4 done: case events through a transactional outbox and RabbitMQ, a notification service with
 >   in-app notifications (bell + inbox) and bilingual emails (Mailpit locally), with retries and a
 >   dead-letter queue.
+> - Phase 5 done: advisory document pre-check - OCR (Tesseract) or PDF text, deterministic checks (CNP,
+>   expiry, names) and document classification with Claude on redacted text (local rules without a key).
 
 ## Architecture (overview)
 

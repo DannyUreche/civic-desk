@@ -144,6 +144,14 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
 - EF Core migrations (document-service), with the local tool:
   `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.
   They are applied on startup (`Database:MigrateOnStartup`).
+- Pre-check (ADR 0013, document-service): consumes `case.submitted` (queue
+  `document-service.case-submitted`) and analyzes each document once: PDF text (PdfPig) or OCR
+  (Tesseract; `ron`/`eng` data downloaded by the build into `services/document-service/tessdata`, git-ignored),
+  deterministic checks (`FieldExtractor`: CNP checksum, numbers, expiry, name), then classification:
+  Claude (`claude-opus-5-5`, redacted text only) when `ANTHROPIC_API_KEY` is set, else `HeuristicClassifier`.
+  Advisory only: it never changes the case. Text is not stored; numbers only as HMAC fingerprints
+  (`PRECHECK_HASH_KEY`, required). Report: `GET /api/staff/documents/pre-check?caseId=` (compared with the
+  form at read time). The real-OCR test runs on Windows only (`WindowsOnlyFact`).
 - notification-service (ADR 0012): consumes `case.#` from its own queue
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
@@ -167,7 +175,7 @@ npm run build      # type-check + production build
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
 - Pages: `/services` (public catalog), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
-  `/back-office/cases/:id` (review and actions), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
+  `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 
