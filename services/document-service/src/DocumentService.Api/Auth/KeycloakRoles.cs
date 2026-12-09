@@ -10,6 +10,11 @@ namespace DocumentService.Api.Auth;
 public static class KeycloakRoles
 {
     public const string Citizen = "CITIZEN";
+    public const string Clerk = "CLERK";
+    public const string HeadOfDepartment = "HEAD_OF_DEPARTMENT";
+
+    /// <summary>Policy name: city hall employees (clerks and heads of department).</summary>
+    public const string Staff = "STAFF";
 
     public static void AddRoleClaims(ClaimsPrincipal principal)
     {

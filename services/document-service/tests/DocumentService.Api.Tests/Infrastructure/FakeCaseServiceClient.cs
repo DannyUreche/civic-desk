@@ -12,6 +12,10 @@ public sealed class FakeCaseServiceClient : ICaseServiceClient
     private static readonly LocalizedText Label = new("Document", "Document");
 
     private readonly ConcurrentDictionary<Guid, (string Owner, string Status)> _cases = new();
+    private readonly ConcurrentDictionary<(Guid CaseId, string Employee), bool> _staffAccess = new();
+
+    /// <summary>Lets an employee see a case, as if it belonged to their department.</summary>
+    public void GrantStaffAccess(Guid caseId, string employee) => _staffAccess[(caseId, employee)] = true;
 
     /// <summary>Document rules of the fake "TEST_TYPE" request type.</summary>
     public static readonly IReadOnlyList<RequiredDocumentRule> Rules =
@@ -34,4 +38,7 @@ public sealed class FakeCaseServiceClient : ICaseServiceClient
 
     public Task<IReadOnlyList<RequiredDocumentRule>> GetDocumentRulesAsync(string requestTypeCode, CancellationToken ct) =>
         Task.FromResult(Rules);
+
+    public Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
+        Task.FromResult(_staffAccess.ContainsKey((caseId, accessToken)));
 }

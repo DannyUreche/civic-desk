@@ -23,6 +23,12 @@ public interface ICaseServiceClient
     Task<CaseInfo?> GetOwnCaseAsync(Guid caseId, string accessToken, CancellationToken ct);
 
     Task<IReadOnlyList<RequiredDocumentRule>> GetDocumentRulesAsync(string requestTypeCode, CancellationToken ct);
+
+    /// <summary>
+    /// True if the token's employee may work on the case. case-service decides (department rules),
+    /// so document-service never duplicates them.
+    /// </summary>
+    Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct);
 }
 
 /// <summary>
@@ -50,6 +56,20 @@ public sealed class HttpCaseServiceClient(HttpClient http) : ICaseServiceClient
         var type = await http.GetFromJsonAsync<RequestTypeDocuments>(
             new Uri($"/api/public/request-types/{Uri.EscapeDataString(requestTypeCode)}", UriKind.Relative), ct);
         return type?.RequiredDocuments ?? [];
+    }
+
+    public async Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/back-office/cases/{caseId}", UriKind.Relative));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
     }
 
     private sealed record RequestTypeDocuments(IReadOnlyList<RequiredDocumentRule> RequiredDocuments);

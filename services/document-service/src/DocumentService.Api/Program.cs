@@ -85,7 +85,8 @@ builder.Services
         };
     });
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(KeycloakRoles.Citizen, policy => policy.RequireRole(KeycloakRoles.Citizen));
+    .AddPolicy(KeycloakRoles.Citizen, policy => policy.RequireRole(KeycloakRoles.Citizen))
+    .AddPolicy(KeycloakRoles.Staff, policy => policy.RequireRole(KeycloakRoles.Clerk, KeycloakRoles.HeadOfDepartment));
 
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = DocumentEndpoints.MaxUploadBytes);
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = DocumentEndpoints.MaxUploadBytes + 1024 * 1024);
@@ -113,6 +114,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapDocumentEndpoints();
+app.MapStaffDocumentEndpoints();
 
 await app.RunAsync();
 
