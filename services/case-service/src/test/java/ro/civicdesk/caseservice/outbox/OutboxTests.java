@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -20,8 +21,12 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
+
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 
 import ro.civicdesk.caseservice.IntegrationTest;
 
@@ -39,6 +44,15 @@ class OutboxTests extends IntegrationTest {
 
     @Autowired
     private AmqpAdmin admin;
+
+    @Autowired
+    private OutboxWriter writer;
+
+    @Autowired
+    private Tracer tracer;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     @Test
     void caseEventsAreStoredWithTheChangeAndPublishedToTheExchange() throws Exception {
@@ -85,6 +99,35 @@ class OutboxTests extends IntegrationTest {
                 .andExpect(status().isNotFound());
 
         assertThat(jdbc.sql("SELECT count(*) FROM outbox_event").query(Long.class).single()).isEqualTo(before);
+    }
+
+    @Test
+    void theTraceOfTheRequestTravelsWithTheEvent() {
+        Queue queue = new Queue("test.outbox.trace." + UUID.randomUUID(), false, false, false);
+        admin.declareQueue(queue);
+        admin.declareBinding(BindingBuilder.bind(queue)
+                .to(new TopicExchange(RabbitConfig.EXCHANGE)).with("case.traced"));
+        String aggregateId = UUID.randomUUID().toString();
+
+        // A request being traced writes an event...
+        Span request = tracer.nextSpan().name("test-request").start();
+        try (Tracer.SpanInScope ignored = tracer.withSpan(request)) {
+            transactions.executeWithoutResult(status ->
+                    writer.append("CASE", aggregateId, "CASE_TRACED", Map.of("caseId", aggregateId)));
+        } finally {
+            request.end();
+        }
+        String stored = jdbc.sql("SELECT trace_parent FROM outbox_event WHERE aggregate_id = :id")
+                .param("id", aggregateId).query(String.class).single();
+        assertThat(stored).startsWith("00-" + request.context().traceId() + "-" + request.context().spanId() + "-");
+
+        // ...and the message published later, from another thread, still carries that trace.
+        for (int run = 0; run < 100 && pendingFor(aggregateId) > 0; run++) {
+            publisher.publishPending();
+        }
+        Message message = receiveFor(queue.getName(), aggregateId);
+        assertThat(message.getMessageProperties().<String>getHeader("traceparent")).isEqualTo(stored);
+        admin.deleteQueue(queue.getName());
     }
 
     @Test

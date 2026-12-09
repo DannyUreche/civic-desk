@@ -7,6 +7,12 @@ public sealed class AuthOptions
     public string Authority { get; set; } = "http://localhost:8180/realms/civicdesk";
     public string Audience { get; set; } = "notification-service";
     public bool RequireHttpsMetadata { get; set; }
+
+    /// <summary>
+    /// Where to read the OpenID metadata and signing keys when Keycloak is reached under another name than
+    /// the token issuer (in Kubernetes: http://host.k3d.internal:8180/...). Empty: derived from Authority.
+    /// </summary>
+    public string MetadataAddress { get; set; } = "";
 }
 
 /// <summary>RabbitMQ connection and topology (ADR 0011, ADR 0012).</summary>

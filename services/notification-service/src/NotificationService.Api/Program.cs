@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using NotificationService.Api.Auth;
 using NotificationService.Api.Configuration;
+using NotificationService.Api.Observability;
 using NotificationService.Api.Email;
 using NotificationService.Api.Events;
 using NotificationService.Api.Notifications;
@@ -16,6 +17,7 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddCivicDeskTracing();
 
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.Section));
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.Section));
@@ -56,6 +58,12 @@ builder.Services
         options.Authority = auth.Authority;
         options.Audience = auth.Audience;
         options.RequireHttpsMetadata = auth.RequireHttpsMetadata;
+        if (!string.IsNullOrEmpty(auth.MetadataAddress))
+        {
+            // The issuer stays Authority (what the browser sees); only the keys are fetched elsewhere.
+            options.MetadataAddress = auth.MetadataAddress;
+        }
+
         options.MapInboundClaims = false; // keep Keycloak claim names (sub, realm_access, departments)
         options.Events = new JwtBearerEvents
         {

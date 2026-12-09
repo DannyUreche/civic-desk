@@ -9,6 +9,7 @@ using DocumentService.Api.Cases;
 using DocumentService.Api.Certificates;
 using DocumentService.Api.Messaging;
 using DocumentService.Api.Configuration;
+using DocumentService.Api.Observability;
 using DocumentService.Api.Documents;
 using DocumentService.Api.PreCheck;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,6 +24,7 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddCivicDeskTracing();
 
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
 builder.Services.PostConfigure<StorageOptions>(storage =>
@@ -124,6 +126,12 @@ builder.Services
         options.Authority = auth.Authority;
         options.Audience = auth.Audience;
         options.RequireHttpsMetadata = auth.RequireHttpsMetadata;
+        if (!string.IsNullOrEmpty(auth.MetadataAddress))
+        {
+            // The issuer stays Authority (what the browser sees); only the keys are fetched elsewhere.
+            options.MetadataAddress = auth.MetadataAddress;
+        }
+
         options.SaveToken = true; // needed to call case-service on the user's behalf
         options.MapInboundClaims = false; // keep Keycloak claim names (sub, realm_access, ...)
         options.Events = new JwtBearerEvents

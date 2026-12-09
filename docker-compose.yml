@@ -130,6 +130,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # Distributed tracing (ADR 0015): OTLP receiver + trace UI in one container, traces kept in memory.
+  # Optional: docker compose --profile observability up -d jaeger ; then set TRACING_ENABLED=true in .env.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [observability]
+    ports:
+      - "16686:16686"   # UI
+      - "4318:4318"     # OTLP over HTTP
+    # Traces live in memory only (lost on restart): enough for local debugging.
+    mem_limit: 300m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:13133/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres-data:
   rabbitmq-data:

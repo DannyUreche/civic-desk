@@ -39,7 +39,7 @@ public class OutboxPublisher {
         this.clock = clock;
     }
 
-    private record Pending(UUID id, String eventType, String routingKey, String payload) {
+    private record Pending(UUID id, String eventType, String routingKey, String payload, String traceParent) {
     }
 
     /** Returns how many events were published in this run. */
@@ -47,7 +47,7 @@ public class OutboxPublisher {
     @Transactional
     public int publishPending() {
         List<Pending> pending = jdbc.sql("""
-                SELECT id, event_type, routing_key, payload FROM outbox_event
+                SELECT id, event_type, routing_key, payload, trace_parent FROM outbox_event
                 WHERE published_at IS NULL
                 ORDER BY occurred_at
                 LIMIT :limit
@@ -55,7 +55,7 @@ public class OutboxPublisher {
                 """)
                 .param("limit", BATCH)
                 .query((rs, n) -> new Pending(rs.getObject("id", UUID.class), rs.getString("event_type"),
-                        rs.getString("routing_key"), rs.getString("payload")))
+                        rs.getString("routing_key"), rs.getString("payload"), rs.getString("trace_parent")))
                 .list();
 
         int published = 0;
@@ -84,6 +84,10 @@ public class OutboxPublisher {
         properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
         properties.setContentEncoding(StandardCharsets.UTF_8.name());
         properties.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+        if (event.traceParent() != null) {
+            // Consumers start their span as a child of the request that caused the event (ADR 0015).
+            properties.setHeader(OutboxWriter.TRACEPARENT, event.traceParent());
+        }
         Message message = new Message(event.payload().getBytes(StandardCharsets.UTF_8), properties);
 
         rabbit.invoke(operations -> {

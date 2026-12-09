@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import io.micrometer.observation.ObservationRegistry;
+
 /** REST implementation of {@link DocumentClient} against document-service. */
 @Component
 public class HttpDocumentClient implements DocumentClient {
@@ -22,11 +24,17 @@ public class HttpDocumentClient implements DocumentClient {
 
     private final RestClient restClient;
 
-    public HttpDocumentClient(@Value("${civicdesk.document-service.url}") String baseUrl) {
+    public HttpDocumentClient(@Value("${civicdesk.document-service.url}") String baseUrl,
+            ObservationRegistry observations) {
         HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
+        // The observation registry adds a client span and the traceparent header (ADR 0015).
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
+                .observationRegistry(observations)
+                .build();
     }
 
     @Override
