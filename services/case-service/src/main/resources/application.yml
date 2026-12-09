@@ -21,6 +21,13 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/civicdesk}
           audiences: case-service
 
+# Embedded process engine (ADR 0008). Flowable owns its ACT_* tables; Flyway owns ours.
+flowable:
+  database-schema-update: true
+  check-process-definitions: true   # deploys processes/*.bpmn20.xml on start-up
+  history-level: audit
+  async-executor-activate: false    # no timers or async steps yet: saves threads and memory
+
 server:
   port: 8081
 
@@ -41,3 +48,5 @@ civicdesk:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5180}
   document-service:
     url: ${DOCUMENT_SERVICE_URL:http://localhost:8082}
+  sla:
+    check-interval: ${SLA_CHECK_INTERVAL:PT1M}   # how often SlaMonitor looks for overdue cases (ADR 0010)
