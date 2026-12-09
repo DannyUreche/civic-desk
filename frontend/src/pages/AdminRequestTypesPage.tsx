@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { fetchAllRequestTypes, saveRequestType, type RequestTypeInput } from '../api/caseApi'
 import { ApiError, type FieldError } from '../api/http'
 import type { FormData, FormSchema, RequestType } from '../api/types'
@@ -15,7 +16,8 @@ const TEMPLATE: RequestTypeInput = {
   department: 'URBANISM',
   slaDays: 30,
   fee: 0,
-  processKey: 'urbanismCertificate',
+  processKey: 'civicCase',
+  requiresApproval: true,
   formSchema: {
     fields: [{ name: 'address', type: 'TEXT', required: true, label: { ro: 'Adresa', en: 'Address' } }],
   },
@@ -45,6 +47,9 @@ export function AdminRequestTypesPage() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">{t('admin.title')}</h1>
+        <Link to="/admin/audit" className="text-blue-900 underline">
+          {t('audit.title')}
+        </Link>
         <button
           type="button"
           className="btn-primary"
