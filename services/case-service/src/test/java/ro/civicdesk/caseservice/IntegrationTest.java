@@ -8,9 +8,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import ro.civicdesk.caseservice.config.KeycloakRealmRoleConverter;
+import ro.civicdesk.caseservice.document.DocumentClient;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
@@ -25,6 +27,10 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected MockMvc mockMvc;
+
+    /** document-service is another process: replaced by a mock, declared here so all tests share one context. */
+    @MockitoBean
+    protected DocumentClient documentClient;
 
     /** A JWT like the ones Keycloak issues, for a user with the given realm roles. */
     protected static JwtRequestPostProcessor user(String username, String... roles) {

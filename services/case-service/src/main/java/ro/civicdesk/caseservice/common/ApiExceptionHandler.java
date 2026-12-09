@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ro.civicdesk.caseservice.common.ApiExceptions.ConflictException;
 import ro.civicdesk.caseservice.common.ApiExceptions.NotFoundException;
 import ro.civicdesk.caseservice.common.ApiExceptions.ValidationException;
+import ro.civicdesk.caseservice.document.HttpDocumentClient;
 
 /** Maps business exceptions to Problem Details (RFC 9457) with stable error codes. */
 @RestControllerAdvice
@@ -33,6 +34,14 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "The resource was changed by someone else. Reload and try again.");
         problem.setProperty("code", "STALE_VERSION");
+        return problem;
+    }
+
+    @ExceptionHandler(HttpDocumentClient.DocumentServiceUnavailableException.class)
+    ProblemDetail documentServiceDown(HttpDocumentClient.DocumentServiceUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Documents cannot be checked right now. Please try again in a few minutes.");
+        problem.setProperty("code", "DOCUMENT_SERVICE_UNAVAILABLE");
         return problem;
     }
 
