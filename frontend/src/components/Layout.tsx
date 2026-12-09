@@ -33,6 +33,11 @@ export function Layout() {
                   {t('nav.home')}
                 </NavLink>
               </li>
+              <li>
+                <NavLink to="/services" className={navLinkClass}>
+                  {t('nav.services')}
+                </NavLink>
+              </li>
               {roles.includes('CITIZEN') && (
                 <li>
                   <NavLink to="/citizen" className={navLinkClass}>
