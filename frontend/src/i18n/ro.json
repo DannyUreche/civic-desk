@@ -47,7 +47,45 @@
   },
   "backOffice": {
     "title": "Back office",
-    "placeholder": "Aici va fi coada de dosare a departamentului. (Faza 3)"
+    "lists": "Liste de lucru",
+    "scope": {
+      "UNASSIGNED": "De preluat",
+      "MINE": "Cererile mele",
+      "APPROVALS": "De aprobat",
+      "ALL": "Toate"
+    },
+    "empty": "Nu există cereri în această listă.",
+    "applicant": "Solicitant",
+    "assignee": "Responsabil",
+    "approvalStep": "Aprobare",
+    "approvalRequired": "Decizia trebuie aprobată de șeful de departament.",
+    "actions": "Acțiuni",
+    "noActions": {
+      "IN_REVIEW": "Cererea este preluată de alt funcționar.",
+      "NEEDS_INFO": "Se așteaptă completările solicitantului. Termenul este suspendat.",
+      "PENDING_APPROVAL": "Propunerea așteaptă aprobarea altui șef de departament.",
+      "APPROVED": "Cererea a fost aprobată.",
+      "REJECTED": "Cererea a fost respinsă.",
+      "ISSUED": "Documentul a fost eliberat.",
+      "default": "Nu există acțiuni disponibile."
+    },
+    "claim": "Preia cererea",
+    "release": "Eliberează cererea",
+    "decision": "Decizie",
+    "decide": {
+      "APPROVE": "Aprobare",
+      "REJECT": "Respingere"
+    },
+    "rejectReason": "Motivul respingerii (vizibil solicitantului)",
+    "note": "Mesaj sau notă",
+    "sendForApproval": "Trimite spre aprobare",
+    "saveDecision": "Salvează decizia",
+    "requestInfo": "Solicită completări",
+    "requestInfoHint": "Pentru completări, scrieți în câmpul de mai sus ce trebuie să trimită solicitantul.",
+    "returnComment": "Comentariu (obligatoriu la returnare)",
+    "confirm": "Aprobă propunerea",
+    "return": "Returnează funcționarului",
+    "proposal": "{{name}} propune: {{decision}}"
   },
   "admin": {
     "title": "Tipuri de cereri",
@@ -155,7 +193,13 @@
     "TOO_LARGE": "Valoarea este prea mare.",
     "TOO_MANY": "Prea multe elemente.",
     "UNSUPPORTED_TYPE": "Tip nesuportat.",
-    "NOT_FOUND": "Nu a fost găsit."
+    "NOT_FOUND": "Nu a fost găsit.",
+    "INVALID_TRANSITION": "Acțiunea nu este permisă în starea actuală a cererii.",
+    "NOT_ASSIGNED": "Preluați cererea înainte de a lucra pe ea.",
+    "ALREADY_ASSIGNED": "Cererea a fost deja preluată de alt funcționar.",
+    "FOUR_EYES": "Nu puteți aproba propria propunere.",
+    "NO_ACTIVE_TASK": "Cererea nu mai așteaptă acest pas. Reîncărcați pagina.",
+    "UNKNOWN_PROCESS": "Procesul nu există."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -171,7 +215,18 @@
   "timeline": {
     "CREATED": "Cerere creată",
     "PAYMENT_COMPLETED": "Taxă plătită",
-    "SUBMITTED": "Cerere depusă"
+    "SUBMITTED": "Cerere depusă",
+    "internal": "intern",
+    "PRE_CHECK_COMPLETED": "Verificare preliminară finalizată",
+    "ASSIGNED": "Preluată de funcționar",
+    "RELEASED": "Eliberată de funcționar",
+    "INFO_REQUESTED": "Completări solicitate",
+    "INFO_PROVIDED": "Completări trimise",
+    "DECISION_PROPOSED": "Decizie propusă",
+    "APPROVED": "Cerere aprobată",
+    "REJECTED": "Cerere respinsă",
+    "RETURNED_FOR_REVIEW": "Returnată pentru reanalizare",
+    "SLA_BREACHED": "Termen legal depășit"
   },
   "documents": {
     "intro": "Încărcați documentele cerute. Fișierele sunt verificate la încărcare.",
@@ -215,7 +270,8 @@
     "submittedAt": "Depusă la",
     "summary": "Rezumat",
     "details": "Date completate",
-    "timeline": "Istoric"
+    "timeline": "Istoric",
+    "rejectionReason": "Motivul respingerii"
   },
   "payment": {
     "amount": "Suma de plată",
@@ -224,5 +280,34 @@
     "pay": "Plătește {{amount}}",
     "simulateDecline": "Simulează o plată refuzată",
     "notPaid": "Taxa nu a fost plătită încă."
+  },
+  "sla": {
+    "ON_TRACK": "În termen",
+    "DUE_SOON": "Termen apropiat",
+    "OVERDUE": "Termen depășit",
+    "PAUSED": "Termen suspendat",
+    "CLOSED": "Închisă"
+  },
+  "infoRequest": {
+    "title": "Funcționarul vă solicită completări",
+    "documentsHint": "Puteți încărca documente noi. Termenul de soluționare este suspendat până trimiteți răspunsul.",
+    "answer": "Răspunsul dumneavoastră",
+    "send": "Trimite completările"
+  },
+  "audit": {
+    "title": "Jurnal de audit",
+    "intro": "Toate acțiunile asupra cererilor și tipurilor de cereri. Înregistrările nu pot fi modificate, iar fiecare este legată de cea anterioară printr-un hash.",
+    "verify": "Verifică integritatea",
+    "valid_one": "Jurnalul este intact ({{count}} înregistrare verificată).",
+    "valid_few": "Jurnalul este intact ({{count}} înregistrări verificate).",
+    "valid_other": "Jurnalul este intact ({{count}} de înregistrări verificate).",
+    "broken": "Jurnalul a fost modificat, începând cu înregistrarea #{{id}}.",
+    "entityFilter": "ID cerere sau cod tip de cerere",
+    "filter": "Filtrează",
+    "when": "Data",
+    "who": "Cine",
+    "action": "Acțiune",
+    "entity": "Obiect și detalii",
+    "hash": "Hash"
   }
 }

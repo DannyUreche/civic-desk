@@ -47,7 +47,45 @@
   },
   "backOffice": {
     "title": "Back office",
-    "placeholder": "The department queue will appear here. (Phase 3)"
+    "lists": "Work lists",
+    "scope": {
+      "UNASSIGNED": "To pick up",
+      "MINE": "My cases",
+      "APPROVALS": "To approve",
+      "ALL": "All"
+    },
+    "empty": "There are no cases in this list.",
+    "applicant": "Applicant",
+    "assignee": "Assigned to",
+    "approvalStep": "Approval",
+    "approvalRequired": "The decision must be approved by the head of department.",
+    "actions": "Actions",
+    "noActions": {
+      "IN_REVIEW": "Another clerk is working on this case.",
+      "NEEDS_INFO": "Waiting for the applicant. The deadline is paused.",
+      "PENDING_APPROVAL": "The proposal is waiting for another head of department.",
+      "APPROVED": "The request was approved.",
+      "REJECTED": "The request was rejected.",
+      "ISSUED": "The document was issued.",
+      "default": "No actions available."
+    },
+    "claim": "Pick up the case",
+    "release": "Release the case",
+    "decision": "Decision",
+    "decide": {
+      "APPROVE": "Approve",
+      "REJECT": "Reject"
+    },
+    "rejectReason": "Reason for rejection (shown to the applicant)",
+    "note": "Message or note",
+    "sendForApproval": "Send for approval",
+    "saveDecision": "Save decision",
+    "requestInfo": "Ask for more information",
+    "requestInfoHint": "To ask for more information, write in the field above what the applicant must send.",
+    "returnComment": "Comment (required when returning)",
+    "confirm": "Approve the proposal",
+    "return": "Return to the clerk",
+    "proposal": "{{name}} proposes: {{decision}}"
   },
   "admin": {
     "title": "Request types",
@@ -153,7 +191,13 @@
     "TOO_LARGE": "The value is too large.",
     "TOO_MANY": "Too many items.",
     "UNSUPPORTED_TYPE": "Unsupported type.",
-    "NOT_FOUND": "Not found."
+    "NOT_FOUND": "Not found.",
+    "INVALID_TRANSITION": "This action is not allowed in the current state of the case.",
+    "NOT_ASSIGNED": "Pick up the case before working on it.",
+    "ALREADY_ASSIGNED": "Another clerk has already picked up this case.",
+    "FOUR_EYES": "You cannot approve your own proposal.",
+    "NO_ACTIVE_TASK": "The case is no longer waiting for this step. Reload the page.",
+    "UNKNOWN_PROCESS": "The process does not exist."
   },
   "status": {
     "DRAFT": "Draft",
@@ -169,7 +213,18 @@
   "timeline": {
     "CREATED": "Request created",
     "PAYMENT_COMPLETED": "Fee paid",
-    "SUBMITTED": "Request submitted"
+    "SUBMITTED": "Request submitted",
+    "internal": "internal",
+    "PRE_CHECK_COMPLETED": "Pre-check completed",
+    "ASSIGNED": "Picked up by a clerk",
+    "RELEASED": "Released by the clerk",
+    "INFO_REQUESTED": "More information requested",
+    "INFO_PROVIDED": "Information provided",
+    "DECISION_PROPOSED": "Decision proposed",
+    "APPROVED": "Request approved",
+    "REJECTED": "Request rejected",
+    "RETURNED_FOR_REVIEW": "Returned for review",
+    "SLA_BREACHED": "Legal deadline exceeded"
   },
   "documents": {
     "intro": "Upload the required documents. Files are checked when uploaded.",
@@ -213,7 +268,8 @@
     "submittedAt": "Submitted on",
     "summary": "Summary",
     "details": "Submitted data",
-    "timeline": "History"
+    "timeline": "History",
+    "rejectionReason": "Reason for rejection"
   },
   "payment": {
     "amount": "Amount due",
@@ -222,5 +278,33 @@
     "pay": "Pay {{amount}}",
     "simulateDecline": "Simulate a declined payment",
     "notPaid": "The fee has not been paid yet."
+  },
+  "sla": {
+    "ON_TRACK": "On track",
+    "DUE_SOON": "Due soon",
+    "OVERDUE": "Overdue",
+    "PAUSED": "Deadline paused",
+    "CLOSED": "Closed"
+  },
+  "infoRequest": {
+    "title": "The clerk needs more information",
+    "documentsHint": "You can upload new documents. The processing deadline is paused until you answer.",
+    "answer": "Your answer",
+    "send": "Send the information"
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Every action on cases and request types. Entries cannot be changed, and each one is linked to the previous one by a hash.",
+    "verify": "Check integrity",
+    "valid_one": "The log is intact ({{count}} entry checked).",
+    "valid_other": "The log is intact ({{count}} entries checked).",
+    "broken": "The log was changed, starting with entry #{{id}}.",
+    "entityFilter": "Case ID or request type code",
+    "filter": "Filter",
+    "when": "Date",
+    "who": "Who",
+    "action": "Action",
+    "entity": "Object and details",
+    "hash": "Hash"
   }
 }

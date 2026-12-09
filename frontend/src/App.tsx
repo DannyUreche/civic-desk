@@ -2,13 +2,15 @@ import { Route, Routes } from 'react-router'
 import { RequireRole } from './auth/RequireRole'
 import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminRequestTypesPage } from './pages/AdminRequestTypesPage'
+import { BackOfficeCasePage } from './pages/BackOfficeCasePage'
+import { BackOfficeQueuePage } from './pages/BackOfficeQueuePage'
 import { CaseDetailPage } from './pages/CaseDetailPage'
 import { HomePage } from './pages/HomePage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { ServicesCatalogPage } from './pages/ServicesCatalogPage'
 
 export function App() {
@@ -45,7 +47,15 @@ export function App() {
           path="back-office"
           element={
             <RequireRole anyOf={['CLERK', 'HEAD_OF_DEPARTMENT']}>
-              <PlaceholderPage titleKey="backOffice.title" textKey="backOffice.placeholder" />
+              <BackOfficeQueuePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="back-office/cases/:id"
+          element={
+            <RequireRole anyOf={['CLERK', 'HEAD_OF_DEPARTMENT']}>
+              <BackOfficeCasePage />
             </RequireRole>
           }
         />
@@ -54,6 +64,14 @@ export function App() {
           element={
             <RequireRole anyOf={['ADMIN']}>
               <AdminRequestTypesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="admin/audit"
+          element={
+            <RequireRole anyOf={['ADMIN']}>
+              <AdminAuditPage />
             </RequireRole>
           }
         />
