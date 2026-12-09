@@ -32,7 +32,7 @@ docker compose up -d                 # Postgres, Keycloak, RabbitMQ, MinIO, Mail
 
 . .\scripts\set-java.ps1
 cd services\case-service; .\mvnw.cmd spring-boot:run      # http://localhost:8081
-cd frontend; npm install; npm run dev                     # http://localhost:5173
+cd frontend; npm install; npm run dev                     # http://localhost:5180
 ```
 
 Log in with one of the demo users (`citizen.ion`, `clerk.urbanism`, `head.urbanism`, `admin`, ...)
@@ -40,7 +40,7 @@ using the `DEMO_USER_PASSWORD` from your `.env`.
 
 | Tool | URL |
 |---|---|
-| Web app | http://localhost:5173 |
+| Web app | http://localhost:5180 |
 | Keycloak admin | http://localhost:8180 |
 | RabbitMQ UI | http://localhost:15672 |
 | MinIO console | http://localhost:9001 |

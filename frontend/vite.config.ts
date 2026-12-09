@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     // Must match the redirect URIs registered in the Keycloak realm.
-    port: 5173,
+    port: 5180,
     strictPort: true,
   },
   test: {

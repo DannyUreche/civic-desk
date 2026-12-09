@@ -93,7 +93,7 @@ builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = DocumentEndp
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"])
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5180"])
     .WithHeaders("Authorization", "Content-Type")
     .WithMethods("GET", "POST", "DELETE")));
 builder.Services.AddHealthChecks();

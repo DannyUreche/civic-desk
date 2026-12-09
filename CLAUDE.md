@@ -26,7 +26,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `services/case-service` | Java 21, Spring Boot, Flowable, PostgreSQL, Flyway (port 8081) |
 | `services/document-service` | .NET 10 minimal API, MinIO, OCR, AI pre-check, PDF (port 8082) |
 | `services/notification-service` | .NET 10, RabbitMQ consumer, email + in-app notifications (port 8083) |
-| `frontend` | React + TypeScript (strict) + Vite + Tailwind, OIDC with Keycloak (port 5173) |
+| `frontend` | React + TypeScript (strict) + Vite + Tailwind, OIDC with Keycloak (port 5180) |
 | `infra/docker` | Files mounted by `docker-compose.yml` (Keycloak realm, Postgres init) |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
@@ -131,7 +131,7 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
 ```powershell
 cd frontend
 npm install
-npm run dev        # http://localhost:5173 (port fixed: it is registered in Keycloak)
+npm run dev        # http://localhost:5180 (port fixed: it is registered in Keycloak)
 npm test           # Vitest
 npm run lint       # oxlint
 npm run build      # type-check + production build
