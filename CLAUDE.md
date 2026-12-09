@@ -49,7 +49,7 @@ already exists: to re-import, `docker compose down -v` or delete the realm in th
 - Realm roles: `CITIZEN`, `CLERK`, `HEAD_OF_DEPARTMENT`, `ADMIN` (claim `realm_access.roles`).
 - Departments are groups under `/departments` (`TAX`, `URBANISM`, `PUBLIC_WORKS`), exposed in the
   `departments` token claim.
-- Access tokens carry `aud: case-service`.
+- Access tokens carry `aud: case-service`, `document-service` and `notification-service` (audience mappers).
 - Clients: `civicdesk-frontend` (public, Authorization Code + PKCE S256),
   `civicdesk-dev-cli` (public, password grant – local testing only).
 - Demo users (password = `DEMO_USER_PASSWORD` from `.env`, never committed):
@@ -117,6 +117,10 @@ cd services\case-service
   `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
 - SLA (ADR 0010): `SlaMonitor` runs every `SLA_CHECK_INTERVAL` (default `PT1M`); the clock pauses in
   NEEDS_INFO. Tests disable scheduling (`civicdesk.scheduling.enabled=false`) and call it directly.
+- Events (ADR 0011): `CaseHistory` writes each case event to `outbox_event` in the business
+  transaction (`OutboxWriter`); `OutboxPublisher` (every `OUTBOX_PUBLISH_INTERVAL`, default `PT2S`)
+  publishes them with publisher confirms to the topic exchange `civicdesk.events`, routing key
+  `case.<event>` (e.g. `case.info_requested`). Delivery is at-least-once: consumers must be idempotent.
 - Flyway migrations are immutable once run: to change one locally, add a new migration (or reset the
   database with `docker compose down -v`).
 - Spring Boot stays on 4.0.x because Flowable 8 is built against it.
@@ -140,6 +144,14 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
 - EF Core migrations (document-service), with the local tool:
   `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.
   They are applied on startup (`Database:MigrateOnStartup`).
+- notification-service (ADR 0012): consumes `case.#` from its own queue
+  `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
+  `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
+  bilingual texts; `EmailDispatcher` sends pending emails over SMTP (Mailpit) with backoff, up to 5
+  attempts. API (any role): `GET /api/notifications[?unreadOnly=true]`, `GET /api/notifications/unread-count`,
+  `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. A notification addressed to a
+  department + role is visible to users with both; read state is per user. Migrations live in
+  `Notifications\Migrations`.
 
 ### frontend (React + Vite)
 
@@ -155,7 +167,7 @@ npm run build      # type-check + production build
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
 - Pages: `/services` (public catalog), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
-  `/back-office/cases/:id` (review and actions), `/admin` (request-type editor), `/admin/audit`.
+  `/back-office/cases/:id` (review and actions), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 

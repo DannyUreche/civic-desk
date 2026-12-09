@@ -13,6 +13,9 @@ A digital public-services portal for a Romanian city hall.
 >   simulated payment, registration numbers, "my requests" and the case timeline.
 > - Phase 3 done: Flowable workflow, clerk work lists, requests for more information, head-of-department
 >   approval with the four-eyes rule, tamper-evident audit log, SLA tracking.
+> - Phase 4 done: case events through a transactional outbox and RabbitMQ, a notification service with
+>   in-app notifications (bell + inbox) and bilingual emails (Mailpit locally), with retries and a
+>   dead-letter queue.
 
 ## Architecture (overview)
 
