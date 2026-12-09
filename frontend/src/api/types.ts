@@ -198,3 +198,29 @@ export interface StoredDocument {
   locked: boolean
   uploadedAt: string
 }
+
+/** One observation of the automatic document pre-check (ADR 0013); codes are translated as preCheck.findings.<code>. */
+export interface PreCheckFinding {
+  code: string
+  severity: 'INFO' | 'WARNING'
+  field: string | null
+}
+
+export interface DocumentPreCheck {
+  documentId: string
+  fileName: string
+  declaredType: string
+  status: 'PENDING' | 'COMPLETED' | 'FAILED'
+  detectedType: string | null
+  typeConfidence: number | null
+  classifier: string | null
+  summary: string | null
+  expiresOn: string | null
+  findings: PreCheckFinding[]
+}
+
+export interface PreCheckReport {
+  status: 'PENDING' | 'OK' | 'NEEDS_ATTENTION'
+  warningCount: number
+  documents: DocumentPreCheck[]
+}

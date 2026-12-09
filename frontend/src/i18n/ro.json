@@ -323,5 +323,40 @@
     "bellUnread_one": "Notificări, {{count}} necitită",
     "bellUnread_few": "Notificări, {{count}} necitite",
     "bellUnread_other": "Notificări, {{count}} de necitite"
+  },
+  "preCheck": {
+    "title": "Pre-verificare automată a documentelor",
+    "refresh": "Reîncarcă",
+    "advisory": "Sugestii generate automat (OCR și clasificare). Verificați documentele: decizia vă aparține.",
+    "status": {
+      "PENDING": "În curs de analiză",
+      "OK": "Nicio problemă semnalată",
+      "NEEDS_ATTENTION_one": "{{count}} aspect de verificat",
+      "NEEDS_ATTENTION_few": "{{count}} aspecte de verificat",
+      "NEEDS_ATTENTION_other": "{{count}} de aspecte de verificat"
+    },
+    "documentPending": "Documentul nu a fost încă analizat.",
+    "detected": "Pare a fi: {{type}} ({{confidence}}% încredere)",
+    "expiresOn": "valabil până la {{date}}",
+    "classifier": "Clasificat de: {{name}}",
+    "severity": {
+      "INFO": "Informație",
+      "WARNING": "Atenție"
+    },
+    "findings": {
+      "TYPE_MATCH": "Tipul documentului corespunde celui declarat.",
+      "TYPE_MISMATCH": "Tipul documentului pare diferit de cel declarat.",
+      "NUMBER_MATCH": "„{{field}}” din formular apare în document.",
+      "NUMBER_NOT_FOUND": "„{{field}}” din formular nu a fost găsit în document.",
+      "EXPIRED": "Documentul era expirat la data depunerii.",
+      "VALID": "Documentul era valabil la data depunerii.",
+      "NAME_NOT_FOUND": "Numele solicitantului nu a fost găsit în document.",
+      "NO_TEXT": "Nu s-a putut extrage text (posibil scanare fără text).",
+      "LOW_QUALITY": "Calitate slabă a imaginii; textul poate fi citit greșit.",
+      "ANALYSIS_FAILED": "Analiza automată a eșuat.",
+      "AI_UNREADABLE": "Textul este în mare parte ilizibil.",
+      "AI_INCOMPLETE": "Documentul pare incomplet (tăiat sau pagini lipsă).",
+      "AI_NOT_A_DOCUMENT": "Fișierul nu pare a fi un document oficial."
+    }
   }
 }

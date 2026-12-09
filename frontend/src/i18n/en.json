@@ -319,5 +319,39 @@
     "unreadOnly": "Unread only",
     "bellUnread_one": "Notifications, {{count}} unread",
     "bellUnread_other": "Notifications, {{count}} unread"
+  },
+  "preCheck": {
+    "title": "Automatic document pre-check",
+    "refresh": "Reload",
+    "advisory": "Automatically generated hints (OCR and classification). Check the documents: the decision is yours.",
+    "status": {
+      "PENDING": "Analysis in progress",
+      "OK": "No issues found",
+      "NEEDS_ATTENTION_one": "{{count}} point to check",
+      "NEEDS_ATTENTION_other": "{{count}} points to check"
+    },
+    "documentPending": "This document has not been analyzed yet.",
+    "detected": "Looks like: {{type}} ({{confidence}}% confidence)",
+    "expiresOn": "valid until {{date}}",
+    "classifier": "Classified by: {{name}}",
+    "severity": {
+      "INFO": "Information",
+      "WARNING": "Attention"
+    },
+    "findings": {
+      "TYPE_MATCH": "The document type matches the declared one.",
+      "TYPE_MISMATCH": "The document type looks different from the declared one.",
+      "NUMBER_MATCH": "\"{{field}}\" from the form appears in the document.",
+      "NUMBER_NOT_FOUND": "\"{{field}}\" from the form was not found in the document.",
+      "EXPIRED": "The document had expired on the submission date.",
+      "VALID": "The document was valid on the submission date.",
+      "NAME_NOT_FOUND": "The applicant's name was not found in the document.",
+      "NO_TEXT": "No text could be extracted (possibly a scan without a text layer).",
+      "LOW_QUALITY": "Poor image quality; the text may be misread.",
+      "ANALYSIS_FAILED": "The automatic analysis failed.",
+      "AI_UNREADABLE": "The text is mostly unreadable.",
+      "AI_INCOMPLETE": "The document looks incomplete (cut off or missing pages).",
+      "AI_NOT_A_DOCUMENT": "The file does not look like an official document."
+    }
   }
 }

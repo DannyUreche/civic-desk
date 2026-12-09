@@ -1,6 +1,6 @@
 import { config } from '../config'
 import { request } from './http'
-import type { StoredDocument } from './types'
+import type { PreCheckReport, StoredDocument } from './types'
 
 const api = config.documentApiUrl
 
@@ -23,6 +23,11 @@ export function deleteDocument(token: string, id: string): Promise<void> {
 /** Clerks and heads of department: documents of a case in their department (read-only). */
 export function fetchStaffDocuments(token: string, caseId: string, signal?: AbortSignal): Promise<StoredDocument[]> {
   return request<StoredDocument[]>(api, `/api/staff/documents?caseId=${caseId}`, { token, signal })
+}
+
+/** Automatic pre-check of the case's documents, for clerks (ADR 0013). */
+export function fetchPreCheck(token: string, caseId: string, signal?: AbortSignal): Promise<PreCheckReport> {
+  return request<PreCheckReport>(api, `/api/staff/documents/pre-check?caseId=${caseId}`, { token, signal })
 }
 
 /** Downloads with the bearer token (a plain link cannot send it) and opens the browser's save dialog. */

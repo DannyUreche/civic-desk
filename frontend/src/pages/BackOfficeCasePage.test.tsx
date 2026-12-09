@@ -10,7 +10,11 @@ import { BackOfficeCasePage } from './BackOfficeCasePage'
 
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: 'token' } }) }))
 vi.mock('../api/backOfficeApi')
-vi.mock('../api/documentApi', () => ({ fetchStaffDocuments: vi.fn(() => Promise.resolve([])), downloadDocument: vi.fn() }))
+vi.mock('../api/documentApi', () => ({
+  fetchStaffDocuments: vi.fn(() => Promise.resolve([])),
+  fetchPreCheck: vi.fn(() => new Promise(() => {})),
+  downloadDocument: vi.fn(),
+}))
 vi.mock('../api/caseApi', () => ({
   fetchRequestType: vi.fn(() =>
     Promise.resolve({

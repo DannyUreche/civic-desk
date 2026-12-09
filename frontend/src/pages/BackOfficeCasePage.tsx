@@ -8,6 +8,7 @@ import { ApiError } from '../api/http'
 import type { BackOfficeCase, Decision } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { FormDataList } from '../components/FormDataList'
+import { PreCheckPanel } from '../components/PreCheckPanel'
 import { SlaBadge } from '../components/SlaBadge'
 import { StatusBadge } from '../components/StatusBadge'
 import { Timeline } from '../components/Timeline'
@@ -114,6 +115,8 @@ export function BackOfficeCasePage() {
               </ul>
             )}
           </div>
+
+          {documents !== null && documents.length > 0 && <PreCheckPanel caseId={detail.id} type={type} />}
         </div>
 
         <div className="card h-fit">
