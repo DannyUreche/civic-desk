@@ -86,6 +86,9 @@ Copy-Item .env.example .env
 docker compose up -d
 docker compose ps
 docker compose down          # add -v to wipe data
+
+# Demo data (services must be running): requests in every state, certificates, notifications
+.\scripts\seed-demo.ps1
 ```
 
 ### case-service (Java 21, Spring Boot 4.0.x, Maven wrapper)
@@ -115,6 +118,9 @@ cd services\case-service
   never their own proposal). Citizens answer with `POST /api/cases/{id}/info-response`.
 - Audit (ADR 0009): `audit_log` is append-only (triggers) and hash-chained; write through
   `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
+- Public tracking (ADR 0014): `POST /api/public/cases/track` {registrationNumber, accessCode}, no token;
+  same 404 for unknown number and wrong code, attempts limited per client and per number (`AttemptLimiter`,
+  in memory), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.
 - SLA (ADR 0010): `SlaMonitor` runs every `SLA_CHECK_INTERVAL` (default `PT1M`); the clock pauses in
   NEEDS_INFO. Tests disable scheduling (`civicdesk.scheduling.enabled=false`) and call it directly.
 - Events (ADR 0011): `CaseHistory` writes each case event to `outbox_event` in the business
@@ -152,6 +158,10 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   Advisory only: it never changes the case. Text is not stored; numbers only as HMAC fingerprints
   (`PRECHECK_HASH_KEY`, required). Report: `GET /api/staff/documents/pre-check?caseId=` (compared with the
   form at read time). The real-OCR test runs on Windows only (`WindowsOnlyFact`).
+- Certificates (ADR 0014, document-service): `case.approved` (queue `document-service.case-approved`) issues
+  one PDF per case (QuestPDF + QRCoder, fictional issuer and a "no legal value" notice), stored in MinIO
+  with its SHA-256. Citizen: `GET /api/certificates?caseId=`, `GET /api/certificates/{id}/content`. Public,
+  rate limited: `GET /api/public/certificates/{code}` (initials only). Consumers share `Messaging/CaseEventConsumer`.
 - notification-service (ADR 0012): consumes `case.#` from its own queue
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
@@ -173,7 +183,8 @@ npm run build      # type-check + production build
 ```
 
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
-- Pages: `/services` (public catalog), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
+- Pages: `/services` (public catalog), `/track` (public status with access code), `/verify[/:code]`
+  (public certificate check; the PDF hash is computed in the browser), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
   `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server

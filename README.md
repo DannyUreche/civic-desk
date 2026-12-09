@@ -18,6 +18,8 @@ A digital public-services portal for a Romanian city hall.
 >   dead-letter queue.
 > - Phase 5 done: advisory document pre-check - OCR (Tesseract) or PDF text, deterministic checks (CNP,
 >   expiry, names) and document classification with Claude on redacted text (local rules without a key).
+> - Phase 6 done: PDF certificates with a QR code and public verification (file hash checked in the
+>   browser), public status tracking with the access code, demo data script (`scripts/seed-demo.ps1`).
 
 ## Architecture (overview)
 
