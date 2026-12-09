@@ -32,6 +32,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/health", "/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
+                        // Public status check with registration number + access code (rate limited).
+                        .requestMatchers(HttpMethod.POST, "/api/public/cases/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/cases/**").hasRole("CITIZEN")
                         .requestMatchers("/api/back-office/**").hasAnyRole("CLERK", "HEAD_OF_DEPARTMENT")

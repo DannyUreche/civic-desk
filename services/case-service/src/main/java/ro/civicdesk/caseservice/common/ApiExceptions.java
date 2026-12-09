@@ -28,6 +28,13 @@ public final class ApiExceptions {
         }
     }
 
+    /** Too many attempts from one client or on one resource (HTTP 429). */
+    public static class TooManyRequestsException extends RuntimeException {
+        public TooManyRequestsException(String message) {
+            super(message);
+        }
+    }
+
     /** One or more fields are invalid (HTTP 422). */
     public static class ValidationException extends RuntimeException {
         private final transient List<FieldError> errors;

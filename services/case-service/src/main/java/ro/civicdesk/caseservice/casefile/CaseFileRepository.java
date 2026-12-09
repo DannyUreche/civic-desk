@@ -15,6 +15,8 @@ interface CaseFileRepository extends JpaRepository<CaseFile, UUID> {
 
     Page<CaseFile> findByApplicantIdOrderByCreatedAtDesc(String applicantId, Pageable pageable);
 
+    java.util.Optional<CaseFile> findByRegistrationNumber(String registrationNumber);
+
     /** Department queues; sorted by the caller (due date first for work lists). */
     @Query("""
             SELECT c FROM CaseFile c

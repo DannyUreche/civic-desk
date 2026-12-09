@@ -45,6 +45,13 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(ApiExceptions.TooManyRequestsException.class)
+    ProblemDetail tooManyRequests(ApiExceptions.TooManyRequestsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setProperty("code", "TOO_MANY_ATTEMPTS");
+        return problem;
+    }
+
     @ExceptionHandler(ValidationException.class)
     ProblemDetail validation(ValidationException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
