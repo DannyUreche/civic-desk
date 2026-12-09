@@ -10,7 +10,8 @@
     "citizen": "Cererile mele",
     "backOffice": "Back office",
     "admin": "Administrare",
-    "account": "Contul meu"
+    "account": "Contul meu",
+    "services": "Servicii"
   },
   "language": {
     "label": "Limba",
@@ -26,25 +27,44 @@
     "error": "Autentificarea a eșuat: {{message}}"
   },
   "common": {
-    "loading": "Se încarcă..."
+    "loading": "Se încarcă...",
+    "saving": "Se salvează...",
+    "yes": "Da",
+    "no": "Nu"
   },
   "home": {
     "title": "Bine ați venit la CivicDesk",
     "intro": "Depuneți cereri la primărie online, plătiți taxele și urmăriți stadiul dosarului.",
     "ctaLogin": "Autentificați-vă pentru a începe",
-    "ctaContinue": "Continuați către pagina dumneavoastră"
+    "ctaContinue": "Continuați către pagina dumneavoastră",
+    "ctaServices": "Vezi serviciile disponibile"
   },
   "citizen": {
     "title": "Cererile mele",
-    "placeholder": "Aici veți vedea cererile depuse. (Faza 2)"
+    "newRequest": "Cerere nouă",
+    "empty": "Nu ați depus încă nicio cerere.",
+    "continueDraft": "Continuați ciorna"
   },
   "backOffice": {
     "title": "Back office",
     "placeholder": "Aici va fi coada de dosare a departamentului. (Faza 3)"
   },
   "admin": {
-    "title": "Administrare",
-    "placeholder": "Aici veți gestiona tipurile de cereri. (Faza 2)"
+    "title": "Tipuri de cereri",
+    "newType": "Tip nou de cerere",
+    "editType": "Editare tip de cerere",
+    "code": "Cod",
+    "name": "Denumire",
+    "department": "Departament",
+    "active": "Activ",
+    "actions": "Acțiuni",
+    "edit": "Editează",
+    "editorHelp": "Definiția este în format JSON. Serverul validează schema la salvare; previzualizarea arată formularul văzut de cetățean.",
+    "definition": "Definiție (JSON)",
+    "invalidJson": "JSON invalid",
+    "preview": "Previzualizare formular",
+    "save": "Salvează",
+    "cancel": "Renunță"
   },
   "account": {
     "title": "Contul meu",
@@ -66,5 +86,143 @@
   },
   "notFound": {
     "title": "Pagina nu a fost găsită"
+  },
+  "services": {
+    "title": "Servicii disponibile",
+    "intro": "Alegeți tipul de cerere pe care doriți să o depuneți online.",
+    "deadline": "Termen de soluționare",
+    "days_one": "{{count}} zi",
+    "days_few": "{{count}} zile",
+    "days_other": "{{count}} de zile",
+    "fee": "Taxă",
+    "free": "Gratuit",
+    "documents": "Documente necesare",
+    "start": "Depune cererea"
+  },
+  "form": {
+    "latitude": "Latitudine",
+    "longitude": "Longitudine",
+    "useMyLocation": "Folosește locația mea",
+    "mapHint": "Faceți clic pe hartă sau introduceți coordonatele.",
+    "optional": "opțional",
+    "choose": "Alegeți..."
+  },
+  "errors": {
+    "GENERIC": "A apărut o eroare. Încercați din nou.",
+    "LOAD_FAILED": "Datele nu au putut fi încărcate.",
+    "UPLOAD_FAILED": "Fișierul nu a putut fi încărcat.",
+    "DOCUMENT_SERVICE_UNAVAILABLE": "Serviciul de documente nu este disponibil momentan.",
+    "summaryTitle_one": "Formularul are {{count}} eroare",
+    "summaryTitle_few": "Formularul are {{count}} erori",
+    "summaryTitle_other": "Formularul are {{count}} de erori",
+    "REQUIRED": "Câmpul este obligatoriu.",
+    "PATTERN": "Formatul nu este valid.",
+    "TOO_SHORT": "Introduceți cel puțin {{min}} caractere.",
+    "TOO_LONG": "Introduceți cel mult {{max}} caractere.",
+    "OUT_OF_RANGE": "Valoarea trebuie să fie între {{min}} și {{max}}.",
+    "INVALID_OPTION": "Alegeți o opțiune din listă.",
+    "INVALID_EMAIL": "Adresa de email nu este validă.",
+    "INVALID_PHONE": "Numărul de telefon nu este valid.",
+    "INVALID_DATE": "Data nu este validă.",
+    "INVALID_LOCATION": "Locația nu este validă.",
+    "NOT_A_NUMBER": "Introduceți un număr.",
+    "NOT_A_STRING": "Valoarea trebuie să fie text.",
+    "NOT_A_BOOLEAN": "Valoarea trebuie să fie da sau nu.",
+    "UNKNOWN_FIELD": "Câmp necunoscut.",
+    "MISSING_DOCUMENT": "Documentul este obligatoriu.",
+    "FILE_TOO_LARGE": "Fișierul este prea mare.",
+    "UNSUPPORTED_FILE_TYPE": "Tipul fișierului nu este acceptat.",
+    "UNKNOWN_DOCUMENT_TYPE": "Tip de document necunoscut.",
+    "CASE_NOT_EDITABLE": "Cererea a fost deja depusă și nu mai poate fi modificată.",
+    "EMPTY_FILE": "Fișierul este gol.",
+    "DOCUMENT_LOCKED": "Documentul nu mai poate fi șters după depunere.",
+    "PAYMENT_DECLINED": "Plata a fost refuzată. Încercați din nou.",
+    "PAYMENT_REQUIRED": "Taxa trebuie plătită înainte de depunere.",
+    "NOT_A_DRAFT": "Cererea a fost deja depusă.",
+    "ALREADY_PAID": "Taxa a fost deja plătită.",
+    "NO_FEE": "Acest serviciu nu are taxă.",
+    "STALE_VERSION": "Datele au fost modificate între timp. Reîncărcați pagina.",
+    "VALIDATION_FAILED": "Datele trimise nu sunt valide.",
+    "INVALID_CODE": "Cod invalid.",
+    "INVALID_NAME": "Nume invalid.",
+    "INVALID_PATTERN": "Expresie regulată invalidă.",
+    "MISSING_TRANSLATION": "Lipsește traducerea în română sau engleză.",
+    "DUPLICATE": "Valoarea este duplicată.",
+    "ALREADY_EXISTS": "Există deja un element cu acest cod.",
+    "CANNOT_CHANGE": "Valoarea nu poate fi modificată.",
+    "MIN_GREATER_THAN_MAX": "Minimul este mai mare decât maximul.",
+    "NOT_AN_OBJECT": "Valoarea trebuie să fie un obiect.",
+    "TOO_LARGE": "Valoarea este prea mare.",
+    "TOO_MANY": "Prea multe elemente.",
+    "UNSUPPORTED_TYPE": "Tip nesuportat.",
+    "NOT_FOUND": "Nu a fost găsit."
+  },
+  "status": {
+    "DRAFT": "Ciornă",
+    "SUBMITTED": "Depusă",
+    "PRE_CHECK": "Verificare preliminară",
+    "IN_REVIEW": "În analiză",
+    "NEEDS_INFO": "Necesită completări",
+    "PENDING_APPROVAL": "În aprobare",
+    "APPROVED": "Aprobată",
+    "REJECTED": "Respinsă",
+    "ISSUED": "Eliberată"
+  },
+  "timeline": {
+    "CREATED": "Cerere creată",
+    "PAYMENT_COMPLETED": "Taxă plătită",
+    "SUBMITTED": "Cerere depusă"
+  },
+  "documents": {
+    "intro": "Încărcați documentele cerute. Fișierele sunt verificate la încărcare.",
+    "hint": "Formate acceptate: {{types}}. Maximum {{size}} MB.",
+    "type": {
+      "application/pdf": "PDF",
+      "image/jpeg": "JPEG",
+      "image/png": "PNG"
+    },
+    "remove": "Șterge",
+    "addAnother": "Adaugă alt fișier",
+    "choose": "Alegeți fișierul",
+    "uploading": "Se încarcă..."
+  },
+  "wizard": {
+    "newRequest": "Cerere nouă",
+    "progress": "Pașii cererii",
+    "stepOf": "Pasul {{current}} din {{total}}",
+    "steps": {
+      "details": "Date",
+      "documents": "Documente",
+      "payment": "Plată",
+      "review": "Verificare"
+    },
+    "back": "Înapoi",
+    "saveAndContinue": "Salvează și continuă",
+    "continue": "Continuă",
+    "submit": "Depune cererea",
+    "declaration": "Declar pe propria răspundere că datele sunt corecte și complete.",
+    "submittedTitle": "Cererea a fost depusă",
+    "submittedText": "Cererea „{{name}}” a fost înregistrată.",
+    "accessCodeWarning": "Păstrați codul de acces: este afișat o singură dată și vă permite să verificați cererea fără cont.",
+    "viewCase": "Vezi cererea"
+  },
+  "case": {
+    "registrationNumber": "Număr de înregistrare",
+    "accessCode": "Cod de acces",
+    "dueDate": "Termen",
+    "type": "Tip cerere",
+    "status": "Stare",
+    "submittedAt": "Depusă la",
+    "summary": "Rezumat",
+    "details": "Date completate",
+    "timeline": "Istoric"
+  },
+  "payment": {
+    "amount": "Suma de plată",
+    "paid": "Taxa a fost plătită (referință {{reference}}).",
+    "simulatedNotice": "Plată simulată: nu se introduc date de card și nu se percep bani.",
+    "pay": "Plătește {{amount}}",
+    "simulateDecline": "Simulează o plată refuzată",
+    "notPaid": "Taxa nu a fost plătită încă."
   }
 }

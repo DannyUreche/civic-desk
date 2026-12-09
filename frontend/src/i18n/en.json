@@ -10,7 +10,8 @@
     "citizen": "My requests",
     "backOffice": "Back office",
     "admin": "Administration",
-    "account": "My account"
+    "account": "My account",
+    "services": "Services"
   },
   "language": {
     "label": "Language",
@@ -26,25 +27,44 @@
     "error": "Login failed: {{message}}"
   },
   "common": {
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "yes": "Yes",
+    "no": "No"
   },
   "home": {
     "title": "Welcome to CivicDesk",
     "intro": "Submit requests to the city hall online, pay fees and track your case.",
     "ctaLogin": "Log in to get started",
-    "ctaContinue": "Continue to your page"
+    "ctaContinue": "Continue to your page",
+    "ctaServices": "See available services"
   },
   "citizen": {
     "title": "My requests",
-    "placeholder": "Your submitted requests will appear here. (Phase 2)"
+    "newRequest": "New request",
+    "empty": "You have not submitted any requests yet.",
+    "continueDraft": "Continue draft"
   },
   "backOffice": {
     "title": "Back office",
     "placeholder": "The department queue will appear here. (Phase 3)"
   },
   "admin": {
-    "title": "Administration",
-    "placeholder": "Request types will be managed here. (Phase 2)"
+    "title": "Request types",
+    "newType": "New request type",
+    "editType": "Edit request type",
+    "code": "Code",
+    "name": "Name",
+    "department": "Department",
+    "active": "Active",
+    "actions": "Actions",
+    "edit": "Edit",
+    "editorHelp": "The definition is JSON. The server validates the schema on save; the preview shows the form citizens will see.",
+    "definition": "Definition (JSON)",
+    "invalidJson": "Invalid JSON",
+    "preview": "Form preview",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "account": {
     "title": "My account",
@@ -66,5 +86,141 @@
   },
   "notFound": {
     "title": "Page not found"
+  },
+  "services": {
+    "title": "Available services",
+    "intro": "Choose the type of request you want to submit online.",
+    "deadline": "Processing time",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "fee": "Fee",
+    "free": "Free",
+    "documents": "Required documents",
+    "start": "Submit a request"
+  },
+  "form": {
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "useMyLocation": "Use my location",
+    "mapHint": "Click on the map or enter the coordinates.",
+    "optional": "optional",
+    "choose": "Choose..."
+  },
+  "errors": {
+    "GENERIC": "Something went wrong. Please try again.",
+    "LOAD_FAILED": "The data could not be loaded.",
+    "UPLOAD_FAILED": "The file could not be uploaded.",
+    "DOCUMENT_SERVICE_UNAVAILABLE": "The document service is currently unavailable.",
+    "summaryTitle_one": "The form has {{count}} error",
+    "summaryTitle_other": "The form has {{count}} errors",
+    "REQUIRED": "This field is required.",
+    "PATTERN": "The format is not valid.",
+    "TOO_SHORT": "Enter at least {{min}} characters.",
+    "TOO_LONG": "Enter at most {{max}} characters.",
+    "OUT_OF_RANGE": "The value must be between {{min}} and {{max}}.",
+    "INVALID_OPTION": "Choose an option from the list.",
+    "INVALID_EMAIL": "The email address is not valid.",
+    "INVALID_PHONE": "The phone number is not valid.",
+    "INVALID_DATE": "The date is not valid.",
+    "INVALID_LOCATION": "The location is not valid.",
+    "NOT_A_NUMBER": "Enter a number.",
+    "NOT_A_STRING": "The value must be text.",
+    "NOT_A_BOOLEAN": "The value must be yes or no.",
+    "UNKNOWN_FIELD": "Unknown field.",
+    "MISSING_DOCUMENT": "This document is required.",
+    "FILE_TOO_LARGE": "The file is too large.",
+    "UNSUPPORTED_FILE_TYPE": "This file type is not accepted.",
+    "UNKNOWN_DOCUMENT_TYPE": "Unknown document type.",
+    "CASE_NOT_EDITABLE": "The request has already been submitted and can no longer be changed.",
+    "EMPTY_FILE": "The file is empty.",
+    "DOCUMENT_LOCKED": "The document can no longer be deleted after submission.",
+    "PAYMENT_DECLINED": "The payment was declined. Please try again.",
+    "PAYMENT_REQUIRED": "The fee must be paid before submitting.",
+    "NOT_A_DRAFT": "The request has already been submitted.",
+    "ALREADY_PAID": "The fee has already been paid.",
+    "NO_FEE": "This service has no fee.",
+    "STALE_VERSION": "The data was changed in the meantime. Reload the page.",
+    "VALIDATION_FAILED": "The submitted data is not valid.",
+    "INVALID_CODE": "Invalid code.",
+    "INVALID_NAME": "Invalid name.",
+    "INVALID_PATTERN": "Invalid regular expression.",
+    "MISSING_TRANSLATION": "The Romanian or English translation is missing.",
+    "DUPLICATE": "Duplicate value.",
+    "ALREADY_EXISTS": "An item with this code already exists.",
+    "CANNOT_CHANGE": "This value cannot be changed.",
+    "MIN_GREATER_THAN_MAX": "The minimum is greater than the maximum.",
+    "NOT_AN_OBJECT": "The value must be an object.",
+    "TOO_LARGE": "The value is too large.",
+    "TOO_MANY": "Too many items.",
+    "UNSUPPORTED_TYPE": "Unsupported type.",
+    "NOT_FOUND": "Not found."
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "PRE_CHECK": "Pre-check",
+    "IN_REVIEW": "In review",
+    "NEEDS_INFO": "Needs information",
+    "PENDING_APPROVAL": "Pending approval",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "ISSUED": "Issued"
+  },
+  "timeline": {
+    "CREATED": "Request created",
+    "PAYMENT_COMPLETED": "Fee paid",
+    "SUBMITTED": "Request submitted"
+  },
+  "documents": {
+    "intro": "Upload the required documents. Files are checked when uploaded.",
+    "hint": "Accepted formats: {{types}}. Maximum {{size}} MB.",
+    "type": {
+      "application/pdf": "PDF",
+      "image/jpeg": "JPEG",
+      "image/png": "PNG"
+    },
+    "remove": "Remove",
+    "addAnother": "Add another file",
+    "choose": "Choose file",
+    "uploading": "Uploading..."
+  },
+  "wizard": {
+    "newRequest": "New request",
+    "progress": "Request steps",
+    "stepOf": "Step {{current}} of {{total}}",
+    "steps": {
+      "details": "Details",
+      "documents": "Documents",
+      "payment": "Payment",
+      "review": "Review"
+    },
+    "back": "Back",
+    "saveAndContinue": "Save and continue",
+    "continue": "Continue",
+    "submit": "Submit request",
+    "declaration": "I declare on my own responsibility that the data is correct and complete.",
+    "submittedTitle": "Your request has been submitted",
+    "submittedText": "The request \"{{name}}\" has been registered.",
+    "accessCodeWarning": "Keep the access code: it is shown only once and lets you check the request without an account.",
+    "viewCase": "View request"
+  },
+  "case": {
+    "registrationNumber": "Registration number",
+    "accessCode": "Access code",
+    "dueDate": "Due date",
+    "type": "Request type",
+    "status": "Status",
+    "submittedAt": "Submitted on",
+    "summary": "Summary",
+    "details": "Submitted data",
+    "timeline": "History"
+  },
+  "payment": {
+    "amount": "Amount due",
+    "paid": "The fee has been paid (reference {{reference}}).",
+    "simulatedNotice": "Simulated payment: no card details are entered and no money is charged.",
+    "pay": "Pay {{amount}}",
+    "simulateDecline": "Simulate a declined payment",
+    "notPaid": "The fee has not been paid yet."
   }
 }

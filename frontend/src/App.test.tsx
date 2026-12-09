@@ -12,6 +12,27 @@ vi.mock('react-oidc-context', () => ({
   useAuth: () => authState,
 }))
 
+vi.mock('./api/caseApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./api/caseApi')>()),
+  fetchRequestTypes: vi.fn(() =>
+    Promise.resolve([
+      {
+        code: 'URBANISM_CERTIFICATE',
+        name: { ro: 'Certificat de urbanism', en: 'Urban planning certificate' },
+        description: { ro: 'Pentru construcții', en: 'For building works' },
+        department: 'URBANISM',
+        slaDays: 30,
+        fee: 50,
+        processKey: 'urbanismCertificate',
+        formSchema: { fields: [] },
+        requiredDocuments: [],
+        active: true,
+        version: 0,
+      },
+    ]),
+  ),
+}))
+
 function fakeToken(roles: string[]): string {
   const payload = btoa(JSON.stringify({ realm_access: { roles } }))
   return `e30.${payload}.sig`
@@ -67,5 +88,15 @@ describe('App', () => {
     renderAt('/back-office')
     expect(screen.getByRole('heading', { level: 1, name: 'Back office' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administrare' })).not.toBeInTheDocument()
+  })
+
+  it('lists the public services from the request types, without login', async () => {
+    renderAt('/services')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Certificat de urbanism' })).toBeInTheDocument()
+    expect(screen.getByText('30 de zile')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Depune cererea: Certificat de urbanism' })).toHaveAttribute(
+      'href',
+      '/citizen/new/URBANISM_CERTIFICATE',
+    )
   })
 })
