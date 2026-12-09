@@ -15,5 +15,9 @@ indent_size = 4
 end_of_line = crlf
 indent_size = 4
 
+# EF Core migrations are generated code: skip code-style analyzers.
+[**/Migrations/*.cs]
+generated_code = true
+
 [*.md]
 trim_trailing_whitespace = false

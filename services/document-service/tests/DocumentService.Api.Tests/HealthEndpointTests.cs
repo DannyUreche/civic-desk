@@ -1,10 +1,10 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using DocumentService.Api.Tests.Infrastructure;
 
 namespace DocumentService.Api.Tests;
 
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection(DocumentServiceFixtureGroup.Name)]
+public sealed class HealthEndpointTests(DocumentServiceFactory factory)
 {
     [Fact]
     public async Task HealthReturnsHealthy()
