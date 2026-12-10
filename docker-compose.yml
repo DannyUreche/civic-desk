@@ -146,6 +146,110 @@ services:
       timeout: 5s
       retries: 10
 
+  # --- The application itself, from the same images as Kubernetes (ADR 0016) ---
+  # Optional: docker compose --profile app up -d --build --wait   (web app on http://localhost:5180)
+  # Used by the end-to-end tests in CI. Do not run it next to `npm run dev` / `spring-boot:run`: same ports.
+  # Tokens keep the browser-facing issuer (localhost:8180); the services read the keys from keycloak:8080.
+  case-service:
+    profiles: [app]
+    build: services/case-service
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    environment:
+      CASE_DB_HOST: postgres
+      POSTGRES_HOST_PORT: "5432"
+      CASE_DB_PASSWORD: ${CASE_DB_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/civicdesk
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/civicdesk/protocol/openid-connect/certs
+      DOCUMENT_SERVICE_URL: http://document-service:8082
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    ports:
+      - "8081:8081"
+    mem_limit: 768m
+    healthcheck:
+      # No curl in the image: a plain HTTP request through bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /health/readiness HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  document-service:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: services/document-service/Dockerfile
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+      keycloak: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Documents: Host=postgres;Port=5432;Database=document_db;Username=document_user;Password=${DOCUMENT_DB_PASSWORD}
+      Storage__ServiceUrl: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      Rabbit__Host: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      Auth__Authority: http://localhost:8180/realms/civicdesk
+      Auth__MetadataAddress: http://keycloak:8080/realms/civicdesk/.well-known/openid-configuration
+      CaseService__BaseUrl: http://case-service:8081
+      PRECHECK_HASH_KEY: ${PRECHECK_HASH_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    ports:
+      - "8082:8082"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  notification-service:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Notifications: Host=postgres;Port=5432;Database=notification_db;Username=notification_user;Password=${NOTIFICATION_DB_PASSWORD}
+      Rabbit__Host: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      Email__SmtpHost: mailpit
+      Auth__Authority: http://localhost:8180/realms/civicdesk
+      Auth__MetadataAddress: http://keycloak:8080/realms/civicdesk/.well-known/openid-configuration
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    ports:
+      - "8083:8083"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # Same URLs as `npm run dev` (port 5180 is the redirect URI registered in Keycloak).
+  frontend:
+    profiles: [app]
+    build: frontend
+    ports:
+      - "5180:8080"
+    mem_limit: 64m
+
 volumes:
   postgres-data:
   rabbitmq-data:
