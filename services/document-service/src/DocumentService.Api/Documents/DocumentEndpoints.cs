@@ -197,7 +197,10 @@ public static class DocumentEndpoints
     /// <summary>Keeps only a safe base name: no paths, no control characters, the right extension.</summary>
     internal static string SafeFileName(string? original, string contentType)
     {
-        var name = Path.GetFileNameWithoutExtension(Path.GetFileName(original ?? ""));
+        // Browsers may send a Windows path ("C:\fakepath\x.pdf"): split on both separators, because on
+        // Linux Path.GetFileName treats '\' as an ordinary character.
+        var baseName = (original ?? "").Split('/', '\\')[^1];
+        var name = Path.GetFileNameWithoutExtension(baseName);
         var cleaned = new string(name.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_' or ' ' or '.').ToArray()).Trim();
         if (cleaned.Length == 0)
         {
