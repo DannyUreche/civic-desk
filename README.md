@@ -1,76 +1,136 @@
 # CivicDesk
 
-A digital public-services portal for a Romanian city hall.
+A digital public-services portal for a Romanian city hall: citizens file requests online, clerks process
+them through a BPMN workflow with an AI-assisted document check, and approved requests produce a PDF
+certificate that anyone can verify by its QR code.
 
-- **Citizens** submit requests online, pay a (simulated) fee, upload documents and track their case.
-- **Clerks** process requests through a BPMN workflow, assisted by an AI document pre-check
-  (human in the loop – the AI never decides alone).
-- **Approved requests** produce a PDF certificate with a QR code that anyone can verify on a public page.
+- **Citizens** fill in forms generated from data, upload documents, pay a (simulated) fee, follow the
+  case and answer requests for more information. Anyone can check a request's status with its
+  registration number and access code, without an account.
+- **Clerks** work from department queues. An advisory pre-check reads each document (OCR or PDF text),
+  checks numbers such as the CNP against the form and classifies it, with Claude on redacted text or local
+  rules. Heads of department confirm sensitive decisions (four-eyes rule).
+- **Every step** is recorded in a hash-chained, append-only audit log, measured against a deadline (SLA),
+  and announced through events: in-app notifications and bilingual e-mails.
+- **Approved requests** get a PDF certificate with a QR code. The public verification page compares the
+  file's SHA-256, computed in the browser, with the one recorded at issue time.
 
-> Status: work in progress.
-> - Phase 1 done: infrastructure, Keycloak login for every role, service skeletons with health checks, CI.
-> - Phase 2 done: request types as data with an admin editor, dynamic forms, document uploads to MinIO,
->   simulated payment, registration numbers, "my requests" and the case timeline.
-> - Phase 3 done: Flowable workflow, clerk work lists, requests for more information, head-of-department
->   approval with the four-eyes rule, tamper-evident audit log, SLA tracking.
-> - Phase 4 done: case events through a transactional outbox and RabbitMQ, a notification service with
->   in-app notifications (bell + inbox) and bilingual emails (Mailpit locally), with retries and a
->   dead-letter queue.
-> - Phase 5 done: advisory document pre-check - OCR (Tesseract) or PDF text, deterministic checks (CNP,
->   expiry, names) and document classification with Claude on redacted text (local rules without a key).
-> - Phase 6 done: PDF certificates with a QR code and public verification (file hash checked in the
->   browser), public status tracking with the access code, demo data script (`scripts/seed-demo.ps1`).
-> - Phase 7 done: container images, Kubernetes deployment (Helm chart, Terraform, local k3d cluster) and
->   distributed tracing with OpenTelemetry across services and RabbitMQ (Jaeger UI).
+The issuing authority is fictional, and every certificate says it has no legal value. This is a portfolio
+project.
 
-## Architecture (overview)
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>React + TypeScript"]
+    kc["Keycloak<br/>OIDC, roles, departments"]
+    case["case-service<br/>Java 21, Spring Boot, Flowable"]
+    doc["document-service<br/>.NET 10, OCR, AI pre-check, PDF"]
+    notif["notification-service<br/>.NET 10, in-app + e-mail"]
+    mq[("RabbitMQ<br/>topic civicdesk.events")]
+    pg[("PostgreSQL<br/>one database per service")]
+    s3[("MinIO / S3<br/>documents, certificates")]
+    mail["SMTP<br/>(Mailpit locally)"]
+
+    browser -- "login (PKCE)" --> kc
+    browser -- "REST + JWT" --> case & doc & notif
+    doc -- "ownership checks<br/>(user's token)" --> case
+    case -- "lock documents" --> doc
+    case -- "outbox -> case.*" --> mq
+    mq -- "case.submitted / case.approved" --> doc
+    mq -- "case.#" --> notif
+    case & doc & notif --> pg
+    doc --> s3
+    notif --> mail
+```
 
 | Component | Stack |
 |---|---|
-| case-service | Java 21, Spring Boot, Spring Security (OAuth2 resource server), Flowable, PostgreSQL, Flyway |
-| document-service | .NET 10, ASP.NET Core minimal APIs, MinIO, Tesseract OCR, pluggable LLM, QuestPDF |
-| notification-service | .NET 10, RabbitMQ consumer, email (Mailpit locally) + in-app notifications |
-| frontend | React, TypeScript (strict), Vite, Tailwind, OIDC (Keycloak, PKCE) |
-| infrastructure | PostgreSQL, Keycloak, RabbitMQ, MinIO, Mailpit (docker compose) |
-| deployment | Docker images, Helm, Terraform, k3d (Kubernetes); OpenTelemetry tracing with Jaeger |
+| case-service | Java 21, Spring Boot 4, Spring Security (resource server), Flowable 8 (BPMN), JPA, Flyway |
+| document-service | .NET 10 minimal APIs, EF Core, MinIO (S3), Tesseract OCR, PdfPig, Claude API, QuestPDF, QRCoder |
+| notification-service | .NET 10, RabbitMQ consumer (idempotent, dead-letter queue), MailKit |
+| frontend | React 19, TypeScript (strict), Vite, Tailwind, react-oidc-context, i18next (ro/en) |
+| platform | PostgreSQL, Keycloak, RabbitMQ, MinIO, Mailpit; Docker, Helm, Terraform, k3d; OpenTelemetry + Jaeger |
+| quality | JUnit + Testcontainers, xUnit + WebApplicationFactory, Vitest, Playwright + axe-core, GitHub Actions |
 
-## Getting started
+### Design decisions
 
-Prerequisites: Docker Desktop, JDK 21+, .NET 10 SDK, Node 22+.
+Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highlights:
 
-```powershell
-Copy-Item .env.example .env          # then change the passwords in .env
-docker compose up -d                 # Postgres, Keycloak, RabbitMQ, MinIO, Mailpit
-
-. .\scripts\set-java.ps1
-cd services\case-service; .\mvnw.cmd spring-boot:run      # http://localhost:8081
-cd frontend; npm install; npm run dev                     # http://localhost:5180
-```
-
-Log in with one of the demo users (`citizen.ion`, `clerk.urbanism`, `head.urbanism`, `admin`, ...)
-using the `DEMO_USER_PASSWORD` from your `.env`.
-
-| Tool | URL |
+| ADR | Decision |
 |---|---|
-| Web app | http://localhost:5180 |
-| Keycloak admin | http://localhost:8180 |
-| RabbitMQ UI | http://localhost:15672 |
-| MinIO console | http://localhost:9001 |
-| Mailpit (emails) | http://localhost:8025 |
+| [0004](docs/adr/0004-request-types-as-data.md) | Request types (form schema, required documents, fee, SLA) are data, edited by an admin, not code |
+| [0005](docs/adr/0005-registration-numbers.md) | Gapless registration numbers from a locked counter; access codes stored as BCrypt hashes |
+| [0008](docs/adr/0008-workflow-with-flowable.md) | One embedded BPMN process; case status changes in the same transaction as the workflow task |
+| [0009](docs/adr/0009-append-only-audit-log.md) | Append-only, hash-chained audit log, enforced by database triggers |
+| [0011](docs/adr/0011-transactional-outbox.md) | Transactional outbox: an event exists if and only if the change was committed |
+| [0013](docs/adr/0013-ai-document-pre-check.md) | AI pre-check is advisory only, sees redacted text only; numbers kept as HMAC fingerprints |
+| [0014](docs/adr/0014-certificates-and-public-pages.md) | Verifiable certificates; public pages that do not leak whether a request exists |
+| [0015](docs/adr/0015-distributed-tracing-with-opentelemetry.md) | One trace per user action, across HTTP and RabbitMQ (trace context stored in the outbox) |
+| [0016](docs/adr/0016-kubernetes-deployment-with-helm-and-terraform.md) | Helm chart + Terraform on k3d; credentials never pass through Helm values |
+| [0017](docs/adr/0017-end-to-end-tests-and-accessibility.md) | Playwright journey through the real services, with WCAG 2.2 AA checks on every page |
 
-### On Kubernetes (k3d)
+## Running it
 
-With docker compose running and `k3d`, `helm` and `terraform` installed
-(`winget install k3d.k3d Helm.Helm Hashicorp.Terraform`):
+Prerequisite: Docker Desktop. Copy the settings file once and change the passwords:
 
 ```powershell
-.\scripts\k8s-up.ps1      # builds the images, creates the cluster, deploys with Terraform + Helm
+Copy-Item .env.example .env
 ```
 
-The web app is then at http://civicdesk.localhost:8090. Traces: start Jaeger with
-`docker compose --profile observability up -d jaeger`, add `-Tracing`, open http://localhost:16686.
+**Everything in Docker** (no JDK, .NET or Node needed):
 
-See [CLAUDE.md](CLAUDE.md) for all commands and conventions, and [docs/adr](docs/adr) for design decisions.
+```powershell
+docker compose --profile app up -d --build --wait     # infrastructure + the four application images
+.\scripts\seed-demo.ps1                                # optional: requests in every state, certificates
+```
+
+**Development mode** (JDK 21+, .NET 10 SDK, Node 22+): `docker compose up -d` for the infrastructure,
+then run each service from its folder (`.\mvnw.cmd spring-boot:run`, `dotnet run`, `npm run dev`). See
+[CLAUDE.md](CLAUDE.md) for every command.
+
+**Kubernetes** (k3d, Helm and Terraform: `winget install k3d.k3d Helm.Helm Hashicorp.Terraform`):
+
+```powershell
+.\scripts\k8s-up.ps1 -Tracing    # builds the images, creates the cluster, deploys with Terraform + Helm
+```
+
+| What | Docker / development | Kubernetes |
+|---|---|---|
+| Web app | http://localhost:5180 | http://civicdesk.localhost:8090 |
+| Public tracking / verification | `/track`, `/verify` | same paths |
+| Keycloak admin | http://localhost:8180 | same |
+| E-mails (Mailpit) | http://localhost:8025 | same |
+| Traces (Jaeger, `--profile observability`) | http://localhost:16686 | same |
+
+Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citizen.maria`
+(citizens), `clerk.taxe` and `clerk.urbanism` (clerks), `head.urbanism` (head of department), `admin`.
+
+## Tests
+
+| Suite | What it covers | Command |
+|---|---|---|
+| case-service (44) | API, workflow, audit chain, outbox, SLA, public tracking, against real PostgreSQL and RabbitMQ (Testcontainers) | `.\mvnw.cmd verify` |
+| document-service (51) | uploads and file signatures, OCR and pre-check rules, certificates (PDF text and QR), on PostgreSQL + MinIO | `dotnet test` |
+| notification-service (19) | recipients and texts, idempotent consumption, e-mail retries | `dotnet test` |
+| frontend (39) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
+| end-to-end (13) | citizen → clerk → certificate journey through the real services, public pages, WCAG 2.2 AA (axe) | `npm run e2e` |
+
+GitHub Actions runs every suite affected by a change. It also builds the four images, lints the Helm
+chart, validates Terraform, and runs the end-to-end suite against the whole application.
+
+## Security and privacy
+
+- Roles and departments come only from Keycloak tokens. Each API checks them, and a resource that
+  belongs to someone else answers 404.
+- Secrets live only in `.env` (git-ignored) or in Kubernetes Secrets created by Terraform.
+- Uploaded files are identified by their content (magic bytes), not by their name.
+- The AI receives redacted text only. Document text is never stored, and personal numbers are kept as
+  HMAC fingerprints.
+- Public pages reveal as little as possible: initials only, the same answer for "unknown" and "wrong
+  code", and rate limits.
+- Containers run as non-root users (the backends on read-only file systems), under the `restricted` Pod Security
+  Standard.
 
 ## License
 

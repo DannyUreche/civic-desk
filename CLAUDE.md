@@ -91,6 +91,9 @@ docker compose up -d
 docker compose ps
 docker compose down          # add -v to wipe data
 
+# The whole application from its images (no JDK/.NET/Node needed; same ports as development mode)
+docker compose --profile app up -d --build --wait
+
 # Demo data (services must be running): requests in every state, certificates, notifications
 .\scripts\seed-demo.ps1
 ```
@@ -213,6 +216,7 @@ npm run dev        # http://localhost:5180 (port fixed: it is registered in Keyc
 npm test           # Vitest
 npm run lint       # oxlint
 npm run build      # type-check + production build
+npm run e2e        # Playwright against a running app (docker compose --profile app), ADR 0017
 ```
 
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
@@ -220,6 +224,12 @@ npm run build      # type-check + production build
   (public certificate check; the PDF hash is computed in the browser), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
   `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
+- End-to-end tests (`e2e/`, not part of `npm test`): one serial journey (citizen -> clerk -> certificate ->
+  tracking) plus public pages; login through the real Keycloak page; password from `E2E_PASSWORD` or the
+  repository `.env`; texts read from `src/i18n/ro.json`. Every visited page runs axe-core (WCAG 2.2 A/AA):
+  a violation fails the test. Use role/label locators.
+- Accessibility (`Layout`): the document title follows the page's `h1`; focus moves to `main` after a
+  navigation; the language button shows the other language's name (Label in Name).
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 
