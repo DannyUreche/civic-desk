@@ -1,5 +1,7 @@
 # CivicDesk
 
+[![CI](https://github.com/DannyUreche/civic-desk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DannyUreche/civic-desk/actions/workflows/ci.yml)
+
 A digital public-services portal for a Romanian city hall: citizens file requests online, clerks process
 them through a BPMN workflow with an AI-assisted document check, and approved requests produce a PDF
 certificate that anyone can verify by its QR code.
