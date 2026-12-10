@@ -18,8 +18,7 @@
   },
   "language": {
     "label": "Limba",
-    "switchTo": "Switch to English",
-    "short": "EN"
+    "other": "English"
   },
   "auth": {
     "login": "Autentificare",

@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useRoles } from '../auth/useRoles'
 import { LanguageToggle } from './LanguageToggle'
 import { NotificationBell } from './NotificationBell'
@@ -8,11 +9,48 @@ import { NotificationBell } from './NotificationBell'
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded px-3 py-2 ${isActive ? 'bg-blue-900 text-white' : 'text-blue-900 hover:bg-blue-100'}`
 
+/**
+ * Accessibility of a single-page app:
+ * - the document title follows the page's h1, so every page has its own title (WCAG 2.4.2);
+ * - after a navigation, focus moves to the main region, so keyboard and screen-reader users start
+ *   reading the new page instead of staying on the link they used (WCAG 2.4.3).
+ */
+function usePageTitleAndFocus(appName: string) {
+  const mainRef = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const firstRender = useRef(true)
+
+  useEffect(() => {
+    const main = mainRef.current
+    if (!main) return
+    const update = () => {
+      const heading = main.querySelector('h1')?.textContent?.trim()
+      document.title = heading ? `${heading} · ${appName}` : appName
+    }
+    update()
+    // Pages render their heading after loading data: follow it.
+    const observer = new MutationObserver(update)
+    observer.observe(main, { subtree: true, childList: true, characterData: true })
+    return () => observer.disconnect()
+  }, [appName])
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    mainRef.current?.focus()
+  }, [pathname])
+
+  return mainRef
+}
+
 export function Layout() {
   const { t } = useTranslation()
   const auth = useAuth()
   const { roles } = useRoles()
   const isStaff = roles.includes('CLERK') || roles.includes('HEAD_OF_DEPARTMENT')
+  const mainRef = usePageTitleAndFocus(t('app.name'))
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -104,7 +142,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
+      <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 focus:outline-none">
         {auth.error && (
           <p role="alert" className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">
             {t('auth.error', { message: auth.error.message })}

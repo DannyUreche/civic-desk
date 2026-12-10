@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AuthContextProps } from 'react-oidc-context'
 import { MemoryRouter } from 'react-router'
@@ -68,7 +68,7 @@ describe('App', () => {
 
   it('switches the UI to English', async () => {
     renderAt('/')
-    await userEvent.click(screen.getByRole('button', { name: 'Switch to English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome to CivicDesk' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
   })
@@ -89,6 +89,18 @@ describe('App', () => {
     renderAt('/back-office')
     expect(screen.getByRole('heading', { level: 1, name: 'Back office' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administrare' })).not.toBeInTheDocument()
+  })
+
+  it('titles every page after its heading', async () => {
+    renderAt('/track')
+    await waitFor(() => expect(document.title).toBe('Verifică stadiul unei cereri · CivicDesk'))
+  })
+
+  it('moves the focus to the new page after a navigation', async () => {
+    renderAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Verifică o cerere' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Verifică stadiul unei cereri' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
   })
 
   it('lists the public services from the request types, without login', async () => {
