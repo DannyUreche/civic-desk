@@ -64,6 +64,7 @@ already exists: to re-import, `docker compose down -v` or delete the realm in th
 | `citizen.maria` | CITIZEN | – |
 | `clerk.taxe` | CLERK | TAX |
 | `clerk.urbanism` | CLERK | URBANISM |
+| `clerk.lucrari` | CLERK | PUBLIC_WORKS |
 | `head.urbanism` | CLERK, HEAD_OF_DEPARTMENT | URBANISM |
 | `admin` | ADMIN | – |
 
@@ -94,7 +95,8 @@ docker compose down          # add -v to wipe data
 # The whole application from its images (no JDK/.NET/Node needed; same ports as development mode)
 docker compose --profile app up -d --build --wait
 
-# Demo data (services must be running): requests in every state, certificates, notifications
+# Demo data (services must be running): requests in every state for all three departments, certificates,
+# notifications. Creates users missing from an older realm import (e.g. clerk.lucrari) via the admin API.
 .\scripts\seed-demo.ps1
 ```
 

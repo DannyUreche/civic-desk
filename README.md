@@ -84,7 +84,7 @@ Copy-Item .env.example .env
 
 ```powershell
 docker compose --profile app up -d --build --wait     # infrastructure + the four application images
-.\scripts\seed-demo.ps1                                # optional: requests in every state, certificates
+.\scripts\seed-demo.ps1                                # optional: requests in every state, all departments
 ```
 
 **Development mode** (JDK 21+, .NET 10 SDK, Node 22+): `docker compose up -d` for the infrastructure,
@@ -106,7 +106,8 @@ then run each service from its folder (`.\mvnw.cmd spring-boot:run`, `dotnet run
 | Traces (Jaeger, `--profile observability`) | http://localhost:16686 | same |
 
 Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citizen.maria`
-(citizens), `clerk.taxe` and `clerk.urbanism` (clerks), `head.urbanism` (head of department), `admin`.
+(citizens), `clerk.taxe`, `clerk.urbanism` and `clerk.lucrari` (clerks of the three departments), `head.urbanism`
+(head of department), `admin`.
 
 ## Tests
 

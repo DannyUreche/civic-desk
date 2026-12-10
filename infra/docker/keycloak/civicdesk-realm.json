@@ -195,6 +195,17 @@
       "groups": ["/departments/URBANISM"]
     },
     {
+      "username": "clerk.lucrari",
+      "firstName": "Andrei",
+      "lastName": "Munteanu",
+      "email": "andrei.munteanu@primaria.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CLERK"],
+      "groups": ["/departments/PUBLIC_WORKS"]
+    },
+    {
       "username": "head.urbanism",
       "firstName": "Mihai",
       "lastName": "Stanciu",
