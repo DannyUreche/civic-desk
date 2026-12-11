@@ -17,6 +17,7 @@ public sealed class TestAuthHandler(
     public const string SchemeName = "Test";
     public const string UserHeader = "X-Test-User";
     public const string RolesHeader = "X-Test-Roles";
+    public const string NameHeader = "X-Test-Name";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -29,6 +30,10 @@ public sealed class TestAuthHandler(
         var roles = Request.Headers[RolesHeader].ToString()
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
+        if (Request.Headers.TryGetValue(NameHeader, out var name) && !string.IsNullOrEmpty(name))
+        {
+            claims.Add(new Claim("name", name.ToString()));
+        }
 
         var identity = new ClaimsIdentity(claims, SchemeName);
 

@@ -11,6 +11,7 @@ using DocumentService.Api.Messaging;
 using DocumentService.Api.Configuration;
 using DocumentService.Api.Observability;
 using DocumentService.Api.Documents;
+using DocumentService.Api.Dossiers;
 using DocumentService.Api.PreCheck;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
@@ -95,11 +96,17 @@ if (classifier == "Claude" || (classifier == "Auto" && !string.IsNullOrWhiteSpac
 {
     builder.Services.AddSingleton(_ => new AnthropicClient { ApiKey = anthropicKey });
     builder.Services.AddSingleton<IDocumentClassifier, ClaudeClassifier>();
+    builder.Services.AddSingleton<IDossierClassifier, ClaudeDossierClassifier>();
 }
 else
 {
     builder.Services.AddSingleton<IDocumentClassifier>(sp => sp.GetRequiredService<HeuristicClassifier>());
+    builder.Services.AddSingleton<IDossierClassifier>(sp => sp.GetRequiredService<HeuristicDossierClassifier>());
 }
+
+// --- Dossiers (ADR 0018): the same text extraction, a classifier for the dossier document kinds ---
+builder.Services.AddSingleton<HeuristicDossierClassifier>();
+builder.Services.AddScoped<DossierChecker>();
 
 builder.Services.AddScoped<DocumentAnalyzer>();
 builder.Services.AddHostedService<CaseSubmittedConsumer>();
@@ -145,7 +152,8 @@ builder.Services
     });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(KeycloakRoles.Citizen, policy => policy.RequireRole(KeycloakRoles.Citizen))
-    .AddPolicy(KeycloakRoles.Staff, policy => policy.RequireRole(KeycloakRoles.Clerk, KeycloakRoles.HeadOfDepartment));
+    .AddPolicy(KeycloakRoles.Staff, policy => policy.RequireRole(KeycloakRoles.Clerk, KeycloakRoles.HeadOfDepartment))
+    .AddPolicy(KeycloakRoles.Employer, policy => policy.RequireRole(KeycloakRoles.Employer));
 
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = DocumentEndpoints.MaxUploadBytes);
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = DocumentEndpoints.MaxUploadBytes + 1024 * 1024);
@@ -155,7 +163,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5180"])
     .WithHeaders("Authorization", "Content-Type")
-    .WithMethods("GET", "POST", "DELETE")));
+    .WithMethods("GET", "POST", "PUT", "DELETE")));
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -188,6 +196,7 @@ app.MapDocumentEndpoints();
 app.MapStaffDocumentEndpoints();
 app.MapPreCheckEndpoints();
 app.MapCertificateEndpoints();
+app.MapDossierEndpoints();
 
 await app.RunAsync();
 

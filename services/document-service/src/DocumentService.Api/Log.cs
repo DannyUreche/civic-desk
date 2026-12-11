@@ -12,6 +12,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Error, Message = "Pre-check of document {DocumentId} failed")]
     public static partial void DocumentAnalysisFailed(this ILogger logger, Exception exception, Guid documentId);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Dossier check of a file for requirement {RequirementId} failed")]
+    public static partial void DossierCheckFailed(this ILogger logger, Exception exception, Guid requirementId);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Consuming {Queue}")]
     public static partial void Consuming(this ILogger logger, string queue);
 

@@ -22,6 +22,11 @@ public static partial class FieldExtractor
 
     private static readonly string[] ExpiryMarkers = ["VALABIL", "VALABILITATE", "VALID", "EXPIR"];
 
+    private static readonly string[] IssueMarkers = ["ELIBERAT", "EMIS", "EMISA", "EMITERII", "ELIBERARII", "ISSUED", "DATA:"];
+
+    /// <summary>Lines with these words hold a birth date, never the date a document was issued.</summary>
+    private static readonly string[] BirthMarkers = ["NASTER", "NASCUT", "BIRTH", "BORN"];
+
     /// <summary>Digits only, so "123 456" in a scan and "123456" in a form compare equal.</summary>
     public static string Digits(string value) => new(value.Where(char.IsAsciiDigit).ToArray());
 
@@ -75,9 +80,10 @@ public static partial class FieldExtractor
 
     /// <summary>
     /// The expiry date of an identity document: a date on the same line as "valabil"/"valid", or the
-    /// latest date in the text when the line is not recognized.
+    /// latest date in the text when the line is not recognized (unless <paramref name="markedOnly"/>:
+    /// for documents that may have no expiry at all, any other date would be a false alarm).
     /// </summary>
-    public static DateOnly? ExpiryDate(string text)
+    public static DateOnly? ExpiryDate(string text, bool markedOnly = false)
     {
         DateOnly? marked = null;
         DateOnly? latest = null;
@@ -97,6 +103,44 @@ public static partial class FieldExtractor
                 }
 
                 if (ExpiryMarkers.Any(upper.Contains) && (marked is null || date > marked))
+                {
+                    marked = date;
+                }
+            }
+        }
+
+        return markedOnly ? marked : marked ?? latest;
+    }
+
+    /// <summary>
+    /// The date a document was issued: the latest date on a line with "eliberat"/"emis"/"data:", else the
+    /// latest date that is not in the future. Birth dates are ignored.
+    /// </summary>
+    public static DateOnly? IssueDate(string text, DateOnly today)
+    {
+        DateOnly? marked = null;
+        DateOnly? latest = null;
+        foreach (var line in text.Split('\n'))
+        {
+            var upper = Normalize(line);
+            if (BirthMarkers.Any(upper.Contains))
+            {
+                continue;
+            }
+
+            foreach (Match match in Date().Matches(line))
+            {
+                if (ParseDate(match) is not { } date || date > today)
+                {
+                    continue;
+                }
+
+                if (latest is null || date > latest)
+                {
+                    latest = date;
+                }
+
+                if (IssueMarkers.Any(upper.Contains) && (marked is null || date > marked))
                 {
                     marked = date;
                 }
