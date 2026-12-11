@@ -19,7 +19,8 @@
       { "name": "CITIZEN", "description": "Citizen who submits and tracks requests" },
       { "name": "CLERK", "description": "City hall clerk who processes requests of a department" },
       { "name": "HEAD_OF_DEPARTMENT", "description": "Head of department who approves requests" },
-      { "name": "ADMIN", "description": "Administrator who manages request types and users" }
+      { "name": "ADMIN", "description": "Administrator who manages request types and users" },
+      { "name": "EMPLOYER", "description": "Organization that publishes dossiers, e.g. an employer's hiring file" }
     ]
   },
   "defaultRoles": ["CITIZEN"],
@@ -225,6 +226,16 @@
       "enabled": true,
       "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
       "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "employer.nordic",
+      "firstName": "Radu",
+      "lastName": "Stan",
+      "email": "radu.stan@nordic-services.example.ro",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["EMPLOYER"]
     }
   ]
 }

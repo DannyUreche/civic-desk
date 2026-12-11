@@ -12,12 +12,16 @@
 
 .EXAMPLE
   .\scripts\seed-demo.ps1
+.EXAMPLE
+  .\scripts\seed-demo.ps1 -DossiersOnly
 #>
 [CmdletBinding()]
 param(
     [string]$KeycloakUrl = 'http://localhost:8180/realms/civicdesk',
     [string]$CaseApi = 'http://localhost:8081',
-    [string]$DocumentApi = 'http://localhost:8082'
+    [string]$DocumentApi = 'http://localhost:8082',
+    # Only the hiring dossiers (ADR 0018), e.g. on a database that already has the demo requests.
+    [switch]$DossiersOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -101,15 +105,25 @@ function Initialize-DemoUser([string]$username, [string]$first, [string]$last, [
     $admin = (Invoke-RestMethod -Method Post "$base/realms/master/protocol/openid-connect/token" `
         -Body @{ grant_type = 'password'; client_id = 'admin-cli'; username = $adminUser; password = $adminPassword }).access_token
     $api = "$base/admin/realms/civicdesk"
+
+    # A role added to the realm file later (EMPLOYER) is missing from an older import too.
+    $roles = Invoke-Api Get "$api/roles" $admin
+    if (-not ($roles | Where-Object { $_.name -eq $role })) {
+        Write-Host "Creating the realm role $role..."
+        Invoke-Api Post "$api/roles" $admin @{ name = $role } | Out-Null
+    }
+
     # Windows PowerShell 5.1 returns a JSON array as one object: read .Count on the array itself.
     $existing = Invoke-Api Get "$api/users?username=$username&exact=true" $admin
     if ($existing.Count -gt 0) { return }
 
     Write-Host "Creating the demo user $username..."
-    Invoke-Api Post "$api/users" $admin @{
+    $user = @{
         username = $username; firstName = $first; lastName = $last; email = $email; emailVerified = $true; enabled = $true
-        credentials = @(@{ type = 'password'; value = $password; temporary = $false }); groups = @($group)
-    } | Out-Null
+        credentials = @(@{ type = 'password'; value = $password; temporary = $false })
+    }
+    if ($group) { $user.groups = @($group) }
+    Invoke-Api Post "$api/users" $admin $user | Out-Null
     $id = (Invoke-Api Get "$api/users?username=$username&exact=true" $admin)[0].id
     $roleRepresentation = Invoke-Api Get "$api/roles/$role" $admin
     Invoke-Api Post "$api/users/$id/role-mappings/realm" $admin @(, $roleRepresentation) | Out-Null
@@ -129,6 +143,7 @@ function New-Photo([string]$path, [string]$caption, [string]$color) {
 }
 
 Initialize-DemoUser 'clerk.lucrari' 'Andrei' 'Munteanu' 'andrei.munteanu@primaria.example.ro' 'CLERK' '/departments/PUBLIC_WORKS'
+Initialize-DemoUser 'employer.nordic' 'Radu' 'Stan' 'radu.stan@nordic-services.example.ro' 'EMPLOYER' ''
 
 Write-Host 'Signing in the demo users...'
 $ion = Get-Token 'citizen.ion'
@@ -156,132 +171,227 @@ function Add-Result([string]$label, [string]$who, $case) {
     $script:results += [pscustomobject]@{ Scenario = $label; Citizen = $who; Number = $case.registrationNumber; AccessCode = $case.accessCode }
 }
 
-Write-Host 'Approved tax certificate (certificate issued)...'
-$c = New-Case $ion 'TAX_CERTIFICATE' $taxForm $idDoc
-Invoke-BackOffice $tax $c.id 'claim'
-Invoke-BackOffice $tax $c.id 'decision' @{ decision = 'APPROVE'; reason = '' }
-Add-Result 'APPROVED + certificate' 'citizen.ion' $c
+if (-not $DossiersOnly) {
+    Write-Host 'Approved tax certificate (certificate issued)...'
+    $c = New-Case $ion 'TAX_CERTIFICATE' $taxForm $idDoc
+    Invoke-BackOffice $tax $c.id 'claim'
+    Invoke-BackOffice $tax $c.id 'decision' @{ decision = 'APPROVE'; reason = '' }
+    Add-Result 'APPROVED + certificate' 'citizen.ion' $c
 
-Write-Host 'Tax certificate waiting for the citizen (NEEDS_INFO)...'
-$c = New-Case $ion 'TAX_CERTIFICATE' $taxForm $idDoc
-Invoke-BackOffice $tax $c.id 'claim'
-Invoke-BackOffice $tax $c.id 'request-info' @{ message = 'Vă rugăm să precizați scopul exact al certificatului.' }
-Add-Result 'NEEDS_INFO' 'citizen.ion' $c
+    Write-Host 'Tax certificate waiting for the citizen (NEEDS_INFO)...'
+    $c = New-Case $ion 'TAX_CERTIFICATE' $taxForm $idDoc
+    Invoke-BackOffice $tax $c.id 'claim'
+    Invoke-BackOffice $tax $c.id 'request-info' @{ message = 'Vă rugăm să precizați scopul exact al certificatului.' }
+    Add-Result 'NEEDS_INFO' 'citizen.ion' $c
 
-Write-Host 'Draft...'
-$c = New-Case $ion 'TAX_CERTIFICATE' $taxForm @() -DraftOnly
-Add-Result 'DRAFT' 'citizen.ion' $c
+    Write-Host 'Draft...'
+    $c = New-Case $ion 'TAX_CERTIFICATE' $taxForm @() -DraftOnly
+    Add-Result 'DRAFT' 'citizen.ion' $c
 
-Write-Host 'New tax certificate in the TAX queue...'
-$mariaTax = @{ cnp = '2850505330011'; address = 'Bd. 1 Mai 10, Suceava'; purpose = 'NOTARY' }
-$c = New-Case $maria 'TAX_CERTIFICATE' $mariaTax $idDoc
-Add-Result 'IN_REVIEW (unassigned, pre-check warns: CNP/name differ)' 'citizen.maria' $c
+    Write-Host 'New tax certificate in the TAX queue...'
+    $mariaTax = @{ cnp = '2850505330011'; address = 'Bd. 1 Mai 10, Suceava'; purpose = 'NOTARY' }
+    $c = New-Case $maria 'TAX_CERTIFICATE' $mariaTax $idDoc
+    Add-Result 'IN_REVIEW (unassigned, pre-check warns: CNP/name differ)' 'citizen.maria' $c
 
-Write-Host 'Rejected tax certificate...'
-$c = New-Case $maria 'TAX_CERTIFICATE' $mariaTax $idDoc
-Invoke-BackOffice $tax $c.id 'claim'
-Invoke-BackOffice $tax $c.id 'decision' @{ decision = 'REJECT'; reason = 'Există obligații fiscale restante la data cererii.' }
-Add-Result 'REJECTED' 'citizen.maria' $c
+    Write-Host 'Rejected tax certificate...'
+    $c = New-Case $maria 'TAX_CERTIFICATE' $mariaTax $idDoc
+    Invoke-BackOffice $tax $c.id 'claim'
+    Invoke-BackOffice $tax $c.id 'decision' @{ decision = 'REJECT'; reason = 'Există obligații fiscale restante la data cererii.' }
+    Add-Result 'REJECTED' 'citizen.maria' $c
 
-Write-Host 'Urbanism certificate waiting for the head of department...'
-$c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
-Add-Result 'PENDING_APPROVAL (head.urbanism)' 'citizen.maria' $c
+    Write-Host 'Urbanism certificate waiting for the head of department...'
+    $c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
+    Add-Result 'PENDING_APPROVAL (head.urbanism)' 'citizen.maria' $c
 
-Write-Host 'Urbanism certificate approved by the head of department...'
-$c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
-Invoke-BackOffice $head $c.id 'approval' @{ decision = 'CONFIRM'; comment = 'De acord.' }
-Add-Result 'APPROVED after four-eyes check + certificate' 'citizen.maria' $c
+    Write-Host 'Urbanism certificate approved by the head of department...'
+    $c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
+    Invoke-BackOffice $head $c.id 'approval' @{ decision = 'CONFIRM'; comment = 'De acord.' }
+    Add-Result 'APPROVED after four-eyes check + certificate' 'citizen.maria' $c
 
-# --- More of every department, so each work list, filter and page has content ---
+    # --- More of every department, so each work list, filter and page has content ---
 
-Write-Host 'Tax certificate claimed by the clerk (in progress)...'
-$c = New-Case $ion 'TAX_CERTIFICATE' @{ cnp = '1960101330019'; address = 'Str. Mărăști 5, Suceava'; purpose = 'TENDER' } $idDoc
-Invoke-BackOffice $tax $c.id 'claim'
-Add-Result 'TAX: IN_REVIEW, claimed by clerk.taxe' 'citizen.ion' $c
+    Write-Host 'Tax certificate claimed by the clerk (in progress)...'
+    $c = New-Case $ion 'TAX_CERTIFICATE' @{ cnp = '1960101330019'; address = 'Str. Mărăști 5, Suceava'; purpose = 'TENDER' } $idDoc
+    Invoke-BackOffice $tax $c.id 'claim'
+    Add-Result 'TAX: IN_REVIEW, claimed by clerk.taxe' 'citizen.ion' $c
 
-Write-Host 'Tax certificate answered by the citizen after a request for information...'
-$c = New-Case $ion 'TAX_CERTIFICATE' @{ cnp = '1960101330019'; address = 'Str. Mărăști 5, Suceava'; purpose = 'OTHER'; purposeDetails = 'Dosar de bursă' } $idDoc
-Invoke-BackOffice $tax $c.id 'claim'
-Invoke-BackOffice $tax $c.id 'request-info' @{ message = 'Pentru ce instituție este necesar certificatul?' }
-Invoke-Api Post "$CaseApi/api/cases/$($c.id)/info-response" $ion @{ message = 'Pentru Universitatea Ștefan cel Mare, dosarul de bursă.' } | Out-Null
-Add-Result 'TAX: back to the clerk after the citizen answered' 'citizen.ion' $c
+    Write-Host 'Tax certificate answered by the citizen after a request for information...'
+    $c = New-Case $ion 'TAX_CERTIFICATE' @{ cnp = '1960101330019'; address = 'Str. Mărăști 5, Suceava'; purpose = 'OTHER'; purposeDetails = 'Dosar de bursă' } $idDoc
+    Invoke-BackOffice $tax $c.id 'claim'
+    Invoke-BackOffice $tax $c.id 'request-info' @{ message = 'Pentru ce instituție este necesar certificatul?' }
+    Invoke-Api Post "$CaseApi/api/cases/$($c.id)/info-response" $ion @{ message = 'Pentru Universitatea Ștefan cel Mare, dosarul de bursă.' } | Out-Null
+    Add-Result 'TAX: back to the clerk after the citizen answered' 'citizen.ion' $c
 
-Write-Host 'Urbanism certificates in every step...'
-$ionUrbanism = @{
-    propertyAddress = 'Str. Universității 13, Suceava'; cadastralNumber = '54321'; landBookNumber = '98765'
-    surfaceSqm = 820; purpose = 'SALE'; description = 'Informare privind regimul juridic al terenului înainte de vânzare.'
+    Write-Host 'Urbanism certificates in every step...'
+    $ionUrbanism = @{
+        propertyAddress = 'Str. Universității 13, Suceava'; cadastralNumber = '54321'; landBookNumber = '98765'
+        surfaceSqm = 820; purpose = 'SALE'; description = 'Informare privind regimul juridic al terenului înainte de vânzare.'
+    }
+    $c = New-Case $ion 'URBANISM_CERTIFICATE' $ionUrbanism $urbanismDocs
+    Add-Result 'URBANISM: IN_REVIEW, unassigned' 'citizen.ion' $c
+
+    $demolish = $urbanismForm.Clone(); $demolish.purpose = 'DEMOLISH'; $demolish.description = 'Desființare anexă gospodărească din lemn.'
+    $c = New-Case $maria 'URBANISM_CERTIFICATE' $demolish $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Add-Result 'URBANISM: IN_REVIEW, claimed by clerk.urbanism' 'citizen.maria' $c
+
+    $c = New-Case $ion 'URBANISM_CERTIFICATE' $ionUrbanism $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Invoke-BackOffice $urb $c.id 'request-info' @{ message = 'Vă rugăm să încărcați un extras de carte funciară mai recent de 30 de zile.' }
+    Add-Result 'URBANISM: NEEDS_INFO' 'citizen.ion' $c
+
+    $c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
+    Invoke-BackOffice $head $c.id 'approval' @{ decision = 'RETURN'; comment = 'Verificați încadrarea în PUZ-ul zonei centrale.' }
+    Add-Result 'URBANISM: returned by the head, back with the clerk' 'citizen.maria' $c
+
+    $info = $ionUrbanism.Clone(); $info.purpose = 'INFO'; $info.description = 'Informare privind posibilitatea extinderii locuinței.'
+    $c = New-Case $ion 'URBANISM_CERTIFICATE' $info $urbanismDocs
+    Invoke-BackOffice $urb $c.id 'claim'
+    Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'REJECT'; reason = 'Terenul se află în zona de protecție a monumentului istoric.' }
+    Invoke-BackOffice $head $c.id 'approval' @{ decision = 'CONFIRM'; comment = 'De acord cu respingerea.' }
+    Add-Result 'URBANISM: REJECTED after the four-eyes check' 'citizen.ion' $c
+
+    Write-Host 'Public issue reports...'
+    $photos = @{}
+    foreach ($p in @(@('POTHOLE', 'Groapă în carosabil', '#5b5b5b'), @('LIGHTING', 'Stâlp de iluminat stins', '#1d2b4f'),
+                     @('GARBAGE', 'Container de gunoi plin', '#4f3b1d'), @('GREEN', 'Copac căzut în parc', '#2f5b2a'),
+                     @('OTHER', 'Mobilier urban deteriorat', '#5b2a2a'))) {
+        $file = Join-Path $work "sesizare-$($p[0].ToLower()).png"
+        New-Photo $file $p[1] $p[2]
+        $photos[$p[0]] = , @('PHOTO', $file, 'image/png')
+    }
+    function New-Report($token, [string]$category, [double]$lat, [double]$lng, [string]$address, [string]$description) {
+        New-Case $token 'PUBLIC_ISSUE_REPORT' @{
+            category = $category; location = @{ lat = $lat; lng = $lng }; address = $address; description = $description
+        } $photos[$category]
+    }
+
+    $c = New-Report $ion 'POTHOLE' 47.6514 26.2556 'Str. Ana Ipătescu, în dreptul nr. 12' 'Groapă adâncă pe banda din dreapta, periculoasă pentru bicicliști.'
+    Add-Result 'PUBLIC_WORKS: new report, unassigned' 'citizen.ion' $c
+
+    $c = New-Report $maria 'LIGHTING' 47.6435 26.2493 'Parcul Șipote, aleea principală' 'Trei stâlpi de iluminat nu mai funcționează de o săptămână.'
+    Add-Result 'PUBLIC_WORKS: new report, unassigned' 'citizen.maria' $c
+
+    $c = New-Report $maria 'GARBAGE' 47.6602 26.2721 'Str. Mihai Viteazu, lângă blocul 7' 'Containerele de gunoi nu au fost golite de zece zile.'
+    Invoke-BackOffice $works $c.id 'claim'
+    Add-Result 'PUBLIC_WORKS: claimed by clerk.lucrari' 'citizen.maria' $c
+
+    $c = New-Report $ion 'GREEN' 47.6380 26.2420 'Parcul Central' 'Un copac a căzut peste alee după furtună și blochează trecerea.'
+    Invoke-BackOffice $works $c.id 'claim'
+    Invoke-BackOffice $works $c.id 'request-info' @{ message = 'Puteți preciza intrarea în parc cea mai apropiată?' }
+    Add-Result 'PUBLIC_WORKS: NEEDS_INFO' 'citizen.ion' $c
+
+    $c = New-Report $maria 'POTHOLE' 47.6550 26.2600 'Bd. George Enescu, stația de autobuz' 'Groapă mare în stația de autobuz, se adună apa când plouă.'
+    Invoke-BackOffice $works $c.id 'claim'
+    Invoke-BackOffice $works $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Echipa de intervenție a reparat carosabilul.' }
+    Add-Result 'PUBLIC_WORKS: resolved (APPROVED)' 'citizen.maria' $c
+
+    $c = New-Report $ion 'OTHER' 47.6470 26.2580 'Str. Curtea Domnească' 'Bănci rupte în zona pietonală, vopseaua s-a decojit.'
+    Invoke-BackOffice $works $c.id 'claim'
+    Invoke-BackOffice $works $c.id 'decision' @{ decision = 'REJECT'; reason = 'Zona aparține unui operator privat; sesizarea a fost transmisă acestuia.' }
+    Add-Result 'PUBLIC_WORKS: REJECTED (not the city hall''s)' 'citizen.ion' $c
 }
-$c = New-Case $ion 'URBANISM_CERTIFICATE' $ionUrbanism $urbanismDocs
-Add-Result 'URBANISM: IN_REVIEW, unassigned' 'citizen.ion' $c
 
-$demolish = $urbanismForm.Clone(); $demolish.purpose = 'DEMOLISH'; $demolish.description = 'Desființare anexă gospodărească din lemn.'
-$c = New-Case $maria 'URBANISM_CERTIFICATE' $demolish $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Add-Result 'URBANISM: IN_REVIEW, claimed by clerk.urbanism' 'citizen.maria' $c
+# --- Dossiers (ADR 0018): an employer's hiring files, candidates' applications checked by the agent ---
 
-$c = New-Case $ion 'URBANISM_CERTIFICATE' $ionUrbanism $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Invoke-BackOffice $urb $c.id 'request-info' @{ message = 'Vă rugăm să încărcați un extras de carte funciară mai recent de 30 de zile.' }
-Add-Result 'URBANISM: NEEDS_INFO' 'citizen.ion' $c
-
-$c = New-Case $maria 'URBANISM_CERTIFICATE' $urbanismForm $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Documentație completă.' }
-Invoke-BackOffice $head $c.id 'approval' @{ decision = 'RETURN'; comment = 'Verificați încadrarea în PUZ-ul zonei centrale.' }
-Add-Result 'URBANISM: returned by the head, back with the clerk' 'citizen.maria' $c
-
-$info = $ionUrbanism.Clone(); $info.purpose = 'INFO'; $info.description = 'Informare privind posibilitatea extinderii locuinței.'
-$c = New-Case $ion 'URBANISM_CERTIFICATE' $info $urbanismDocs
-Invoke-BackOffice $urb $c.id 'claim'
-Invoke-BackOffice $urb $c.id 'decision' @{ decision = 'REJECT'; reason = 'Terenul se află în zona de protecție a monumentului istoric.' }
-Invoke-BackOffice $head $c.id 'approval' @{ decision = 'CONFIRM'; comment = 'De acord cu respingerea.' }
-Add-Result 'URBANISM: REJECTED after the four-eyes check' 'citizen.ion' $c
-
-Write-Host 'Public issue reports...'
-$photos = @{}
-foreach ($p in @(@('POTHOLE', 'Groapă în carosabil', '#5b5b5b'), @('LIGHTING', 'Stâlp de iluminat stins', '#1d2b4f'),
-                 @('GARBAGE', 'Container de gunoi plin', '#4f3b1d'), @('GREEN', 'Copac căzut în parc', '#2f5b2a'),
-                 @('OTHER', 'Mobilier urban deteriorat', '#5b2a2a'))) {
-    $file = Join-Path $work "sesizare-$($p[0].ToLower()).png"
-    New-Photo $file $p[1] $p[2]
-    $photos[$p[0]] = , @('PHOTO', $file, 'image/png')
+Write-Host 'Hiring dossiers...'
+$employer = Get-Token 'employer.nordic'
+function Day([int]$months, [int]$days = 0) { (Get-Date).AddMonths($months).AddDays($days).ToString('dd.MM.yyyy') }
+function Req([string]$name, [string]$kind, [bool]$required, $maxAge = $null, [bool]$valid = $false, $maxPages = $null, [bool]$name2 = $false, $hint = $null) {
+    @{ name = $name; kind = $kind; required = $required; maxAgeMonths = $maxAge; mustBeValid = $valid; maxPages = $maxPages; nameMustMatch = $name2; instructions = $hint }
 }
-function New-Report($token, [string]$category, [double]$lat, [double]$lng, [string]$address, [string]$description) {
-    New-Case $token 'PUBLIC_ISSUE_REPORT' @{
-        category = $category; location = @{ lat = $lat; lng = $lng }; address = $address; description = $description
-    } $photos[$category]
+function New-Dossier($body, [switch]$Draft) {
+    $d = Invoke-Api Post "$DocumentApi/api/employer/dossiers" $employer $body
+    if (-not $Draft) { Invoke-Api Post "$DocumentApi/api/employer/dossiers/$($d.id)/publish" $employer | Out-Null }
+    $d
 }
+function Send-DossierFile([string]$token, [string]$applicationId, [string]$requirementId, [string]$file, [string]$contentType) {
+    $out = & curl.exe -s -o NUL -w '%{http_code}' -X POST "$DocumentApi/api/dossier-applications/$applicationId/files" `
+        -H "Authorization: Bearer $token" -F "requirementId=$requirementId" -F "file=@$file;type=$contentType"
+    if ($out -ne '200') { throw "Upload to application $applicationId failed (HTTP $out)" }
+}
+function Requirement($dossier, [string]$kind) { ($dossier.requirements | Where-Object { $_.kind -eq $kind } | Select-Object -First 1).id }
 
-$c = New-Report $ion 'POTHOLE' 47.6514 26.2556 'Str. Ana Ipătescu, în dreptul nr. 12' 'Groapă adâncă pe banda din dreapta, periculoasă pentru bicicliști.'
-Add-Result 'PUBLIC_WORKS: new report, unassigned' 'citizen.ion' $c
+$deadline = (Get-Date).AddDays(20).ToString('yyyy-MM-dd')
+$callCenter = New-Dossier @{
+    organization = 'Nordic Services SRL (fictiv)'; title = 'Operator call-center cu limba engleză'; deadline = $deadline
+    description = "Răspunzi clienților din Marea Britanie, prin telefon și chat. Program de luni până vineri, 8 ore, în Suceava.`nOferim formare plătită în prima lună."
+    requirements = @(
+        (Req 'Carte de identitate' 'ID_CARD' $true $null $true $null $true 'Față și verso, într-un singur fișier.'),
+        (Req 'CV' 'CV' $true $null $false 2 $false 'PDF, cu telefon și email.'),
+        (Req 'Diplomă de bacalaureat' 'DIPLOMA' $true $null $false $null $true 'Față și verso, cu notele.'),
+        (Req 'Adeverință medicală' 'MEDICAL_CERTIFICATE' $true 3 $false $null $true '„Apt de muncă”, de la medicul de familie.'),
+        (Req 'Cazier judiciar' 'CRIMINAL_RECORD' $true 6 $false $null $true $null),
+        (Req 'Certificat de limba engleză' 'LANGUAGE_CERTIFICATE' $false $null $false $null $true 'Nivel minim B2.'),
+        (Req 'Extras de cont (IBAN)' 'BANK_STATEMENT' $false $null $false $null $true 'Pentru plata salariului.')
+    )
+}
+$hr = New-Dossier @{
+    organization = 'Nordic Services SRL (fictiv)'; title = 'Specialist resurse umane'; deadline = (Get-Date).AddDays(35).ToString('yyyy-MM-dd')
+    description = 'Recrutare, contracte de muncă și dosare de personal pentru 120 de angajați.'
+    requirements = @(
+        (Req 'Carte de identitate' 'ID_CARD' $true $null $true $null $true $null),
+        (Req 'CV' 'CV' $true $null $false 3 $false $null),
+        (Req 'Diplomă de licență' 'DIPLOMA' $true $null $false $null $true $null),
+        (Req 'Cazier judiciar' 'CRIMINAL_RECORD' $true 6 $false $null $true $null)
+    )
+}
+New-Dossier -Draft @{
+    organization = 'Nordic Services SRL (fictiv)'; title = 'Șofer livrări (categoria B)'; deadline = $null; description = $null
+    requirements = @(
+        (Req 'Permis de conducere' 'DRIVING_LICENCE' $true $null $true $null $true $null),
+        (Req 'Cazier judiciar' 'CRIMINAL_RECORD' $true 6 $false $null $true $null)
+    )
+} | Out-Null
 
-$c = New-Report $maria 'LIGHTING' 47.6435 26.2493 'Parcul Șipote, aleea principală' 'Trei stâlpi de iluminat nu mai funcționează de o săptămână.'
-Add-Result 'PUBLIC_WORKS: new report, unassigned' 'citizen.maria' $c
+# Fictional documents with a text layer, so the agent can read them.
+New-TextPdf (Join-Path $work 'cv-ion.pdf') @('CURRICULUM VITAE', 'Ion Popescu', 'Experienta profesionala: operator vanzari, 2019-2025', 'Educatie si formare: Colegiul National Stefan cel Mare', 'Competente: engleza B2, Office', '(document fictiv)')
+New-TextPdf (Join-Path $work 'diploma-ion.pdf') @('ROMANIA - MINISTERUL EDUCATIEI', 'DIPLOMA DE BACALAUREAT', 'Absolvent: Ion Popescu', '(document fictiv)')
+New-TextPdf (Join-Path $work 'medical-ion-old.pdf') @('ADEVERINTA MEDICALA', 'Pacient: Ion Popescu', 'Apt de munca', "Data: $(Day -5)", '(document fictiv)')
+New-TextPdf (Join-Path $work 'cv-maria.pdf') @('CURRICULUM VITAE', 'Maria Ionescu', 'Experienta profesionala: asistent HR, 2018-2026', 'Educatie si formare: Universitatea Stefan cel Mare', 'Competente: engleza C1', '(document fictiv)')
+New-TextPdf (Join-Path $work 'id-maria.pdf') @('ROMANIA', 'CARTE DE IDENTITATE', 'Nume: IONESCU  Prenume: MARIA', "Valabilitate: $(Day -24) - $(Day 96)", '(document fictiv)')
+New-TextPdf (Join-Path $work 'diploma-maria.pdf') @('ROMANIA - MINISTERUL EDUCATIEI', 'DIPLOMA DE BACALAUREAT', 'Absolvent: Maria Ionescu', 'Media generala 9,40', '(document fictiv)')
+New-TextPdf (Join-Path $work 'diploma-licenta-maria.pdf') @('UNIVERSITATEA STEFAN CEL MARE DIN SUCEAVA', 'DIPLOMA DE LICENTA', 'Absolvent: Maria Ionescu', 'Domeniul: Psihologie', '(document fictiv)')
+New-TextPdf (Join-Path $work 'medical-maria.pdf') @('ADEVERINTA MEDICALA', 'Pacient: Maria Ionescu', 'Apt de munca', "Eliberata la $(Day 0 -12)", '(document fictiv)')
+New-TextPdf (Join-Path $work 'cazier-maria.pdf') @('ROMANIA - MINISTERUL AFACERILOR INTERNE', 'CERTIFICAT DE CAZIER JUDICIAR', 'Titular: Maria Ionescu', 'Nu are inscrieri in cazierul judiciar', "Eliberat la $(Day 0 -20)", '(document fictiv)')
+New-TextPdf (Join-Path $work 'cambridge-maria.pdf') @('CAMBRIDGE ENGLISH', 'C1 ADVANCED', 'Candidate: Maria Ionescu', 'CEFR level C1', '(document fictiv)')
 
-$c = New-Report $maria 'GARBAGE' 47.6602 26.2721 'Str. Mihai Viteazu, lângă blocul 7' 'Containerele de gunoi nu au fost golite de zece zile.'
-Invoke-BackOffice $works $c.id 'claim'
-Add-Result 'PUBLIC_WORKS: claimed by clerk.lucrari' 'citizen.maria' $c
+# citizen.ion: still working on it; the agent found an old medical certificate and a missing criminal record.
+$app = Invoke-Api Post "$DocumentApi/api/dossier-applications" $ion @{ code = $callCenter.code }
+Send-DossierFile $ion $app.id (Requirement $callCenter 'ID_CARD') $idCard 'image/png'
+Send-DossierFile $ion $app.id (Requirement $callCenter 'CV') (Join-Path $work 'cv-ion.pdf') 'application/pdf'
+Send-DossierFile $ion $app.id (Requirement $callCenter 'DIPLOMA') (Join-Path $work 'diploma-ion.pdf') 'application/pdf'
+Send-DossierFile $ion $app.id (Requirement $callCenter 'MEDICAL_CERTIFICATE') (Join-Path $work 'medical-ion-old.pdf') 'application/pdf'
+Add-Result "DOSSIER: $($callCenter.title), in progress (agent: old medical certificate, criminal record missing)" 'citizen.ion' ([pscustomobject]@{ registrationNumber = $callCenter.code; accessCode = '' })
 
-$c = New-Report $ion 'GREEN' 47.6380 26.2420 'Parcul Central' 'Un copac a căzut peste alee după furtună și blochează trecerea.'
-Invoke-BackOffice $works $c.id 'claim'
-Invoke-BackOffice $works $c.id 'request-info' @{ message = 'Puteți preciza intrarea în parc cea mai apropiată?' }
-Add-Result 'PUBLIC_WORKS: NEEDS_INFO' 'citizen.ion' $c
+# citizen.maria: a complete file, sent to the employer.
+$app = Invoke-Api Post "$DocumentApi/api/dossier-applications" $maria @{ code = $callCenter.code }
+Send-DossierFile $maria $app.id (Requirement $callCenter 'ID_CARD') (Join-Path $work 'id-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $callCenter 'CV') (Join-Path $work 'cv-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $callCenter 'DIPLOMA') (Join-Path $work 'diploma-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $callCenter 'MEDICAL_CERTIFICATE') (Join-Path $work 'medical-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $callCenter 'CRIMINAL_RECORD') (Join-Path $work 'cazier-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $callCenter 'LANGUAGE_CERTIFICATE') (Join-Path $work 'cambridge-maria.pdf') 'application/pdf'
+Invoke-Api Post "$DocumentApi/api/dossier-applications/$($app.id)/submit" $maria | Out-Null
+Add-Result "DOSSIER: $($callCenter.title), sent complete" 'citizen.maria' ([pscustomobject]@{ registrationNumber = $callCenter.code; accessCode = '' })
 
-$c = New-Report $maria 'POTHOLE' 47.6550 26.2600 'Bd. George Enescu, stația de autobuz' 'Groapă mare în stația de autobuz, se adună apa când plouă.'
-Invoke-BackOffice $works $c.id 'claim'
-Invoke-BackOffice $works $c.id 'decision' @{ decision = 'APPROVE'; reason = 'Echipa de intervenție a reparat carosabilul.' }
-Add-Result 'PUBLIC_WORKS: resolved (APPROVED)' 'citizen.maria' $c
-
-$c = New-Report $ion 'OTHER' 47.6470 26.2580 'Str. Curtea Domnească' 'Bănci rupte în zona pietonală, vopseaua s-a decojit.'
-Invoke-BackOffice $works $c.id 'claim'
-Invoke-BackOffice $works $c.id 'decision' @{ decision = 'REJECT'; reason = 'Zona aparține unui operator privat; sesizarea a fost transmisă acestuia.' }
-Add-Result 'PUBLIC_WORKS: REJECTED (not the city hall''s)' 'citizen.ion' $c
+# citizen.maria, second job: sent with the CV uploaded where the criminal record belongs.
+$app = Invoke-Api Post "$DocumentApi/api/dossier-applications" $maria @{ code = $hr.code }
+Send-DossierFile $maria $app.id (Requirement $hr 'ID_CARD') (Join-Path $work 'id-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $hr 'CV') (Join-Path $work 'cv-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $hr 'DIPLOMA') (Join-Path $work 'diploma-licenta-maria.pdf') 'application/pdf'
+Send-DossierFile $maria $app.id (Requirement $hr 'CRIMINAL_RECORD') (Join-Path $work 'cv-maria.pdf') 'application/pdf'
+Invoke-Api Post "$DocumentApi/api/dossier-applications/$($app.id)/submit" $maria | Out-Null
+Add-Result "DOSSIER: $($hr.title), sent with a wrong document" 'citizen.maria' ([pscustomobject]@{ registrationNumber = $hr.code; accessCode = '' })
 
 Remove-Item -Recurse -Force $work
 Write-Host ''
 Write-Host 'Demo data ready. Track any request without an account at http://localhost:5180/track' -ForegroundColor Green
+Write-Host 'Jobs: http://localhost:5180/dossiers (employer: employer.nordic)' -ForegroundColor Green
 $results | Format-Table -AutoSize
