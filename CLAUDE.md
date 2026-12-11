@@ -50,7 +50,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 Imported on first start from `infra/docker/keycloak/civicdesk-realm.json` (skipped if the realm
 already exists: to re-import, `docker compose down -v` or delete the realm in the admin console).
 
-- Realm roles: `CITIZEN`, `CLERK`, `HEAD_OF_DEPARTMENT`, `ADMIN` (claim `realm_access.roles`).
+- Realm roles: `CITIZEN`, `CLERK`, `HEAD_OF_DEPARTMENT`, `ADMIN`, `EMPLOYER` (claim `realm_access.roles`).
 - Departments are groups under `/departments` (`TAX`, `URBANISM`, `PUBLIC_WORKS`), exposed in the
   `departments` token claim.
 - Access tokens carry `aud: case-service`, `document-service` and `notification-service` (audience mappers).
@@ -67,6 +67,7 @@ already exists: to re-import, `docker compose down -v` or delete the realm in th
 | `clerk.lucrari` | CLERK | PUBLIC_WORKS |
 | `head.urbanism` | CLERK, HEAD_OF_DEPARTMENT | URBANISM |
 | `admin` | ADMIN | – |
+| `employer.nordic` | EMPLOYER | – (fictional company) |
 
 Get a token from PowerShell (local testing):
 
@@ -96,7 +97,8 @@ docker compose down          # add -v to wipe data
 docker compose --profile app up -d --build --wait
 
 # Demo data (services must be running): requests in every state for all three departments, certificates,
-# notifications. Creates users missing from an older realm import (e.g. clerk.lucrari) via the admin API.
+# notifications, hiring dossiers. Creates roles/users missing from an older realm import (clerk.lucrari,
+# EMPLOYER + employer.nordic) via the admin API. -DossiersOnly seeds just the dossiers.
 .\scripts\seed-demo.ps1
 ```
 
@@ -200,6 +202,13 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   one PDF per case (QuestPDF + QRCoder, fictional issuer and a "no legal value" notice), stored in MinIO
   with its SHA-256. Citizen: `GET /api/certificates?caseId=`, `GET /api/certificates/{id}/content`. Public,
   rate limited: `GET /api/public/certificates/{code}` (initials only). Consumers share `Messaging/CaseEventConsumer`.
+- Dossiers (ADR 0018, document-service, `Dossiers/`): an `EMPLOYER` lists the documents it needs (kind + rules:
+  issued within N months, valid, max pages, candidate's name); citizens apply and upload one file per requirement.
+  `DossierChecker` checks each file on upload (text/OCR, kind via `IDossierClassifier` = Claude or keyword rules,
+  rules in code) and stores findings as codes (`TOO_OLD`, `EXPIRED`, `WRONG_KIND`...), translated by the UI.
+  Advisory: only a missing required document blocks submit. Employers see applications only once submitted.
+  API: `/api/public/dossiers[/{code}]`, `/api/employer/dossiers[/{id}[/publish|/close|/applications]]`,
+  `/api/employer/applications/{id}`, `/api/dossier-applications[/{id}[/files|/submit]]`. Tables `dossier*`.
 - notification-service (ADR 0012): consumes `case.#` from its own queue
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
@@ -223,7 +232,9 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
 
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
 - Pages: `/services` (public catalog), `/track` (public status with access code), `/verify[/:code]`
-  (public certificate check; the PDF hash is computed in the browser), `/citizen` (my requests), `/citizen/new/:code` (wizard: details,
+  (public certificate check; the PDF hash is computed in the browser), `/dossiers[/:code]` (public jobs, ADR 0018),
+  `/citizen` (my requests and job applications), `/citizen/dossiers/:id` (application with the agent's verdicts),
+  `/employer` (dossier list, editor, candidates), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
   `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
 - End-to-end tests (`e2e/`, not part of `npm test`): one serial journey (citizen -> clerk -> certificate ->
@@ -232,6 +243,9 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   a violation fails the test. Use role/label locators.
 - Accessibility (`Layout`): the document title follows the page's `h1`; focus moves to `main` after a
   navigation; the language button shows the other language's name (Label in Name).
+- Look: tokens in `src/index.css` (`brand-*` navy for text and actions, `accent-*` amber for focus and the main call
+  to action, never as text on white), fonts self-hosted with `@fontsource-variable` (Inter, Space Grotesk for
+  headings), shared classes `page-title`, `section-title`, `eyebrow`, `card`, `card-hover`, `btn-*`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 

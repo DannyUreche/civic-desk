@@ -16,6 +16,9 @@ certificate that anyone can verify by its QR code.
   and announced through events: in-app notifications and bilingual e-mails.
 - **Approved requests** get a PDF certificate with a QR code. The public verification page compares the
   file's SHA-256, computed in the browser, with the one recorded at issue time.
+- **Jobs (dossiers)**: an employer lists the documents a hiring file needs and the rules for each (issued in
+  the last 3 months, still valid, at most 2 pages, in the candidate's name). Candidates upload them and an
+  agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
 
 The issuing authority is fictional, and every certificate says it has no legal value. This is a portfolio
 project.
@@ -71,6 +74,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0015](docs/adr/0015-distributed-tracing-with-opentelemetry.md) | One trace per user action, across HTTP and RabbitMQ (trace context stored in the outbox) |
 | [0016](docs/adr/0016-kubernetes-deployment-with-helm-and-terraform.md) | Helm chart + Terraform on k3d; credentials never pass through Helm values |
 | [0017](docs/adr/0017-end-to-end-tests-and-accessibility.md) | Playwright journey through the real services, with WCAG 2.2 AA checks on every page |
+| [0018](docs/adr/0018-dossiers-checked-by-an-agent.md) | Dossiers: the agent recognizes documents, code checks the rules, the UI explains findings in the user's language |
 
 ## Running it
 
@@ -107,7 +111,7 @@ then run each service from its folder (`.\mvnw.cmd spring-boot:run`, `dotnet run
 
 Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citizen.maria`
 (citizens), `clerk.taxe`, `clerk.urbanism` and `clerk.lucrari` (clerks of the three departments), `head.urbanism`
-(head of department), `admin`.
+(head of department), `admin`, `employer.nordic` (a fictional employer, for the jobs pages).
 
 ## Tests
 
