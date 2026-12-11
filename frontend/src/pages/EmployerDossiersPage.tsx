@@ -4,6 +4,7 @@ import { fetchMyDossiers, type DossierStatus } from '../api/dossierApi'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { CardsSkeleton } from '../components/Skeleton'
 
 const STATUS_STYLES: Record<DossierStatus, string> = {
   DRAFT: 'bg-slate-100 text-slate-800 border-slate-400',
@@ -39,7 +40,7 @@ export function EmployerDossiersPage() {
         </Link>
       </div>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <CardsSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && state.data.length === 0 && (
         <div className="card space-y-3">

@@ -21,6 +21,70 @@
   --color-accent-300: #f6c57c;
   --color-accent-400: #f0a33a;
   --color-accent-500: #e08e1e;
+
+  /* Data marks (validated: lightness band, chroma, >= 3:1 against the chart surface in each theme). */
+  --color-chart-1: #24508a;
+}
+
+/*
+ * Dark theme (class "dark" on <html>, chosen by ThemeToggle). Instead of a dark: variant on every
+ * class, the shared scales are re-stepped: Tailwind utilities read these variables, so a page written
+ * for the light theme turns dark as a whole. Text pairs keep >= 4.5:1 on the dark surfaces.
+ * Navy panels (header, hero, agent) keep the light values through .navy-panel.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root.dark {
+  color-scheme: dark;
+  --color-white: #111c2e;
+  --color-slate-50: #0a1322;
+  --color-slate-100: #17233a;
+  --color-slate-200: #24334f;
+  --color-slate-300: #34476a;
+  --color-slate-400: #50638a;
+  --color-slate-500: #7d8ca8;
+  --color-slate-600: #a7b3c8;
+  --color-slate-700: #bcc6d8;
+  --color-slate-800: #d3dae7;
+  --color-slate-900: #eef2f8;
+  --color-brand-50: #16243d;
+  --color-brand-100: #1f3253;
+  --color-brand-200: #34507d;
+  --color-brand-700: #a9c6ef;
+  --color-brand-800: #bfd5f5;
+  --color-brand-900: #d9e6fa;
+  --color-red-50: #3a1519;
+  --color-red-300: #7f2a32;
+  --color-red-400: #c4535d;
+  --color-red-500: #d8646e;
+  --color-red-600: #f0838c;
+  --color-red-700: #f39aa2;
+  --color-red-800: #f7b4ba;
+  --color-red-900: #fcd0d4;
+  --color-green-50: #0f2a1d;
+  --color-green-100: #163a27;
+  --color-green-500: #4cc27f;
+  --color-green-600: #5fcf8e;
+  --color-green-700: #48b878;
+  --color-green-900: #c3f2d6;
+  --color-amber-50: #33260b;
+  --color-amber-100: #4a360f;
+  --color-amber-500: #e3a83a;
+  --color-amber-900: #fbe3a6;
+  --color-indigo-50: #1d1f45;
+  --color-indigo-300: #4a4f9a;
+  --color-indigo-400: #6c72c4;
+  --color-indigo-900: #d9dbff;
+  --color-chart-1: #5b8fe0;
+}
+
+/* Navy panels look the same in both themes: their subtree gets the light tokens back. */
+.dark .navy-panel {
+  --color-white: #fff;
+  --color-brand-100: #dde6f3;
+  --color-brand-800: #1a3d6d;
+  --color-brand-900: #12305a;
+  --color-slate-900: #0f172a;
 }
 
 @layer base {
@@ -108,6 +172,48 @@
   .skip-link {
     @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50
       focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-brand-900 focus:shadow;
+  }
+}
+
+@layer components {
+  /* Placeholder blocks while data loads; the shape of the content that is coming. */
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-slate-200;
+  }
+
+  /* Each page fades in after a navigation. */
+  .page-enter {
+    animation: page-enter 220ms ease-out both;
+  }
+
+  .pop-in {
+    animation: pop-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+
+  .draw-check {
+    stroke-dasharray: 30;
+    stroke-dashoffset: 30;
+    animation: draw-check 500ms 200ms ease-out forwards;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 

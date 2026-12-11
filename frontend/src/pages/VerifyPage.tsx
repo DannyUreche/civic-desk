@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { sha256Hex, verifyCertificate } from '../api/publicApi'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { PageSkeleton } from '../components/Skeleton'
 
 /** Public: checks a certificate from the code printed under its QR code, and optionally the file itself. */
 export function VerifyPage() {
@@ -51,7 +52,7 @@ function VerificationResult({ code }: { code: string }) {
   const { state } = useAsync((signal) => verifyCertificate(code, signal), [code])
   const [fileCheck, setFileCheck] = useState<'match' | 'mismatch' | null>(null)
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') {
     const notFound = state.error instanceof ApiError && state.error.status === 404
     return (

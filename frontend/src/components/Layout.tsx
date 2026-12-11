@@ -3,8 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useRoles } from '../auth/useRoles'
+import { Avatar } from './Avatar'
+import { CommandPalette } from './CommandPalette'
 import { LanguageToggle } from './LanguageToggle'
+import { navItems, openCommandPalette } from './navigation'
 import { NotificationBell } from './NotificationBell'
+import { ThemeToggle } from './ThemeToggle'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 ${
@@ -51,7 +55,9 @@ export function Layout() {
   const { t } = useTranslation()
   const auth = useAuth()
   const { roles } = useRoles()
-  const isStaff = roles.includes('CLERK') || roles.includes('HEAD_OF_DEPARTMENT')
+  const { pathname } = useLocation()
+  const profile = auth.user?.profile
+  const userName = auth.isAuthenticated ? (profile?.name ?? profile?.preferred_username ?? '') : ''
   const mainRef = usePageTitleAndFocus(t('app.name'))
 
   return (
@@ -60,7 +66,7 @@ export function Layout() {
         {t('app.skipToContent')}
       </a>
 
-      <header className="bg-brand-900 text-white">
+      <header className="navy-panel bg-brand-900 text-white">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <NavLink to="/" className="flex items-center gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
@@ -74,9 +80,25 @@ export function Layout() {
                 <span className="block text-sm text-brand-100">{t('app.tagline')}</span>
               </span>
             </NavLink>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-on-dark gap-3" onClick={openCommandPalette}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" />
+                </svg>
+                {t('palette.open')}
+                <kbd aria-hidden="true" className="hidden rounded border border-white/50 px-1.5 text-xs font-normal sm:inline">
+                  Ctrl K
+                </kbd>
+              </button>
               {auth.isAuthenticated && <NotificationBell />}
+              <ThemeToggle />
               <LanguageToggle />
+              {userName && (
+                <span className="flex items-center gap-2 text-sm">
+                  <Avatar name={userName} />
+                  <span className="hidden md:inline">{userName}</span>
+                </span>
+              )}
               {auth.isAuthenticated ? (
                 <button
                   type="button"
@@ -98,66 +120,13 @@ export function Layout() {
           </div>
           <nav aria-label={t('nav.label')}>
             <ul className="flex flex-wrap gap-1">
-              <li>
-                <NavLink to="/" end className={navLinkClass}>
-                  {t('nav.home')}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/services" className={navLinkClass}>
-                  {t('nav.services')}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/dossiers" className={navLinkClass}>
-                  {t('nav.dossiers')}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/track" className={navLinkClass}>
-                  {t('nav.track')}
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/verify" className={navLinkClass}>
-                  {t('nav.verify')}
-                </NavLink>
-              </li>
-              {roles.includes('CITIZEN') && (
-                <li>
-                  <NavLink to="/citizen" className={navLinkClass}>
-                    {t('nav.citizen')}
+              {navItems(roles, auth.isAuthenticated).map((item) => (
+                <li key={item.key}>
+                  <NavLink to={item.to} end={item.end} className={navLinkClass}>
+                    {t(`nav.${item.key}`)}
                   </NavLink>
                 </li>
-              )}
-              {isStaff && (
-                <li>
-                  <NavLink to="/back-office" className={navLinkClass}>
-                    {t('nav.backOffice')}
-                  </NavLink>
-                </li>
-              )}
-              {roles.includes('EMPLOYER') && (
-                <li>
-                  <NavLink to="/employer" className={navLinkClass}>
-                    {t('nav.employer')}
-                  </NavLink>
-                </li>
-              )}
-              {roles.includes('ADMIN') && (
-                <li>
-                  <NavLink to="/admin" className={navLinkClass}>
-                    {t('nav.admin')}
-                  </NavLink>
-                </li>
-              )}
-              {auth.isAuthenticated && (
-                <li>
-                  <NavLink to="/account" className={navLinkClass}>
-                    {t('nav.account')}
-                  </NavLink>
-                </li>
-              )}
+              ))}
             </ul>
           </nav>
         </div>
@@ -169,8 +138,12 @@ export function Layout() {
             {t('auth.error', { message: auth.error.message })}
           </p>
         )}
-        <Outlet />
+        {/* Keyed by path: each page fades in after a navigation (no motion with reduced-motion). */}
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
+      <CommandPalette />
     </div>
   )
 }

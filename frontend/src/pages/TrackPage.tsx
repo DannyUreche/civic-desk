@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { ApiError } from '../api/http'
 import { type PublicCaseStatus, trackCase } from '../api/publicApi'
 import { StatusBadge } from '../components/StatusBadge'
@@ -9,7 +10,9 @@ import { useLocalized } from '../i18n/useLocalized'
 export function TrackPage() {
   const { t } = useTranslation()
   const { text, date, dateTime } = useLocalized()
-  const [number, setNumber] = useState('')
+  const [params] = useSearchParams()
+  // The command palette (Ctrl+K) opens this page with the number already filled in.
+  const [number, setNumber] = useState(() => params.get('number') ?? '')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

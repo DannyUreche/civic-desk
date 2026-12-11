@@ -5,6 +5,7 @@ import type { FieldDefinition, FormData, FormSchema, FormValue, GeoPoint } from 
 import { useLocalized } from '../i18n/useLocalized'
 import { fieldId } from './fieldId'
 import { isGeoPoint } from './validateForm'
+import { LinesSkeleton } from '../components/Skeleton'
 
 // Leaflet is large and touches `window`: load it only for forms that have a map.
 const LocationPicker = lazy(() => import('./LocationPicker').then((m) => ({ default: m.LocationPicker })))
@@ -143,7 +144,7 @@ function Field({ field, value, error, onChange }: FieldProps) {
       return (
         <fieldset aria-describedby={describedBy}>
           <legend className="mb-1 font-medium">{label}</legend>
-          <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
+          <Suspense fallback={<LinesSkeleton />}>
             <LocationPicker
               id={id}
               value={isGeoPoint(value) ? value : null}

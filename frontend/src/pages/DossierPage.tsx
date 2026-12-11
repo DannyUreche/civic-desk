@@ -8,6 +8,7 @@ import { useRoles } from '../auth/useRoles'
 import { RequirementRules } from '../components/dossier/DossierParts'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { PageSkeleton } from '../components/Skeleton'
 
 /** One dossier as anyone sees it; a citizen starts (or resumes) an application from here. */
 export function DossierPage() {
@@ -33,7 +34,7 @@ export function DossierPage() {
     }
   }
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') {
     return (
       <section className="space-y-4">
@@ -79,7 +80,7 @@ export function DossierPage() {
         </section>
 
         <aside className="flex flex-[1_1_20rem] flex-col gap-4">
-          <section className="rounded-2xl bg-brand-900 p-6 text-white">
+          <section className="navy-panel rounded-2xl bg-brand-900 p-6 text-white">
             <h2 className="font-display text-xl font-semibold">{t('dossiers.agentTitle')}</h2>
             <p className="mt-2 text-brand-100">{t('dossiers.agentText')}</p>
           </section>

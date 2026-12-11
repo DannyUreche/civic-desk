@@ -5,6 +5,7 @@ import { useAccessToken } from '../auth/useAccessToken'
 import { CompletenessMeter, FindingList, RequirementRules, StateChip } from '../components/dossier/DossierParts'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { PageSkeleton } from '../components/Skeleton'
 
 /** A submitted application as the organization sees it: each file with the agent's verdict. */
 export function EmployerApplicationPage() {
@@ -14,7 +15,7 @@ export function EmployerApplicationPage() {
   const token = useAccessToken()
   const { state } = useAsync((signal) => fetchSubmittedApplication(token, id, signal), [token, id])
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>
 
   const application = state.data

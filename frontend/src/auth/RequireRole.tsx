@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
 import type { Role } from './roles'
 import { useRoles } from './useRoles'
+import { PageSkeleton } from '../components/Skeleton'
 
 interface Props {
   anyOf: readonly Role[]
@@ -16,7 +17,7 @@ export function RequireRole({ anyOf, children }: Props) {
   const { t } = useTranslation()
 
   if (auth.isLoading) {
-    return <p role="status">{t('common.loading')}</p>
+    return <PageSkeleton />
   }
 
   if (!auth.isAuthenticated) {

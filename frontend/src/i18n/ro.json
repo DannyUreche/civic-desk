@@ -61,6 +61,32 @@
         "title": "Verificați un certificat",
         "text": "Scanați codul QR sau încărcați PDF-ul."
       }
+    },
+    "figures": {
+      "title": "CivicDesk în cifre",
+      "submitted": "Cereri depuse",
+      "resolved": "Cereri rezolvate",
+      "averageDays": "Timp mediu de rezolvare",
+      "openJobs": "Joburi deschise",
+      "days_one": "{{value}} zi",
+      "days_few": "{{value}} zile",
+      "days_other": "{{value}} de zile",
+      "underOneDay": "sub o zi"
+    },
+    "how": {
+      "title": "Cum funcționează",
+      "choose": {
+        "title": "Alegi serviciul",
+        "text": "Găsești cererea potrivită în catalog și completezi un formular scurt."
+      },
+      "upload": {
+        "title": "Încarci documentele",
+        "text": "Documentele sunt verificate automat, ca să știi din prima dacă lipsește ceva."
+      },
+      "receive": {
+        "title": "Primești răspunsul",
+        "text": "Urmărești cererea pas cu pas și primești certificatul cu cod QR, verificabil oricând."
+      }
     }
   },
   "citizen": {
@@ -509,7 +535,8 @@
     },
     "meter": {
       "text": "{{ok}} din {{total}} documente obligatorii sunt în regulă",
-      "label": "Cât de complet e dosarul"
+      "label": "Cât de complet e dosarul",
+      "complete": "Dosarul tău e complet. Îl poți trimite."
     }
   },
   "application": {
@@ -535,8 +562,6 @@
     "agentAdvisory": "Agentul doar te ajută. Angajatorul vede documentele și decide.",
     "todoMissing": "lipsește. Încarcă-l ca să poți trimite dosarul.",
     "checkedByAi": "verificat cu AI",
-    "checking": "Se verifică…",
-    "checkingLong": "Agentul citește documentul. Poate dura câteva secunde.",
     "replace": "Înlocuiește",
     "upload": "Încarcă",
     "remove": "Șterge",
@@ -544,7 +569,14 @@
     "findDossier": "Caută un loc de muncă",
     "mineEmpty": "Nu ai început încă niciun dosar.",
     "statusSubmitted": "Trimis angajatorului",
-    "statusDraft": "În lucru · {{percent}}% complet"
+    "statusDraft": "În lucru · {{percent}}% complet",
+    "sentTitle": "Gata, dosarul a plecat!",
+    "sentTo": "Trimis către",
+    "sentAt": "Data",
+    "nextTitle": "Ce urmează",
+    "next1": "Angajatorul vede dosarul tău și verdictele agentului.",
+    "next2": "Vei fi contactat de angajator pentru pașii următori.",
+    "moreJobs": "Vezi alte joburi"
   },
   "employer": {
     "eyebrow": "Pentru angajatori",
@@ -604,5 +636,46 @@
     "download": "Descarcă {{name}}",
     "notProvided": "Document opțional, neîncărcat.",
     "advisory": "Verificarea agentului e o recomandare. Uită-te la documente înainte de a decide."
+  },
+  "theme": {
+    "dark": "Temă întunecată"
+  },
+  "palette": {
+    "open": "Caută",
+    "title": "Caută în aplicație",
+    "search": "Caută o pagină sau o acțiune",
+    "placeholder": "Scrie ce cauți sau un număr de înregistrare (CD-2026-…)",
+    "results": "Rezultate",
+    "empty": "Nimic găsit.",
+    "help": "Săgețile sus/jos aleg, Enter deschide, Esc închide.",
+    "page": "Pagină",
+    "action": "Acțiune",
+    "darkTheme": "Treci la tema întunecată",
+    "lightTheme": "Treci la tema luminoasă",
+    "language": "Schimbă limba în {{language}}",
+    "trackNumber": "Verifică cererea {{number}}"
+  },
+  "upload": {
+    "dropHint": "Trage fișierul aici sau apasă pentru a-l alege."
+  },
+  "agentSteps": {
+    "read": "Citesc documentul",
+    "kind": "Verific tipul documentului: {{kind}}",
+    "pages": "Număr paginile",
+    "issued": "Caut data emiterii",
+    "valid": "Verific valabilitatea",
+    "name": "Caut numele tău în document"
+  },
+  "dashboard": {
+    "title": "Pe scurt",
+    "unassigned": "Cereri noi, nepreluate",
+    "mine": "Cererile mele în lucru",
+    "approvals": "Așteaptă aprobarea ta",
+    "resolved": "Rezolvate în ultimele 7 zile",
+    "overdue": "Peste termenul legal",
+    "chartTitle": "Cereri depuse pe zi, ultimele 14 zile",
+    "showTable": "Arată datele ca tabel",
+    "day": "Ziua",
+    "count": "Cereri"
   }
 }

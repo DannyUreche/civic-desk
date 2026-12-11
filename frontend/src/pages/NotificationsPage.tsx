@@ -5,6 +5,7 @@ import { type AppNotification, fetchNotifications, markAllRead, markRead } from 
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { CardsSkeleton } from '../components/Skeleton'
 
 /** Inbox of in-app notifications (own ones, plus department ones for heads of department). */
 export function NotificationsPage() {
@@ -44,7 +45,7 @@ export function NotificationsPage() {
       </div>
       {actionError && <p role="alert">{t('errors.GENERIC')}</p>}
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <CardsSkeleton grid={false} />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && state.data.length === 0 && <p>{t('notifications.empty')}</p>}
       {state.status === 'success' && state.data.length > 0 && (

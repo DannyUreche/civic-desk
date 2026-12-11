@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchPublicDossiers } from '../api/dossierApi'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { CardsSkeleton } from '../components/Skeleton'
 
 /** Public list of open dossiers, e.g. employers' hiring files (ADR 0018). */
 export function DossiersPage() {
@@ -23,7 +24,7 @@ export function DossiersPage() {
         <HowItWorks step={2} title={t('dossiers.how.2.title')} text={t('dossiers.how.2.text')} />
       </ol>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <CardsSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && state.data.length === 0 && <p className="card">{t('dossiers.empty')}</p>}
       {state.status === 'success' && state.data.length > 0 && (
@@ -51,7 +52,7 @@ export function DossiersPage() {
 
 function HowItWorks({ step, title, text }: { step: number; title: string; text: string }) {
   return (
-    <li className="flex gap-4 rounded-2xl bg-brand-900 p-5 text-white">
+    <li className="navy-panel flex gap-4 rounded-2xl bg-brand-900 p-5 text-white">
       <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-400 font-display text-lg font-bold text-brand-900">
         {step}
       </span>

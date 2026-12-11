@@ -20,6 +20,7 @@ import { ErrorSummary } from '../forms/ErrorSummary'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { DossierStatusBadge } from './EmployerDossiersPage'
+import { PageSkeleton, TableSkeleton } from '../components/Skeleton'
 
 /** A hiring file to start from: the documents most employers in Romania ask for. */
 function template(t: (key: string) => string): DossierInput {
@@ -78,7 +79,7 @@ export function EmployerDossierPage() {
     [token, id],
   )
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>
 
   const dossier = state.data
@@ -369,7 +370,7 @@ function PublishedDossier({ dossier, onChanged }: { dossier: EmployerDossier; on
       </div>
 
       {dossier.status === 'PUBLISHED' && (
-        <div className="rounded-2xl bg-brand-900 p-6 text-white">
+        <div className="navy-panel rounded-2xl bg-brand-900 p-6 text-white">
           <p className="font-display text-lg font-semibold">{t('employer.shareTitle')}</p>
           <p className="mt-1 break-all text-brand-100">
             <Link to={`/dossiers/${dossier.code}`} className="text-white underline">{publicUrl}</Link>
@@ -386,7 +387,7 @@ function PublishedDossier({ dossier, onChanged }: { dossier: EmployerDossier; on
       <section aria-labelledby="candidates-title" className="space-y-4">
         <h2 id="candidates-title" className="section-title">{t('employer.candidatesTitle')}</h2>
         <p className="text-slate-700">{t('employer.candidatesIntro')}</p>
-        {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+        {state.status === 'loading' && <TableSkeleton rows={3} />}
         {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
         {state.status === 'success' && state.data.length === 0 && <p className="card">{t('employer.noCandidates')}</p>}
         {state.status === 'success' && state.data.length > 0 && (

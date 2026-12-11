@@ -6,6 +6,7 @@ import { useAccessToken } from '../auth/useAccessToken'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { CardsSkeleton } from '../components/Skeleton'
 
 export function MyRequestsPage() {
   const { t } = useTranslation()
@@ -22,7 +23,7 @@ export function MyRequestsPage() {
         </Link>
       </div>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <CardsSkeleton grid={false} />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && state.data.items.length === 0 && <p>{t('citizen.empty')}</p>}
       {state.status === 'success' && state.data.items.length > 0 && (

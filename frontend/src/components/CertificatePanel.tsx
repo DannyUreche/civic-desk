@@ -6,6 +6,7 @@ import { ApiError } from '../api/http'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { LinesSkeleton } from './Skeleton'
 
 /** Download of the certificate issued for an approved case; it appears a few seconds after approval. */
 export function CertificatePanel({ caseId }: { caseId: string }) {
@@ -20,7 +21,7 @@ export function CertificatePanel({ caseId }: { caseId: string }) {
   return (
     <div className="rounded border-2 border-green-500 bg-green-50 p-4">
       <h2 className="font-semibold text-green-900">{t('certificate.title')}</h2>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <LinesSkeleton />}
       {notYet && (
         <p className="mt-1">
           {t('certificate.pending')}{' '}

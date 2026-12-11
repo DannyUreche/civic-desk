@@ -61,6 +61,31 @@
         "title": "Verify a certificate",
         "text": "Scan the QR code or upload the PDF."
       }
+    },
+    "figures": {
+      "title": "CivicDesk in figures",
+      "submitted": "Requests submitted",
+      "resolved": "Requests resolved",
+      "averageDays": "Average time to resolve",
+      "openJobs": "Open jobs",
+      "days_one": "{{value}} day",
+      "days_other": "{{value}} days",
+      "underOneDay": "under a day"
+    },
+    "how": {
+      "title": "How it works",
+      "choose": {
+        "title": "Choose the service",
+        "text": "Find the right request in the catalogue and fill in a short form."
+      },
+      "upload": {
+        "title": "Upload your documents",
+        "text": "Documents are checked automatically, so you know at once if anything is missing."
+      },
+      "receive": {
+        "title": "Get the answer",
+        "text": "Follow your request step by step and receive a certificate with a QR code that anyone can verify."
+      }
     }
   },
   "citizen": {
@@ -501,7 +526,8 @@
     },
     "meter": {
       "text": "{{ok}} of {{total}} required documents are fine",
-      "label": "How complete the file is"
+      "label": "How complete the file is",
+      "complete": "Your file is complete. You can send it."
     }
   },
   "application": {
@@ -526,8 +552,6 @@
     "agentAdvisory": "The agent only helps you. The employer sees the documents and decides.",
     "todoMissing": "missing. Upload it to be able to send the file.",
     "checkedByAi": "checked with AI",
-    "checking": "Checking…",
-    "checkingLong": "The agent is reading the document. This can take a few seconds.",
     "replace": "Replace",
     "upload": "Upload",
     "remove": "Delete",
@@ -535,7 +559,14 @@
     "findDossier": "Find a job",
     "mineEmpty": "You have not started a file yet.",
     "statusSubmitted": "Sent to the employer",
-    "statusDraft": "In progress · {{percent}}% complete"
+    "statusDraft": "In progress · {{percent}}% complete",
+    "sentTitle": "Done, your file is on its way!",
+    "sentTo": "Sent to",
+    "sentAt": "Date",
+    "nextTitle": "What happens next",
+    "next1": "The employer sees your file and the agent's verdicts.",
+    "next2": "The employer will contact you about the next steps.",
+    "moreJobs": "See other jobs"
   },
   "employer": {
     "eyebrow": "For employers",
@@ -595,5 +626,46 @@
     "download": "Download {{name}}",
     "notProvided": "Optional document, not uploaded.",
     "advisory": "The agent's check is a recommendation. Look at the documents before you decide."
+  },
+  "theme": {
+    "dark": "Dark theme"
+  },
+  "palette": {
+    "open": "Search",
+    "title": "Search the application",
+    "search": "Search for a page or an action",
+    "placeholder": "Type what you are looking for or a registration number (CD-2026-…)",
+    "results": "Results",
+    "empty": "Nothing found.",
+    "help": "Up/down arrows choose, Enter opens, Esc closes.",
+    "page": "Page",
+    "action": "Action",
+    "darkTheme": "Switch to the dark theme",
+    "lightTheme": "Switch to the light theme",
+    "language": "Change the language to {{language}}",
+    "trackNumber": "Check request {{number}}"
+  },
+  "upload": {
+    "dropHint": "Drag the file here or press to choose it."
+  },
+  "agentSteps": {
+    "read": "Reading the document",
+    "kind": "Checking the document type: {{kind}}",
+    "pages": "Counting the pages",
+    "issued": "Looking for the issue date",
+    "valid": "Checking the validity",
+    "name": "Looking for your name in the document"
+  },
+  "dashboard": {
+    "title": "At a glance",
+    "unassigned": "New requests, not taken",
+    "mine": "My requests in progress",
+    "approvals": "Waiting for your approval",
+    "resolved": "Resolved in the last 7 days",
+    "overdue": "Past the legal deadline",
+    "chartTitle": "Requests submitted per day, last 14 days",
+    "showTable": "Show the data as a table",
+    "day": "Day",
+    "count": "Requests"
   }
 }

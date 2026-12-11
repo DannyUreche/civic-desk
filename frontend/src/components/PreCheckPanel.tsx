@@ -4,6 +4,7 @@ import type { PreCheckFinding, RequestType } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { LinesSkeleton } from './Skeleton'
 
 const statusClass = {
   PENDING: 'bg-slate-100 text-slate-800',
@@ -36,7 +37,7 @@ export function PreCheckPanel({ caseId, type }: { caseId: string; type: RequestT
       </div>
       <p className="text-sm text-slate-600">{t('preCheck.advisory')}</p>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <LinesSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.DOCUMENT_SERVICE_UNAVAILABLE')}</p>}
       {state.status === 'success' && (
         <>

@@ -46,4 +46,33 @@ test.describe('public pages (no account)', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('main')).toBeFocused()
   })
+
+  test('the dark theme is remembered and meets WCAG 2.2 AA too', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: t('theme.dark') }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    for (const path of ['/', '/services', '/dossiers', '/track']) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(/dark/)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expectAccessible(page)
+    }
+  })
+
+  test('Ctrl+K finds pages and opens the tracking page for a registration number', async ({ page }) => {
+    await page.goto('/')
+    await page.keyboard.press('Control+k')
+    const search = page.getByRole('combobox', { name: t('palette.search') })
+    await expect(search).toBeFocused()
+    await expectAccessible(page)
+    await search.fill('angajari')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/dossiers$/)
+
+    await page.keyboard.press('Control+k')
+    await search.fill('CD-2026-000123')
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel(t('track.number'))).toHaveValue('CD-2026-000123')
+  })
 })
+

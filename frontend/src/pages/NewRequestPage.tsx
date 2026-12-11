@@ -13,6 +13,7 @@ import { ErrorSummary } from '../forms/ErrorSummary'
 import { cleanFormData, isGeoPoint, validateForm } from '../forms/validateForm'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { PageSkeleton } from '../components/Skeleton'
 
 type Step = 'details' | 'documents' | 'payment' | 'review'
 
@@ -22,7 +23,7 @@ export function NewRequestPage() {
   const { state } = useAsync((signal) => fetchRequestType(code, signal), [code])
   const { t } = useTranslation()
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>
   return <Wizard type={state.data} />
 }

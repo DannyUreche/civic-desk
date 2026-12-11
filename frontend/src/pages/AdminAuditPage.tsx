@@ -6,6 +6,7 @@ import type { AuditVerification } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { TableSkeleton } from '../components/Skeleton'
 
 /** Read-only view of the hash-chained audit log, with an integrity check (ADR 0009). */
 export function AdminAuditPage() {
@@ -68,7 +69,7 @@ export function AdminAuditPage() {
         </button>
       </form>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <TableSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && (
         <div className="overflow-x-auto">

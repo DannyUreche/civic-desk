@@ -8,6 +8,7 @@ import { useAccessToken } from '../auth/useAccessToken'
 import { DynamicForm } from '../forms/DynamicForm'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { TableSkeleton } from '../components/Skeleton'
 
 const TEMPLATE: RequestTypeInput = {
   code: 'NEW_REQUEST_TYPE',
@@ -59,7 +60,7 @@ export function AdminRequestTypesPage() {
         </button>
       </div>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <TableSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && (
         <div className="overflow-x-auto">

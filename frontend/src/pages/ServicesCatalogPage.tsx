@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchRequestTypes } from '../api/caseApi'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { CardsSkeleton } from '../components/Skeleton'
 
 /** Public list of services, generated from request types stored as data. */
 export function ServicesCatalogPage() {
@@ -15,7 +16,7 @@ export function ServicesCatalogPage() {
       <h1 className="page-title">{t('services.title')}</h1>
       <p className="max-w-2xl">{t('services.intro')}</p>
 
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'loading' && <CardsSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
       {state.status === 'success' && (
         <ul className="grid gap-4 md:grid-cols-2">

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
 import { fetchMe, type Me } from '../api/caseApi'
 import { useRoles } from '../auth/useRoles'
+import { LinesSkeleton } from '../components/Skeleton'
 
 type BackendState =
   | { kind: 'loading' }
@@ -54,7 +55,7 @@ export function AccountPage() {
 
       <div className="card" aria-live="polite">
         <h2 className="mb-3 text-lg font-semibold">{t('account.fromBackend')}</h2>
-        {backend.kind === 'loading' && <p role="status">{t('common.loading')}</p>}
+        {backend.kind === 'loading' && <LinesSkeleton />}
         {backend.kind === 'error' && (
           <p role="alert" className="text-red-800">
             {t('account.backendError', { message: backend.message })}
