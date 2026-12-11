@@ -61,3 +61,17 @@ export function fetchAudit(
 export function verifyAudit(token: string): Promise<AuditVerification> {
   return request<AuditVerification>(api, '/api/admin/audit/verify', { token })
 }
+
+/** The clerk's dashboard: counts for the token's departments and submissions per day (oldest first). */
+export interface DashboardStats {
+  unassigned: number
+  mine: number
+  overdue: number
+  awaitingApproval: number
+  resolvedLast7Days: number
+  submittedPerDay: { date: string; count: number }[]
+}
+
+export function fetchDashboard(token: string, signal?: AbortSignal): Promise<DashboardStats> {
+  return request<DashboardStats>(api, '/api/back-office/stats', { token, signal })
+}

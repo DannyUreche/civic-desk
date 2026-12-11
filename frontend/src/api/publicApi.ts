@@ -45,3 +45,15 @@ export async function sha256Hex(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+/** Totals for the home page (no personal data). */
+export interface PublicStats {
+  submittedTotal: number
+  resolvedTotal: number
+  averageResolutionDays: number | null
+  serviceCount: number
+}
+
+export function fetchPublicStats(signal?: AbortSignal): Promise<PublicStats> {
+  return request<PublicStats>(config.caseApiUrl, '/api/public/stats', { signal })
+}
