@@ -152,6 +152,8 @@ cd services\case-service
   never their own proposal). Citizens answer with `POST /api/cases/{id}/info-response`.
 - Audit (ADR 0009): `audit_log` is append-only (triggers) and hash-chained; write through
   `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
+- Statistics: `GET /api/public/stats` (totals for the home page, no personal data) and `GET /api/back-office/stats`
+  (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
 - Public tracking (ADR 0014): `POST /api/public/cases/track` {registrationNumber, accessCode}, no token;
   same 404 for unknown number and wrong code, attempts limited per client and per number (`AttemptLimiter`,
   in memory), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.
@@ -246,6 +248,13 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
 - Look: tokens in `src/index.css` (`brand-*` navy for text and actions, `accent-*` amber for focus and the main call
   to action, never as text on white), fonts self-hosted with `@fontsource-variable` (Inter, Space Grotesk for
   headings), shared classes `page-title`, `section-title`, `eyebrow`, `card`, `card-hover`, `btn-*`.
+- Dark theme: class `dark` on `<html>` (`ThemeToggle`, `src/theme.ts`, applied before paint by `index.html`).
+  `:root.dark` re-steps the colour variables, so pages need no `dark:` classes; panels that stay navy carry
+  `navy-panel`. Chart marks use `--color-chart-1` (validated per theme).
+- Motion and feedback: `page-enter`, `pop-in`, `draw-check`, `skeleton` (all off with reduced motion); loading states
+  use `components/Skeleton`; numbers count up with `useCountUp` (screen readers get the final value). Ctrl+K opens
+  `CommandPalette` (pages from `components/navigation.ts`, theme, language, a registration number -> `/track?number=`).
+  Uploads use `FileDropZone`; a dossier upload shows `AgentSteps` (only the rules the requirement has).
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 
