@@ -87,7 +87,7 @@ export function DocumentUploader({ token, caseId, requirement, documents, onChan
         <ul className="mt-3 space-y-2">
           {documents.map((doc) => (
             <li key={doc.id} className="flex flex-wrap items-center gap-3">
-              <button type="button" className="text-blue-900 underline" onClick={() => void downloadDocument(token, doc)}>
+              <button type="button" className="text-brand-900 underline" onClick={() => void downloadDocument(token, doc)}>
                 {doc.fileName}
               </button>
               <span className="text-sm text-slate-600">{formatSize(doc.sizeBytes)}</span>

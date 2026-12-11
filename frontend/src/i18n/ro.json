@@ -14,7 +14,9 @@
     "services": "Servicii",
     "notifications": "Notificări",
     "track": "Verifică o cerere",
-    "verify": "Verifică un certificat"
+    "verify": "Verifică un certificat",
+    "dossiers": "Angajări",
+    "employer": "Dosarele firmei"
   },
   "language": {
     "label": "Limba",
@@ -39,7 +41,27 @@
     "intro": "Depuneți cereri la primărie online, plătiți taxele și urmăriți stadiul dosarului.",
     "ctaLogin": "Autentificați-vă pentru a începe",
     "ctaContinue": "Continuați către pagina dumneavoastră",
-    "ctaServices": "Vezi serviciile disponibile"
+    "ctaServices": "Vezi serviciile disponibile",
+    "eyebrow": "Primăria online",
+    "tilesTitle": "Ce puteți face",
+    "tiles": {
+      "services": {
+        "title": "Depuneți o cerere",
+        "text": "Certificate, autorizații și sesizări, cu taxa plătită online."
+      },
+      "dossiers": {
+        "title": "Angajări",
+        "text": "Pregătiți-vă dosarul de angajare, verificat de un agent AI."
+      },
+      "track": {
+        "title": "Urmăriți o cerere",
+        "text": "Cu numărul de înregistrare și codul de acces, fără cont."
+      },
+      "verify": {
+        "title": "Verificați un certificat",
+        "text": "Scanați codul QR sau încărcați PDF-ul."
+      }
+    }
   },
   "citizen": {
     "title": "Cererile mele",
@@ -122,7 +144,8 @@
     "CITIZEN": "Cetățean",
     "CLERK": "Funcționar",
     "HEAD_OF_DEPARTMENT": "Șef de departament",
-    "ADMIN": "Administrator"
+    "ADMIN": "Administrator",
+    "EMPLOYER": "Angajator"
   },
   "notFound": {
     "title": "Pagina nu a fost găsită"
@@ -202,7 +225,17 @@
     "FOUR_EYES": "Nu puteți aproba propria propunere.",
     "NO_ACTIVE_TASK": "Cererea nu mai așteaptă acest pas. Reîncărcați pagina.",
     "UNKNOWN_PROCESS": "Procesul nu există.",
-    "TOO_MANY_ATTEMPTS": "Prea multe încercări. Încercați din nou peste 15 minute."
+    "TOO_MANY_ATTEMPTS": "Prea multe încercări. Încercați din nou peste 15 minute.",
+    "DOSSIER_CLOSED": "Dosarul nu mai primește aplicații.",
+    "DOSSIER_INCOMPLETE": "Lipsesc documente obligatorii.",
+    "APPLICATION_SUBMITTED": "Dosarul a fost deja trimis și nu mai poate fi modificat.",
+    "DOSSIER_NOT_EDITABLE": "Un dosar publicat nu mai poate fi modificat.",
+    "UNKNOWN_REQUIREMENT": "Documentul nu face parte din dosar.",
+    "INVALID_KIND": "Alegeți un tip de document din listă.",
+    "NO_REQUIREMENTS": "Adăugați cel puțin un document.",
+    "TOO_MANY_REQUIREMENTS": "Un dosar poate avea cel mult 20 de documente.",
+    "NO_REQUIRED_DOCUMENT": "Cel puțin un document trebuie să fie obligatoriu.",
+    "DEADLINE_IN_PAST": "Termenul nu poate fi în trecut."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -391,5 +424,185 @@
     "issued": "Certificatul {{number}} a fost emis la {{date}}.",
     "download": "Descarcă certificatul (PDF)",
     "verifyHint": "Oricine îl poate verifica cu codul:"
+  },
+  "dossiers": {
+    "eyebrow": "Dosare de angajare",
+    "title": "Locuri de muncă cu dosar verificat",
+    "intro": "Angajatorii spun ce documente le trebuie. Tu le încarci, iar agentul îți spune pe loc dacă sunt bune sau ce mai trebuie făcut, înainte să trimiți dosarul.",
+    "listLabel": "Cum funcționează",
+    "how": {
+      "1": {
+        "title": "Alegi postul și încarci actele",
+        "text": "Vezi exact ce documente cere angajatorul și ce reguli are fiecare."
+      },
+      "2": {
+        "title": "Agentul verifică fiecare document",
+        "text": "Îți spune dacă actul e expirat, prea vechi sau nu e cel cerut, ca să nu fii respins pentru o hârtie."
+      }
+    },
+    "empty": "Momentan nu sunt dosare deschise.",
+    "documentCount_one": "{{count}} document",
+    "documentCount_few": "{{count}} documente",
+    "documentCount_other": "{{count}} de documente",
+    "deadline": "Termen: {{date}}",
+    "noDeadline": "Fără termen limită",
+    "notFound": "Dosarul nu a fost găsit",
+    "backToList": "Toate dosarele",
+    "requirementsTitle": "Documentele cerute",
+    "agentTitle": "Verificat de un agent AI",
+    "agentText": "Fiecare document este citit și comparat cu regulile angajatorului imediat ce îl încarci. Agentul doar te ajută: decizia rămâne a angajatorului.",
+    "closed": "Dosarul nu mai primește aplicații.",
+    "loginToApply": "Intră în cont ca să îți pregătești dosarul.",
+    "apply": "Pregătește-ți dosarul",
+    "citizensOnly": "Doar cetățenii cu cont pot aplica.",
+    "state": {
+      "OK": "Corect",
+      "WARNING": "De verificat",
+      "ERROR": "Nu respectă cerința",
+      "MISSING": "Lipsește",
+      "EMPTY": "Neîncărcat"
+    },
+    "severity": {
+      "ERROR": "Problemă",
+      "WARNING": "Atenție",
+      "INFO": "Confirmat"
+    },
+    "finding": {
+      "TOO_MANY_PAGES": "Are {{count}} pagini, iar angajatorul acceptă cel mult {{limit}}. Încarcă o variantă mai scurtă.",
+      "UNREADABLE": "Nu am putut citi documentul. Încarcă un PDF cu text sau o fotografie clară; altfel angajatorul îl va verifica singur.",
+      "KIND_MATCH": "Este documentul cerut ({{kind}}).",
+      "WRONG_KIND": "Pare a fi alt document: {{kind}}. Verifică dacă ai ales fișierul potrivit.",
+      "KIND_UNCERTAIN": "Nu sunt sigur că este documentul cerut. Angajatorul îl va verifica.",
+      "INCOMPLETE": "Pare incomplet (o pagină sau o față lipsește). Încarcă documentul întreg.",
+      "EXPIRY_NOT_FOUND": "Nu am găsit data de valabilitate. Asigură-te că se vede pe document.",
+      "EXPIRED": "A expirat pe {{date}}. Încarcă un document valabil.",
+      "VALID_UNTIL": "Valabil până pe {{date}}.",
+      "ISSUE_DATE_NOT_FOUND": "Nu am găsit data emiterii. Angajatorul cere un document emis în ultimele {{limit}} luni.",
+      "TOO_OLD": "Emis pe {{date}}: are peste {{limit}} luni. Cere unul nou.",
+      "ISSUED_ON": "Emis pe {{date}}.",
+      "NAME_FOUND": "Numele tău apare pe document.",
+      "NAME_NOT_FOUND": "Nu am găsit numele tău pe document. Verifică dacă e al tău.",
+      "CHECK_FAILED": "Verificarea nu a reușit. Angajatorul va verifica documentul singur."
+    },
+    "kind": {
+      "ID_CARD": "Carte de identitate",
+      "CV": "CV",
+      "DIPLOMA": "Diplomă de studii",
+      "MEDICAL_CERTIFICATE": "Adeverință medicală",
+      "CRIMINAL_RECORD": "Cazier judiciar",
+      "BANK_STATEMENT": "Extras de cont (IBAN)",
+      "LANGUAGE_CERTIFICATE": "Certificat de limbă străină",
+      "DRIVING_LICENCE": "Permis de conducere",
+      "RECOMMENDATION_LETTER": "Scrisoare de recomandare",
+      "OTHER": "Alt document"
+    },
+    "rule": {
+      "label": "Reguli",
+      "maxAge_one": "emis în ultima lună",
+      "maxAge_few": "emis în ultimele {{count}} luni",
+      "maxAge_other": "emis în ultimele {{count}} de luni",
+      "valid": "valabil",
+      "maxPages_one": "cel mult o pagină",
+      "maxPages_few": "cel mult {{count}} pagini",
+      "maxPages_other": "cel mult {{count}} de pagini",
+      "name": "pe numele tău"
+    },
+    "meter": {
+      "text": "{{ok}} din {{total}} documente obligatorii sunt în regulă",
+      "label": "Cât de complet e dosarul"
+    }
+  },
+  "application": {
+    "title": "Dosarul tău: {{title}}",
+    "intro": "Încarcă fiecare document. Agentul îl verifică pe loc și îți spune ce mai ai de făcut.",
+    "submittedIntro": "Ai trimis dosarul pe {{date}}. Angajatorul îl vede acum, împreună cu verificarea agentului.",
+    "seeDossier": "Vezi anunțul",
+    "documentsTitle": "Documentele dosarului",
+    "progressTitle": "Cât de complet e dosarul",
+    "sent": "Dosarul a fost trimis angajatorului.",
+    "submit": "Trimite dosarul angajatorului",
+    "submitBlocked": "Poți trimite dosarul după ce încarci toate documentele obligatorii.",
+    "confirmTitle": "Trimiți dosarul cu probleme nerezolvate?",
+    "confirmText": "Agentul a găsit documente de verificat sau care nu respectă cerințele. Angajatorul le va vedea. După trimitere nu mai poți schimba nimic.",
+    "confirmYes": "Da, trimite",
+    "confirmNo": "Nu, mai lucrez la el",
+    "agentTitle": "Mesaj de la agent",
+    "agentStart": "Încarcă primul document și îți spun pe loc dacă e în regulă.",
+    "agentDone": "Totul e în regulă: fiecare document încărcat respectă cerințele angajatorului.",
+    "agentTodo_one": "Ca dosarul să fie bun, mai ai un lucru de făcut:",
+    "agentTodo_few": "Ca dosarul să fie bun, mai ai {{count}} lucruri de făcut:",
+    "agentTodo_other": "Ca dosarul să fie bun, mai ai {{count}} de lucruri de făcut:",
+    "agentAdvisory": "Agentul doar te ajută. Angajatorul vede documentele și decide.",
+    "todoMissing": "lipsește. Încarcă-l ca să poți trimite dosarul.",
+    "checkedByAi": "verificat cu AI",
+    "checking": "Se verifică…",
+    "checkingLong": "Agentul citește documentul. Poate dura câteva secunde.",
+    "replace": "Înlocuiește",
+    "upload": "Încarcă",
+    "remove": "Șterge",
+    "mine": "Dosarele mele de angajare",
+    "findDossier": "Caută un loc de muncă",
+    "mineEmpty": "Nu ai început încă niciun dosar.",
+    "statusSubmitted": "Trimis angajatorului",
+    "statusDraft": "În lucru · {{percent}}% complet"
+  },
+  "employer": {
+    "eyebrow": "Pentru angajatori",
+    "title": "Dosarele firmei",
+    "new": "Dosar nou",
+    "newTitle": "Dosar de angajare nou",
+    "empty": "Nu ai niciun dosar. Creează unul și spune ce documente îți trebuie.",
+    "submitted": "Dosare trimise",
+    "inProgress": "În lucru la candidați",
+    "documents": "Documente cerute",
+    "status": {
+      "DRAFT": "Ciornă",
+      "PUBLISHED": "Publicat",
+      "CLOSED": "Închis"
+    },
+    "saved": "Ciorna a fost salvată.",
+    "document": "Documentul",
+    "field": {
+      "organization": "Organizația",
+      "title": "Postul",
+      "description": "Descriere",
+      "deadline": "Termen de depunere",
+      "requirements": "Documente",
+      "name": "Denumirea documentului",
+      "kind": "Ce tip de document verifică agentul",
+      "maxAgeMonths": "Emis în ultimele (luni)",
+      "maxPages": "Număr maxim de pagini",
+      "instructions": "Indicații pentru candidat",
+      "required": "Obligatoriu",
+      "mustBeValid": "Trebuie să fie valabil",
+      "nameMustMatch": "Pe numele candidatului"
+    },
+    "editorIntro": "Spune ce documente trebuie să conțină dosarul și ce reguli are fiecare. Agentul le verifică pentru fiecare candidat, înainte să ajungă la tine.",
+    "aboutTitle": "Despre post",
+    "requirementsTitle": "Documentele dosarului",
+    "requirementsCount": "{{count}} documente · {{required}} obligatorii",
+    "moveUp": "Mută mai sus",
+    "moveDown": "Mută mai jos",
+    "removeDocument": "Elimină",
+    "addDocument": "Adaugă un document",
+    "saveDraft": "Salvează ciorna",
+    "publish": "Salvează și publică",
+    "publishHint": "După publicare, lista de documente nu mai poate fi schimbată.",
+    "close": "Închide dosarul",
+    "shareTitle": "Trimite candidaților acest link",
+    "candidatesTitle": "Candidați",
+    "candidatesIntro": "Vezi aici dosarele trimise. Cele în lucru rămân private până când candidatul le trimite.",
+    "noCandidates": "Niciun candidat nu și-a trimis încă dosarul.",
+    "candidate": "Candidat",
+    "sentAt": "Trimis",
+    "complete": "Complet",
+    "agentVerdict": "Verificarea agentului",
+    "verdictClean": "Fără probleme",
+    "verdictIssues": "{{errors}} probleme, {{warnings}} de verificat",
+    "sentOn": "Dosar trimis pe {{date}}",
+    "filesTitle": "Documente",
+    "download": "Descarcă {{name}}",
+    "notProvided": "Document opțional, neîncărcat.",
+    "advisory": "Verificarea agentului e o recomandare. Uită-te la documente înainte de a decide."
   }
 }

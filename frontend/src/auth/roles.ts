@@ -1,4 +1,4 @@
-export const ROLES = ['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN'] as const
+export const ROLES = ['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN', 'EMPLOYER'] as const
 export type Role = (typeof ROLES)[number]
 
 interface AccessTokenClaims {
@@ -44,6 +44,7 @@ export function departmentsFromToken(token: string | undefined): string[] {
 export function homePathFor(roles: readonly Role[]): string {
   if (roles.includes('ADMIN')) return '/admin'
   if (roles.includes('CLERK') || roles.includes('HEAD_OF_DEPARTMENT')) return '/back-office'
+  if (roles.includes('EMPLOYER')) return '/employer'
   if (roles.includes('CITIZEN')) return '/citizen'
   return '/'
 }

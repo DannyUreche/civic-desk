@@ -30,7 +30,7 @@ export function PreCheckPanel({ caseId, type }: { caseId: string; type: RequestT
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{t('preCheck.title')}</h2>
-        <button type="button" className="text-blue-900 underline" onClick={reload}>
+        <button type="button" className="text-brand-900 underline" onClick={reload}>
           {t('preCheck.refresh')}
         </button>
       </div>

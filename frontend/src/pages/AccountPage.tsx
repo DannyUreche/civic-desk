@@ -34,7 +34,7 @@ export function AccountPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t('account.title')}</h1>
+      <h1 className="page-title">{t('account.title')}</h1>
 
       <div className="card">
         <h2 className="mb-3 text-lg font-semibold">{t('account.fromToken')}</h2>

@@ -24,7 +24,7 @@ export function CertificatePanel({ caseId }: { caseId: string }) {
       {notYet && (
         <p className="mt-1">
           {t('certificate.pending')}{' '}
-          <button type="button" className="text-blue-900 underline" onClick={reload}>
+          <button type="button" className="text-brand-900 underline" onClick={reload}>
             {t('preCheck.refresh')}
           </button>
         </p>
@@ -48,7 +48,7 @@ export function CertificatePanel({ caseId }: { caseId: string }) {
           {downloadFailed && <p role="alert">{t('errors.GENERIC')}</p>}
           <p className="text-sm">
             {t('certificate.verifyHint')}{' '}
-            <Link to={`/verify/${state.data.verificationCode}`} className="text-blue-900 underline">
+            <Link to={`/verify/${state.data.verificationCode}`} className="text-brand-900 underline">
               {state.data.verificationCode}
             </Link>
           </p>

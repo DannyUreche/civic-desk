@@ -10,7 +10,7 @@ export function LanguageToggle() {
   const next = i18n.language === 'ro' ? 'en' : 'ro'
 
   return (
-    <button type="button" className="btn-secondary" onClick={() => void i18n.changeLanguage(next)} lang={next}>
+    <button type="button" className="btn-on-dark" onClick={() => void i18n.changeLanguage(next)} lang={next}>
       {t('language.other')}
     </button>
   )

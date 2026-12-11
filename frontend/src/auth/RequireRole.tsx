@@ -22,7 +22,7 @@ export function RequireRole({ anyOf, children }: Props) {
   if (!auth.isAuthenticated) {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-semibold">{t('auth.loginRequired')}</h1>
+        <h1 className="page-title">{t('auth.loginRequired')}</h1>
         <button
           type="button"
           className="btn-primary"
@@ -37,7 +37,7 @@ export function RequireRole({ anyOf, children }: Props) {
   if (!anyOf.some((role) => roles.includes(role))) {
     return (
       <section>
-        <h1 className="text-2xl font-semibold">{t('auth.forbiddenTitle')}</h1>
+        <h1 className="page-title">{t('auth.forbiddenTitle')}</h1>
         <p className="mt-2">{t('auth.forbiddenText')}</p>
       </section>
     )

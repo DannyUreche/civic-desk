@@ -14,7 +14,9 @@
     "services": "Services",
     "notifications": "Notifications",
     "track": "Track a request",
-    "verify": "Verify a certificate"
+    "verify": "Verify a certificate",
+    "dossiers": "Jobs",
+    "employer": "Our dossiers"
   },
   "language": {
     "label": "Language",
@@ -39,7 +41,27 @@
     "intro": "Submit requests to the city hall online, pay fees and track your case.",
     "ctaLogin": "Log in to get started",
     "ctaContinue": "Continue to your page",
-    "ctaServices": "See available services"
+    "ctaServices": "See available services",
+    "eyebrow": "City hall online",
+    "tilesTitle": "What you can do",
+    "tiles": {
+      "services": {
+        "title": "File a request",
+        "text": "Certificates, permits and reports, with the fee paid online."
+      },
+      "dossiers": {
+        "title": "Jobs",
+        "text": "Prepare your hiring file, checked by an AI agent."
+      },
+      "track": {
+        "title": "Track a request",
+        "text": "With the registration number and access code, no account needed."
+      },
+      "verify": {
+        "title": "Verify a certificate",
+        "text": "Scan the QR code or upload the PDF."
+      }
+    }
   },
   "citizen": {
     "title": "My requests",
@@ -122,7 +144,8 @@
     "CITIZEN": "Citizen",
     "CLERK": "Clerk",
     "HEAD_OF_DEPARTMENT": "Head of department",
-    "ADMIN": "Administrator"
+    "ADMIN": "Administrator",
+    "EMPLOYER": "Employer"
   },
   "notFound": {
     "title": "Page not found"
@@ -200,7 +223,17 @@
     "FOUR_EYES": "You cannot approve your own proposal.",
     "NO_ACTIVE_TASK": "The case is no longer waiting for this step. Reload the page.",
     "UNKNOWN_PROCESS": "The process does not exist.",
-    "TOO_MANY_ATTEMPTS": "Too many attempts. Please try again in 15 minutes."
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Please try again in 15 minutes.",
+    "DOSSIER_CLOSED": "The dossier no longer accepts applications.",
+    "DOSSIER_INCOMPLETE": "Some required documents are missing.",
+    "APPLICATION_SUBMITTED": "The dossier was already sent and can no longer change.",
+    "DOSSIER_NOT_EDITABLE": "A published dossier can no longer be changed.",
+    "UNKNOWN_REQUIREMENT": "The document is not part of this dossier.",
+    "INVALID_KIND": "Choose a document kind from the list.",
+    "NO_REQUIREMENTS": "Add at least one document.",
+    "TOO_MANY_REQUIREMENTS": "A dossier can have at most 20 documents.",
+    "NO_REQUIRED_DOCUMENT": "At least one document must be required.",
+    "DEADLINE_IN_PAST": "The deadline cannot be in the past."
   },
   "status": {
     "DRAFT": "Draft",
@@ -386,5 +419,181 @@
     "issued": "Certificate {{number}} was issued on {{date}}.",
     "download": "Download the certificate (PDF)",
     "verifyHint": "Anyone can verify it with the code:"
+  },
+  "dossiers": {
+    "eyebrow": "Hiring dossiers",
+    "title": "Jobs with a checked application file",
+    "intro": "Employers say which documents they need. You upload them and the agent tells you at once whether they are fine or what is still to do, before you send the file.",
+    "listLabel": "How it works",
+    "how": {
+      "1": {
+        "title": "Pick the job and upload your papers",
+        "text": "See exactly which documents the employer asks for and the rules for each."
+      },
+      "2": {
+        "title": "The agent checks every document",
+        "text": "It tells you if a paper has expired, is too old or is not the one asked for, so you are not turned down over a document."
+      }
+    },
+    "empty": "There are no open dossiers at the moment.",
+    "documentCount_one": "{{count}} document",
+    "documentCount_other": "{{count}} documents",
+    "deadline": "Deadline: {{date}}",
+    "noDeadline": "No deadline",
+    "notFound": "Dossier not found",
+    "backToList": "All dossiers",
+    "requirementsTitle": "Documents requested",
+    "agentTitle": "Checked by an AI agent",
+    "agentText": "Every document is read and compared with the employer's rules as soon as you upload it. The agent only helps you: the employer decides.",
+    "closed": "The dossier no longer accepts applications.",
+    "loginToApply": "Sign in to prepare your file.",
+    "apply": "Prepare your file",
+    "citizensOnly": "Only citizens with an account can apply.",
+    "state": {
+      "OK": "Fine",
+      "WARNING": "To check",
+      "ERROR": "Does not meet the rule",
+      "MISSING": "Missing",
+      "EMPTY": "Not uploaded"
+    },
+    "severity": {
+      "ERROR": "Problem",
+      "WARNING": "Attention",
+      "INFO": "Confirmed"
+    },
+    "finding": {
+      "TOO_MANY_PAGES": "It has {{count}} pages and the employer accepts at most {{limit}}. Upload a shorter version.",
+      "UNREADABLE": "I could not read the document. Upload a PDF with text or a clear photo; otherwise the employer will check it themselves.",
+      "KIND_MATCH": "It is the document asked for ({{kind}}).",
+      "WRONG_KIND": "It looks like another document: {{kind}}. Check that you picked the right file.",
+      "KIND_UNCERTAIN": "I am not sure this is the document asked for. The employer will check it.",
+      "INCOMPLETE": "It looks incomplete (a page or a side is missing). Upload the whole document.",
+      "EXPIRY_NOT_FOUND": "I could not find the validity date. Make sure it is visible.",
+      "EXPIRED": "It expired on {{date}}. Upload a valid document.",
+      "VALID_UNTIL": "Valid until {{date}}.",
+      "ISSUE_DATE_NOT_FOUND": "I could not find the issue date. The employer wants a document issued in the last {{limit}} months.",
+      "TOO_OLD": "Issued on {{date}}: older than {{limit}} months. Ask for a new one.",
+      "ISSUED_ON": "Issued on {{date}}.",
+      "NAME_FOUND": "Your name appears on the document.",
+      "NAME_NOT_FOUND": "I could not find your name on the document. Check that it is yours.",
+      "CHECK_FAILED": "The check did not work. The employer will check the document themselves."
+    },
+    "kind": {
+      "ID_CARD": "Identity card",
+      "CV": "CV",
+      "DIPLOMA": "Diploma",
+      "MEDICAL_CERTIFICATE": "Medical certificate",
+      "CRIMINAL_RECORD": "Criminal record certificate",
+      "BANK_STATEMENT": "Bank statement (IBAN)",
+      "LANGUAGE_CERTIFICATE": "Language certificate",
+      "DRIVING_LICENCE": "Driving licence",
+      "RECOMMENDATION_LETTER": "Letter of recommendation",
+      "OTHER": "Other document"
+    },
+    "rule": {
+      "label": "Rules",
+      "maxAge_one": "issued in the last month",
+      "maxAge_other": "issued in the last {{count}} months",
+      "valid": "valid",
+      "maxPages_one": "at most one page",
+      "maxPages_other": "at most {{count}} pages",
+      "name": "in your name"
+    },
+    "meter": {
+      "text": "{{ok}} of {{total}} required documents are fine",
+      "label": "How complete the file is"
+    }
+  },
+  "application": {
+    "title": "Your file: {{title}}",
+    "intro": "Upload each document. The agent checks it at once and tells you what is still to do.",
+    "submittedIntro": "You sent the file on {{date}}. The employer now sees it, with the agent's check.",
+    "seeDossier": "See the job",
+    "documentsTitle": "Documents of the file",
+    "progressTitle": "How complete the file is",
+    "sent": "The file was sent to the employer.",
+    "submit": "Send the file to the employer",
+    "submitBlocked": "You can send the file once every required document is uploaded.",
+    "confirmTitle": "Send the file with open issues?",
+    "confirmText": "The agent found documents to check or that do not meet the rules. The employer will see them. After sending you cannot change anything.",
+    "confirmYes": "Yes, send it",
+    "confirmNo": "No, keep working",
+    "agentTitle": "Message from the agent",
+    "agentStart": "Upload the first document and I will tell you at once whether it is fine.",
+    "agentDone": "All good: every uploaded document meets the employer's rules.",
+    "agentTodo_one": "For a good file, one thing is left to do:",
+    "agentTodo_other": "For a good file, {{count}} things are left to do:",
+    "agentAdvisory": "The agent only helps you. The employer sees the documents and decides.",
+    "todoMissing": "missing. Upload it to be able to send the file.",
+    "checkedByAi": "checked with AI",
+    "checking": "Checking…",
+    "checkingLong": "The agent is reading the document. This can take a few seconds.",
+    "replace": "Replace",
+    "upload": "Upload",
+    "remove": "Delete",
+    "mine": "My job applications",
+    "findDossier": "Find a job",
+    "mineEmpty": "You have not started a file yet.",
+    "statusSubmitted": "Sent to the employer",
+    "statusDraft": "In progress · {{percent}}% complete"
+  },
+  "employer": {
+    "eyebrow": "For employers",
+    "title": "Our dossiers",
+    "new": "New dossier",
+    "newTitle": "New hiring dossier",
+    "empty": "You have no dossier yet. Create one and say which documents you need.",
+    "submitted": "Files sent",
+    "inProgress": "In progress with candidates",
+    "documents": "Documents requested",
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "CLOSED": "Closed"
+    },
+    "saved": "The draft was saved.",
+    "document": "Document",
+    "field": {
+      "organization": "Organization",
+      "title": "Job",
+      "description": "Description",
+      "deadline": "Deadline",
+      "requirements": "Documents",
+      "name": "Document name",
+      "kind": "Kind of document the agent checks",
+      "maxAgeMonths": "Issued within (months)",
+      "maxPages": "Maximum pages",
+      "instructions": "Guidance for candidates",
+      "required": "Required",
+      "mustBeValid": "Must be valid",
+      "nameMustMatch": "In the candidate's name"
+    },
+    "editorIntro": "Say which documents the file must hold and the rules for each. The agent checks them for every candidate before they reach you.",
+    "aboutTitle": "About the job",
+    "requirementsTitle": "Documents of the file",
+    "requirementsCount": "{{count}} documents · {{required}} required",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeDocument": "Remove",
+    "addDocument": "Add a document",
+    "saveDraft": "Save draft",
+    "publish": "Save and publish",
+    "publishHint": "Once published, the list of documents can no longer change.",
+    "close": "Close the dossier",
+    "shareTitle": "Send candidates this link",
+    "candidatesTitle": "Candidates",
+    "candidatesIntro": "Files sent to you are listed here. Files in progress stay private until the candidate sends them.",
+    "noCandidates": "No candidate has sent a file yet.",
+    "candidate": "Candidate",
+    "sentAt": "Sent",
+    "complete": "Complete",
+    "agentVerdict": "Agent's check",
+    "verdictClean": "No issues",
+    "verdictIssues": "{{errors}} problems, {{warnings}} to check",
+    "sentOn": "File sent on {{date}}",
+    "filesTitle": "Documents",
+    "download": "Download {{name}}",
+    "notProvided": "Optional document, not uploaded.",
+    "advisory": "The agent's check is a recommendation. Look at the documents before you decide."
   }
 }

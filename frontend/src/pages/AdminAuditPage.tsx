@@ -29,10 +29,10 @@ export function AdminAuditPage() {
 
   return (
     <section className="space-y-6">
-      <Link to="/admin" className="text-blue-900 underline">
+      <Link to="/admin" className="text-brand-900 underline">
         ← {t('admin.title')}
       </Link>
-      <h1 className="text-3xl font-bold">{t('audit.title')}</h1>
+      <h1 className="page-title">{t('audit.title')}</h1>
       <p className="max-w-3xl">{t('audit.intro')}</p>
 
       <div className="card space-y-3">

@@ -36,11 +36,11 @@ export function CaseDetailPage() {
 
   return (
     <section className="space-y-6">
-      <Link to="/citizen" className="text-blue-900 underline">
+      <Link to="/citizen" className="text-brand-900 underline">
         ← {t('citizen.title')}
       </Link>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-3xl font-bold">{text(detail.requestTypeName)}</h1>
+        <h1 className="page-title">{text(detail.requestTypeName)}</h1>
         <StatusBadge status={detail.status} />
       </div>
 
@@ -95,7 +95,7 @@ export function CaseDetailPage() {
                     <span className="font-medium">
                       {text(type.requiredDocuments.find((r) => r.code === doc.documentType)?.label)}:
                     </span>{' '}
-                    <button type="button" className="text-blue-900 underline" onClick={() => void downloadDocument(token, doc)}>
+                    <button type="button" className="text-brand-900 underline" onClick={() => void downloadDocument(token, doc)}>
                       {doc.fileName}
                     </button>
                   </li>

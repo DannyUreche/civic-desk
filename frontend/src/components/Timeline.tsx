@@ -11,7 +11,7 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
       {entries.map((entry, index) => (
         <li key={`${entry.createdAt}-${index}`} className="relative">
           <span
-            className="absolute -left-[33px] top-1 h-4 w-4 rounded-full border-2 border-white bg-blue-900"
+            className="absolute -left-[33px] top-1 h-4 w-4 rounded-full border-2 border-white bg-brand-900"
             aria-hidden="true"
           />
           <p className="font-medium">

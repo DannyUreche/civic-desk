@@ -24,7 +24,7 @@ export function BackOfficeQueuePage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('backOffice.title')}</h1>
+      <h1 className="page-title">{t('backOffice.title')}</h1>
 
       <nav aria-label={t('backOffice.lists')}>
         <ul className="flex flex-wrap gap-2">
@@ -66,7 +66,7 @@ export function BackOfficeQueuePage() {
                 {state.data.items.map((item) => (
                   <tr key={item.id} className="border-b border-slate-200">
                     <td className="p-3 font-mono">
-                      <Link to={`/back-office/cases/${item.id}`} className="text-blue-900 underline">
+                      <Link to={`/back-office/cases/${item.id}`} className="text-brand-900 underline">
                         {item.registrationNumber}
                       </Link>
                     </td>

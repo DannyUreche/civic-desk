@@ -1,35 +1,121 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+/*
+ * Design tokens. Navy carries text and actions; amber is an accent for focus and highlights, never for
+ * text on white (it fails contrast). Every text pair used below has >= 4.5:1 contrast (WCAG 1.4.3).
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f1f5fb;
+  --color-brand-100: #dde6f3;
+  --color-brand-200: #b8c7de;
+  --color-brand-700: #24508a;
+  --color-brand-800: #1a3d6d;
+  --color-brand-900: #12305a;
+  --color-brand-950: #0b1f3d;
+
+  --color-accent-300: #f6c57c;
+  --color-accent-400: #f0a33a;
+  --color-accent-500: #e08e1e;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+}
 
 @layer components {
-  /* Buttons: contrast >= 4.5:1 and a visible focus ring (WCAG 1.4.3, 2.4.7). */
+  /* Buttons: at least 44px high (WCAG 2.5.8), contrast >= 4.5:1, a visible focus ring (WCAG 2.4.7). */
+  .btn-primary,
+  .btn-secondary,
+  .btn-accent,
+  .btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition-colors
+      focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-500;
+  }
+
   .btn-primary {
-    @apply rounded bg-blue-900 px-4 py-2 font-medium text-white hover:bg-blue-800
-      focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-500;
+    @apply bg-brand-900 text-white hover:bg-brand-800;
   }
 
   .btn-secondary {
-    @apply rounded border border-blue-900 bg-white px-4 py-2 font-medium text-blue-900 hover:bg-blue-50
-      focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-500;
+    @apply border border-brand-900 bg-white text-brand-900 hover:bg-brand-50;
   }
 
-  .input {
-    @apply block w-full rounded border border-slate-500 bg-white px-3 py-2 text-slate-900
-      focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-amber-500
-      aria-invalid:border-2 aria-invalid:border-red-700;
+  /* The one call to action of a page (send, submit). Dark text on amber: 7.6:1. */
+  .btn-accent {
+    @apply bg-accent-400 text-brand-950 hover:bg-accent-300;
+  }
+
+  .btn-ghost {
+    @apply text-brand-900 hover:bg-brand-50;
+  }
+
+  /* On the navy header: white outline, white text (13:1). */
+  .btn-on-dark {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/70 px-4 py-2 font-semibold text-white
+      transition-colors hover:bg-white/10
+      focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400;
   }
 
   .btn-primary:disabled,
-  .btn-secondary:disabled {
+  .btn-secondary:disabled,
+  .btn-accent:disabled,
+  .btn-ghost:disabled {
     @apply cursor-not-allowed opacity-60;
   }
 
+  .input {
+    @apply block min-h-11 w-full rounded-xl border border-slate-500 bg-white px-3 py-2 text-slate-900
+      focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accent-500
+      aria-invalid:border-2 aria-invalid:border-red-700;
+  }
+
   .card {
-    @apply rounded-lg border border-slate-200 bg-white p-5 shadow-sm;
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+
+  /* A card that is one big link: lift on hover, ring when its link has keyboard focus. */
+  .card-hover {
+    @apply transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md
+      has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent-500;
+  }
+
+  .eyebrow {
+    @apply text-sm font-semibold tracking-wider text-slate-700 uppercase;
+  }
+
+  .page-title {
+    @apply font-display text-3xl leading-tight font-bold text-brand-900 sm:text-4xl;
+  }
+
+  .section-title {
+    @apply font-display text-xl font-semibold text-brand-900;
   }
 
   /* Hidden until focused with the keyboard (WCAG 2.4.1 Bypass Blocks). */
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50
-      focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-blue-900 focus:shadow;
+    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50
+      focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-brand-900 focus:shadow;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

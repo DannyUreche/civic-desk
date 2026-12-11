@@ -30,7 +30,7 @@ export function TrackPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('track.title')}</h1>
+      <h1 className="page-title">{t('track.title')}</h1>
       <p className="max-w-2xl">{t('track.intro')}</p>
 
       <form

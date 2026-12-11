@@ -46,8 +46,8 @@ export function AdminRequestTypesPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">{t('admin.title')}</h1>
-        <Link to="/admin/audit" className="text-blue-900 underline">
+        <h1 className="page-title">{t('admin.title')}</h1>
+        <Link to="/admin/audit" className="text-brand-900 underline">
           {t('audit.title')}
         </Link>
         <button
@@ -84,7 +84,7 @@ export function AdminRequestTypesPage() {
                   <td className="p-3">{t('services.days', { count: type.slaDays })}</td>
                   <td className="p-3">{type.active ? t('common.yes') : t('common.no')}</td>
                   <td className="p-3">
-                    <button type="button" className="text-blue-900 underline" onClick={() => edit(type)}>
+                    <button type="button" className="text-brand-900 underline" onClick={() => edit(type)}>
                       {t('admin.edit')}
                       <span className="sr-only"> {text(type.name)}</span>
                     </button>

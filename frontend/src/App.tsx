@@ -4,9 +4,15 @@ import { Layout } from './components/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminRequestTypesPage } from './pages/AdminRequestTypesPage'
+import { ApplicationPage } from './pages/ApplicationPage'
 import { BackOfficeCasePage } from './pages/BackOfficeCasePage'
 import { BackOfficeQueuePage } from './pages/BackOfficeQueuePage'
 import { CaseDetailPage } from './pages/CaseDetailPage'
+import { DossierPage } from './pages/DossierPage'
+import { DossiersPage } from './pages/DossiersPage'
+import { EmployerApplicationPage } from './pages/EmployerApplicationPage'
+import { EmployerDossierPage } from './pages/EmployerDossierPage'
+import { EmployerDossiersPage } from './pages/EmployerDossiersPage'
 import { HomePage } from './pages/HomePage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
@@ -25,6 +31,48 @@ export function App() {
         <Route path="track" element={<TrackPage />} />
         <Route path="verify" element={<VerifyPage />} />
         <Route path="verify/:code" element={<VerifyPage />} />
+        <Route path="dossiers" element={<DossiersPage />} />
+        <Route path="dossiers/:code" element={<DossierPage />} />
+        <Route
+          path="citizen/dossiers/:id"
+          element={
+            <RequireRole anyOf={['CITIZEN']}>
+              <ApplicationPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="employer"
+          element={
+            <RequireRole anyOf={['EMPLOYER']}>
+              <EmployerDossiersPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="employer/dossiers/new"
+          element={
+            <RequireRole anyOf={['EMPLOYER']}>
+              <EmployerDossierPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="employer/dossiers/:id"
+          element={
+            <RequireRole anyOf={['EMPLOYER']}>
+              <EmployerDossierPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="employer/applications/:id"
+          element={
+            <RequireRole anyOf={['EMPLOYER']}>
+              <EmployerApplicationPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="citizen"
           element={
@@ -84,7 +132,7 @@ export function App() {
         <Route
           path="account"
           element={
-            <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN']}>
+            <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN', 'EMPLOYER']}>
               <AccountPage />
             </RequireRole>
           }
@@ -92,7 +140,7 @@ export function App() {
         <Route
           path="notifications"
           element={
-            <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN']}>
+            <RequireRole anyOf={['CITIZEN', 'CLERK', 'HEAD_OF_DEPARTMENT', 'ADMIN', 'EMPLOYER']}>
               <NotificationsPage />
             </RequireRole>
           }

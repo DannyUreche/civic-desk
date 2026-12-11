@@ -30,7 +30,7 @@ export function NotificationsPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('notifications.title')}</h1>
+      <h1 className="page-title">{t('notifications.title')}</h1>
       <p className="max-w-3xl">{t('notifications.intro')}</p>
 
       <div className="flex flex-wrap items-center gap-4">
@@ -50,7 +50,7 @@ export function NotificationsPage() {
       {state.status === 'success' && state.data.length > 0 && (
         <ul className="space-y-3">
           {state.data.map((n) => (
-            <li key={n.id} className={`card space-y-2 ${n.read ? '' : 'border-l-4 border-l-blue-900'}`}>
+            <li key={n.id} className={`card space-y-2 ${n.read ? '' : 'border-l-4 border-l-brand-900'}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold">
                   {!n.read && <span className="sr-only">{t('notifications.unread')}: </span>}
@@ -64,7 +64,7 @@ export function NotificationsPage() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to={n.link}
-                  className="text-blue-900 underline"
+                  className="text-brand-900 underline"
                   onClick={() => {
                     if (!n.read) void markRead(token, n.id).catch(() => undefined)
                   }}
@@ -72,7 +72,7 @@ export function NotificationsPage() {
                   {t('notifications.open')}
                 </Link>
                 {!n.read && (
-                  <button type="button" className="text-blue-900 underline" onClick={() => void run(() => markRead(token, n.id))}>
+                  <button type="button" className="text-brand-900 underline" onClick={() => void run(() => markRead(token, n.id))}>
                     {t('notifications.markRead')}
                   </button>
                 )}

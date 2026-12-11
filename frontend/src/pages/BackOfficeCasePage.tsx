@@ -37,11 +37,11 @@ export function BackOfficeCasePage() {
 
   return (
     <section className="space-y-6">
-      <Link to="/back-office" className="text-blue-900 underline">
+      <Link to="/back-office" className="text-brand-900 underline">
         ← {t('backOffice.title')}
       </Link>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-3xl font-bold">
+        <h1 className="page-title">
           {text(detail.requestTypeName)} <span className="font-mono text-xl">{detail.registrationNumber}</span>
         </h1>
         <StatusBadge status={detail.status} />
@@ -105,7 +105,7 @@ export function BackOfficeCasePage() {
                     </span>{' '}
                     <button
                       type="button"
-                      className="text-blue-900 underline"
+                      className="text-brand-900 underline"
                       onClick={() => void downloadDocument(token, doc, true)}
                     >
                       {doc.fileName}

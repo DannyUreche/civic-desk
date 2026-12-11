@@ -187,7 +187,7 @@ function Wizard({ type }: { type: RequestType }) {
     <section className="space-y-6">
       <div>
         <p className="text-sm text-slate-600">{t('wizard.newRequest')}</p>
-        <h1 className="text-3xl font-bold">{text(type.name)}</h1>
+        <h1 className="page-title">{text(type.name)}</h1>
       </div>
 
       <nav aria-label={t('wizard.progress')}>
@@ -198,9 +198,9 @@ function Wizard({ type }: { type: RequestType }) {
               aria-current={index === stepIndex ? 'step' : undefined}
               className={`rounded px-3 py-1 text-sm ${
                 index === stepIndex
-                  ? 'bg-blue-900 font-semibold text-white'
+                  ? 'bg-brand-900 font-semibold text-white'
                   : index < stepIndex
-                    ? 'bg-blue-100 text-blue-900'
+                    ? 'bg-brand-100 text-brand-900'
                     : 'bg-slate-100 text-slate-700'
               }`}
             >
@@ -259,7 +259,7 @@ function Wizard({ type }: { type: RequestType }) {
               </p>
             ) : (
               <>
-                <p className="rounded bg-blue-50 p-3 text-blue-900">{t('payment.simulatedNotice')}</p>
+                <p className="rounded bg-brand-50 p-3 text-brand-900">{t('payment.simulatedNotice')}</p>
                 <div className="flex flex-wrap gap-3">
                   <button type="button" className="btn-primary" disabled={busy} onClick={() => void pay(false)}>
                     {t('payment.pay', { amount: money(type.fee) })}

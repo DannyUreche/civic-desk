@@ -15,7 +15,7 @@ export function VerifyPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('verify.title')}</h1>
+      <h1 className="page-title">{t('verify.title')}</h1>
       <p className="max-w-2xl">{t('verify.intro')}</p>
       <form
         className="flex flex-wrap items-end gap-3"
