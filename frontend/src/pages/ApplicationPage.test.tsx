@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dossierApi from '../api/dossierApi'
@@ -10,6 +11,7 @@ vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: '
 vi.mock('../api/dossierApi', async (importOriginal) => ({
   ...(await importOriginal<typeof dossierApi>()),
   fetchApplication: vi.fn(),
+  uploadApplicationFile: vi.fn(),
 }))
 
 function requirement(id: string, name: string, extra: Partial<Requirement> = {}): Requirement {
@@ -43,6 +45,16 @@ const application: DossierApplication = {
   summary: { requiredCount: 2, okCount: 0, warningCount: 0, errorCount: 1, missingCount: 1, percent: 0, canSubmit: false },
 }
 
+function renderPage() {
+  render(
+    <MemoryRouter initialEntries={['/citizen/dossiers/a-1']}>
+      <Routes>
+        <Route path="/citizen/dossiers/:id" element={<ApplicationPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 describe('ApplicationPage', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
@@ -70,5 +82,28 @@ describe('ApplicationPage', () => {
     expect(row.getByText('Nu respectă cerința')).toBeInTheDocument()
     expect(row.getByText('emis în ultimele 3 luni')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Trimite dosarul angajatorului' })).toBeDisabled()
+  })
+
+  it('shows the agent working step by step, then its verdict', async () => {
+    vi.mocked(dossierApi.fetchApplication).mockResolvedValue(application)
+    let answer: (a: DossierApplication) => void = () => {}
+    vi.mocked(dossierApi.uploadApplicationFile).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderPage()
+
+    const input = await screen.findByLabelText(/Încarcă.*Cazier judiciar/)
+    await userEvent.upload(input, new File(['%PDF-1.4'], 'cazier.pdf', { type: 'application/pdf' }))
+
+    // While the server checks the file, the steps are announced one at a time.
+    expect(await screen.findByText('Citesc documentul', { selector: '[role=status]' })).toBeInTheDocument()
+
+    const checked: ApplicationItem = {
+      requirement: application.items[1]!.requirement,
+      state: 'OK',
+      file: { ...medical.file!, id: 'f-2', fileName: 'cazier.pdf', checkStatus: 'OK', findings: [] },
+    }
+    answer({ ...application, items: [medical, checked] })
+
+    const row = within((await screen.findByText('cazier.pdf', {}, { timeout: 3000 })).closest('li')!)
+    expect(row.getByText('Corect')).toBeInTheDocument()
   })
 })

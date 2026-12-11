@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { ApplicationSummary, DossierFinding, ItemState, Requirement } from '../../api/dossierApi'
+import { useCountUp } from '../../hooks/useCountUp'
 import { useFindingText } from './useFindingText'
 
 /** Colour always paired with text and an icon shape (WCAG 1.4.1); every pair has >= 4.5:1 contrast. */
@@ -84,10 +85,13 @@ export function RequirementRules({ requirement }: { requirement: Requirement }) 
 export function CompletenessMeter({ summary }: { summary: ApplicationSummary }) {
   const { t } = useTranslation()
   const done = summary.percent === 100 && summary.errorCount === 0
+  const shown = useCountUp(summary.percent)
   return (
     <div className="space-y-3">
       <div className="flex items-baseline gap-3">
-        <span className="font-display text-5xl font-bold text-brand-900">{summary.percent}%</span>
+        {/* The number counts up on screen; assistive technology gets the final value at once. */}
+        <span aria-hidden="true" className="font-display text-5xl font-bold text-brand-900 tabular-nums">{shown}%</span>
+        <span className="sr-only">{summary.percent}%</span>
         <span className="text-sm text-slate-700">
           {t('dossiers.meter.text', { ok: summary.requiredCount - summary.missingCount - summary.errorCount, total: summary.requiredCount })}
         </span>
@@ -101,10 +105,18 @@ export function CompletenessMeter({ summary }: { summary: ApplicationSummary }) 
         className="h-2.5 overflow-hidden rounded-full bg-brand-100"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${done ? 'bg-green-700' : 'bg-accent-400'}`}
-          style={{ width: `${summary.percent}%` }}
+          className={`h-full rounded-full ${done ? 'bg-green-700' : 'bg-accent-400'}`}
+          style={{ width: `${shown}%` }}
         />
       </div>
+      {done && (
+        <p className="pop-in flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2 font-semibold text-green-900">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+            <path className="draw-check" d="M5 12l5 5L20 7" />
+          </svg>
+          {t('dossiers.meter.complete')}
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         <Count label={t('dossiers.state.OK')} value={summary.okCount} />
         <Count label={t('dossiers.state.WARNING')} value={summary.warningCount} />
@@ -119,7 +131,7 @@ function Count({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg bg-slate-50 px-3 py-2">
       <dt className="text-slate-700">{label}</dt>
-      <dd className="font-display text-xl font-bold text-brand-900">{value}</dd>
+      <dd className="font-display text-xl font-bold text-brand-900 tabular-nums">{value}</dd>
     </div>
   )
 }

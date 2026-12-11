@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import {
@@ -12,9 +12,14 @@ import {
 } from '../api/dossierApi'
 import { ApiError } from '../api/http'
 import { useAccessToken } from '../auth/useAccessToken'
+import { AgentSteps } from '../components/dossier/AgentSteps'
+import { agentStepKeys } from '../components/dossier/agentStepKeys'
 import { CompletenessMeter, FindingList, RequirementRules, StateChip } from '../components/dossier/DossierParts'
+import { FileDropZone, FilePreview } from '../components/FileDropZone'
+import { PageSkeleton } from '../components/Skeleton'
 import { useFindingText } from '../components/dossier/useFindingText'
 import { useAsync } from '../hooks/useAsync'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useLocalized } from '../i18n/useLocalized'
 
 const ACCEPT = 'application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png'
@@ -36,7 +41,7 @@ export function ApplicationPage() {
   const { state } = useAsync((signal) => fetchApplication(token, id, signal), [token, id])
   const [current, setCurrent] = useState<DossierApplication | null>(null)
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>
+  if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>
 
   const application = current ?? state.data
@@ -113,11 +118,7 @@ function ApplicationView({
 
           <AgentMessage application={application} />
 
-          {application.status === 'SUBMITTED' && (
-            <p role="status" className="rounded-xl border border-green-600 bg-green-50 p-4 text-green-900">
-              {t('application.sent')}
-            </p>
-          )}
+          {application.status === 'SUBMITTED' && <SubmittedPanel application={application} />}
 
           {editable && (
             <section className="card space-y-3">
@@ -158,6 +159,39 @@ function ApplicationView({
   )
 }
 
+/** Confirmation after sending: what happened and what comes next. */
+function SubmittedPanel({ application }: { application: DossierApplication }) {
+  const { t } = useTranslation()
+  const { dateTime } = useLocalized()
+  return (
+    <section aria-labelledby="sent-title" className="card pop-in space-y-4 border-green-600 text-center">
+      <span aria-hidden="true" className="mx-auto flex size-16 items-center justify-center rounded-full bg-green-50 text-green-700">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <path className="draw-check" d="M5 12l5 5L20 7" />
+        </svg>
+      </span>
+      <h2 id="sent-title" className="section-title">{t('application.sentTitle')}</h2>
+      <p className="text-slate-700">{t('application.sent')}</p>
+      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-left text-sm">
+        <div>
+          <dt className="text-slate-700">{t('application.sentTo')}</dt>
+          <dd className="font-semibold">{application.dossier.organization}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-700">{t('application.sentAt')}</dt>
+          <dd className="font-semibold">{dateTime(application.submittedAt)}</dd>
+        </div>
+      </dl>
+      <h3 className="text-left font-semibold">{t('application.nextTitle')}</h3>
+      <ol className="list-decimal space-y-1 pl-5 text-left text-sm text-slate-700">
+        <li>{t('application.next1')}</li>
+        <li>{t('application.next2')}</li>
+      </ol>
+      <Link to="/dossiers" className="btn-secondary w-full">{t('application.moreJobs')}</Link>
+    </section>
+  )
+}
+
 /** The agent's message: what is still to do, in the order of the list. */
 function AgentMessage({ application }: { application: DossierApplication }) {
   const { t } = useTranslation()
@@ -171,7 +205,7 @@ function AgentMessage({ application }: { application: DossierApplication }) {
   const anyFile = application.items.some((item) => item.file)
 
   return (
-    <section aria-labelledby="agent-title" aria-live="polite" className="space-y-3 rounded-2xl bg-brand-900 p-6 text-white">
+    <section aria-labelledby="agent-title" aria-live="polite" className="navy-panel space-y-3 rounded-2xl bg-brand-900 p-6 text-white">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-accent-400 text-brand-900">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -199,6 +233,10 @@ function AgentMessage({ application }: { application: DossierApplication }) {
   )
 }
 
+type Preview = { name: string; type: string; url?: string }
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
 function RequirementRow({
   item,
   application,
@@ -213,25 +251,45 @@ function RequirementRow({
   onChange: (a: DossierApplication) => void
 }) {
   const { t } = useTranslation()
-  const inputId = useId()
+  const reduced = useReducedMotion()
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState(-1)
+  const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { requirement, file, state } = item
 
-  const upload = async (selected: File | undefined) => {
-    if (!selected) return
+  // Free the object URL of an image preview when it is replaced or the row goes away.
+  useEffect(() => () => {
+    if (preview?.url) URL.revokeObjectURL(preview.url)
+  }, [preview])
+
+  const upload = async (selected: File) => {
     setError(null)
     if (selected.size > MAX_BYTES) {
       setError(t('errors.FILE_TOO_LARGE'))
       return
     }
+    const canPreview = selected.type.startsWith('image/') && typeof URL.createObjectURL === 'function'
+    setPreview({ name: selected.name, type: selected.type, url: canPreview ? URL.createObjectURL(selected) : undefined })
     setBusy(true)
+    setStep(0)
+    // The server runs the whole check in one request; the steps advance while it works and stop at the
+    // last one until the answer is in, so the list never claims a step finished before it did.
+    const last = agentStepKeys(requirement).length - 1
+    const pace = reduced ? 0 : 650
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, last)), Math.max(pace, 1))
     try {
-      onChange(await uploadApplicationFile(token, application.id, requirement.id, selected))
+      const result = await uploadApplicationFile(token, application.id, requirement.id, selected)
+      clearInterval(timer)
+      setStep(last + 1)
+      await wait(reduced ? 0 : 450)
+      onChange(result)
     } catch (e) {
+      clearInterval(timer)
       setError(t(`errors.${errorCode(e)}`, { defaultValue: t('errors.UPLOAD_FAILED') }))
     } finally {
       setBusy(false)
+      setStep(-1)
     }
   }
 
@@ -240,6 +298,7 @@ function RequirementRow({
     setBusy(true)
     try {
       onChange(await deleteApplicationFile(token, application.id, file.id))
+      setPreview(null)
     } catch (e) {
       setError(t(`errors.${errorCode(e)}`, { defaultValue: t('errors.GENERIC') }))
     } finally {
@@ -249,6 +308,7 @@ function RequirementRow({
 
   const border =
     state === 'ERROR' ? 'border-red-600' : state === 'WARNING' ? 'border-amber-500' : state === 'MISSING' ? 'border-slate-400' : 'border-slate-200'
+  const shown: Preview | null = preview ?? (file ? { name: file.fileName, type: file.contentType } : null)
 
   return (
     <li className={`rounded-xl border bg-slate-50 p-4 ${border}`}>
@@ -261,55 +321,50 @@ function RequirementRow({
           {requirement.instructions && <p className="text-sm text-slate-700">{requirement.instructions}</p>}
           <RequirementRules requirement={requirement} />
         </div>
-        {(file || state === 'MISSING') && <StateChip state={state} />}
+        {!busy && (file || state === 'MISSING') && (
+          <span key={file?.id ?? 'missing'} className="pop-in">
+            <StateChip state={state} />
+          </span>
+        )}
       </div>
 
-      {file && (
-        <div className="mt-3 space-y-2 rounded-lg bg-white p-3">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <button
-              type="button"
-              className="font-medium text-brand-900 underline"
-              onClick={() => void downloadApplicationFile(token, application.id, file)}
-            >
-              {file.fileName}
-            </button>
-            {file.classifier !== 'heuristic' && <span className="text-slate-700">{t('application.checkedByAi')}</span>}
-          </p>
-          <FindingList findings={file.findings} />
+      {busy && step >= 0 && <AgentSteps requirement={requirement} current={step} />}
+
+      {file && !busy && (
+        <div className="mt-3 flex gap-3 rounded-lg bg-white p-3">
+          {shown && <FilePreview file={shown} />}
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <button
+                type="button"
+                className="font-medium break-all text-brand-900 underline"
+                onClick={() => void downloadApplicationFile(token, application.id, file)}
+              >
+                {file.fileName}
+              </button>
+              {file.classifier !== 'heuristic' && <span className="text-slate-700">{t('application.checkedByAi')}</span>}
+            </p>
+            <FindingList findings={file.findings} />
+          </div>
         </div>
       )}
 
-      {editable && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {/* The native input stays in the tab order; its label is the visible button and shows its focus. */}
-          <input
-            id={inputId}
-            type="file"
+      {editable && !busy && (
+        <div className="mt-3 space-y-2">
+          <FileDropZone
             accept={ACCEPT}
-            className="peer sr-only"
-            disabled={busy}
-            onChange={(e) => {
-              void upload(e.target.files?.[0])
-              e.target.value = ''
-            }}
+            label={file ? t('application.replace') : t('application.upload')}
+            srSuffix={requirement.name}
+            onFile={(selected) => void upload(selected)}
           />
-          <label
-            htmlFor={inputId}
-            className={`${file ? 'btn-secondary' : 'btn-primary'} cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500 ${busy ? 'opacity-60' : ''}`}
-          >
-            {busy ? t('application.checking') : file ? t('application.replace') : t('application.upload')}
-            <span className="sr-only"> – {requirement.name}</span>
-          </label>
           {file && (
-            <button type="button" className="btn-ghost" disabled={busy} onClick={() => void remove()}>
+            <button type="button" className="btn-ghost" onClick={() => void remove()}>
               {t('application.remove')}
               <span className="sr-only"> – {requirement.name}</span>
             </button>
           )}
         </div>
       )}
-      {busy && <p role="status" className="mt-2 text-sm text-slate-700">{t('application.checkingLong')}</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-900">{error}</p>}
     </li>
   )

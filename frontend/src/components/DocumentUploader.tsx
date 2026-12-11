@@ -4,6 +4,7 @@ import { ApiError } from '../api/http'
 import { deleteDocument, downloadDocument, uploadDocument } from '../api/documentApi'
 import type { RequiredDocument, StoredDocument } from '../api/types'
 import { useLocalized } from '../i18n/useLocalized'
+import { FileDropZone } from './FileDropZone'
 
 interface Props {
   token: string
@@ -34,8 +35,7 @@ export function DocumentUploader({ token, caseId, requirement, documents, onChan
   const hintId = `${inputId}-hint`
   const errorId = `${inputId}-error`
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
+  const onFile = async (file: File) => {
     setError(null)
     if (file.size > requirement.maxSizeMb * 1024 * 1024) {
       setError(t('errors.FILE_TOO_LARGE'))
@@ -108,26 +108,19 @@ export function DocumentUploader({ token, caseId, requirement, documents, onChan
       )}
 
       <div className="mt-3">
-        <label htmlFor={inputId} className="btn-secondary inline-block cursor-pointer">
-          {documents.length > 0 ? t('documents.addAnother') : t('documents.choose')}
-          <span className="sr-only"> – {text(requirement.label)}</span>
-        </label>
-        <input
-          id={inputId}
-          type="file"
-          className="sr-only"
-          accept={accept}
-          disabled={busy}
-          aria-describedby={message ? `${hintId} ${errorId}` : hintId}
-          onChange={(e) => {
-            void onFile(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
-        {busy && (
-          <span role="status" className="ml-3 text-sm">
+        {busy ? (
+          <p role="status" className="flex min-h-20 items-center gap-3 rounded-xl border-2 border-dashed border-brand-200 px-4 text-sm">
+            <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-900" />
             {t('documents.uploading')}
-          </span>
+          </p>
+        ) : (
+          <FileDropZone
+            accept={accept}
+            label={documents.length > 0 ? t('documents.addAnother') : t('documents.choose')}
+            srSuffix={text(requirement.label)}
+            describedBy={message ? `${hintId} ${errorId}` : hintId}
+            onFile={(file) => void onFile(file)}
+          />
         )}
       </div>
       {message && (
