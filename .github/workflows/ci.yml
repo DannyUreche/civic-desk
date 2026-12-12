@@ -50,7 +50,7 @@ jobs:
           check case-service '^(services/case-service/|\.github/workflows/)'
           check dotnet       '^(services/(document|notification)-service/|\.github/workflows/)'
           check frontend     '^(frontend/|\.github/workflows/)'
-          check infra        '^(docker-compose\.yml|\.env\.example|infra/|\.github/workflows/)'
+          check infra        '^(docker-compose(\.demo)?\.yml|\.env\.example|infra/|\.github/workflows/)'
           check images       '^(services/|frontend/|\.editorconfig|\.github/workflows/)'
 
   case-service:
@@ -115,10 +115,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Validate docker compose file
+      - name: Validate docker compose files
         run: |
           cp .env.example .env
           docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app --profile seed config --quiet
+      - name: Validate the public demo (Caddyfile, scripts)
+        run: |
+          docker run --rm -e DEMO_SITE_ADDRESS=:80 -v "$PWD/infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+          for script in infra/demo/*.sh; do bash -n "$script"; done
       - name: Validate Keycloak realm JSON
         run: python3 -m json.tool infra/docker/keycloak/civicdesk-realm.json > /dev/null
       - uses: azure/setup-helm@v5

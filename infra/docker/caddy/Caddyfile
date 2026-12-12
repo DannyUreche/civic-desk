@@ -1,0 +1,37 @@
+# Public demo entry point (ADR 0019): one origin for the web app, the login pages and the three APIs.
+# DEMO_SITE_ADDRESS is a host name on a server (automatic HTTPS with Let's Encrypt) or ":80" locally.
+{
+	admin off
+}
+
+{$DEMO_SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# route keeps the order below (Caddy would otherwise sort the directives).
+	route {
+		# Keycloak: only the civicdesk realm's login pages and OIDC endpoints. Not the admin console,
+		# not the master realm, and not the account console: a visitor could change a shared demo password.
+		@blocked path_regexp ^/realms/(master(/.*)?|[^/]+/account(/.*)?)$
+		respond @blocked 404
+		reverse_proxy /realms/* keycloak:8080
+		reverse_proxy /resources/* keycloak:8080
+
+		# The APIs keep their own paths behind a prefix: case-service and document-service both have /api/public.
+		handle_path /case-api/* {
+			reverse_proxy case-service:8081
+		}
+		handle_path /document-api/* {
+			reverse_proxy document-service:8082
+		}
+		handle_path /notification-api/* {
+			reverse_proxy notification-service:8083
+		}
+
+		reverse_proxy frontend:8080
+	}
+}

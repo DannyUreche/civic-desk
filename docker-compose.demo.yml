@@ -1,0 +1,125 @@
+# Public demo (ADR 0019): the whole application behind one Caddy reverse proxy, on one origin.
+# Added on top of docker-compose.yml, as its own Compose project (separate containers and volumes):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app up -d --build --wait
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app --profile seed run --rm demo-seed
+#
+# Locally (no extra settings): http://localhost:8088. On a server, infra/demo/install.sh writes DEMO_* to .env
+# and Caddy gets a Let's Encrypt certificate for DEMO_SITE_ADDRESS.
+#   DEMO_PUBLIC_URL      URL in the browser, e.g. https://civicdesk.203-0-113-7.sslip.io
+#   DEMO_SITE_ADDRESS    Caddy site address: the host name on a server, ":80" (plain HTTP) locally
+#   DEMO_USER_PASSWORD   shown on the home page, it is public; DEMO_ADMIN_PASSWORD keeps `admin` private
+name: civicdesk-demo
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    depends_on: [frontend, keycloak, case-service, document-service, notification-service]
+    environment:
+      DEMO_SITE_ADDRESS: ${DEMO_SITE_ADDRESS:-:80}
+    ports:
+      - "${DEMO_HTTP_PORT:-8088}:80"
+      - "${DEMO_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates: kept across the nightly reset (Let's Encrypt has rate limits).
+      - caddy-data:/data
+    mem_limit: 128m
+    restart: unless-stopped
+
+  # Nothing but Caddy is reachable from outside.
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  rabbitmq:
+    ports: !reset []
+    restart: unless-stopped
+  minio:
+    ports: !reset []
+    restart: unless-stopped
+  mailpit:
+    ports: !reset []
+    restart: unless-stopped
+
+  keycloak:
+    # Production mode behind the proxy. Only the login pages and OIDC endpoints are routed (Caddyfile).
+    command: start --import-realm
+    environment:
+      KC_HOSTNAME: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      DEMO_PUBLIC_URL: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+    ports: !reset []
+    restart: unless-stopped
+
+  case-service:
+    environment:
+      KEYCLOAK_ISSUER_URI: ${DEMO_PUBLIC_URL:-http://localhost:8088}/realms/civicdesk
+      CORS_ALLOWED_ORIGINS: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      # The client address for the tracking attempt limits comes from Caddy's X-Forwarded-For.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    ports: !reset []
+    restart: unless-stopped
+
+  document-service:
+    environment:
+      Auth__Authority: ${DEMO_PUBLIC_URL:-http://localhost:8088}/realms/civicdesk
+      Cors__AllowedOrigins__0: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      Certificates__WebAppUrl: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      # Local rules only: visitors cannot spend API credit.
+      ANTHROPIC_API_KEY: ""
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    ports: !reset []
+    restart: unless-stopped
+
+  notification-service:
+    environment:
+      Auth__Authority: ${DEMO_PUBLIC_URL:-http://localhost:8088}/realms/civicdesk
+      Cors__AllowedOrigins__0: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      Email__WebAppUrl: ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    ports: !reset []
+    restart: unless-stopped
+
+  frontend:
+    environment:
+      OIDC_AUTHORITY: ${DEMO_PUBLIC_URL:-http://localhost:8088}/realms/civicdesk
+      CASE_API_URL: ${DEMO_PUBLIC_URL:-http://localhost:8088}/case-api
+      DOCUMENT_API_URL: ${DEMO_PUBLIC_URL:-http://localhost:8088}/document-api
+      NOTIFICATION_API_URL: ${DEMO_PUBLIC_URL:-http://localhost:8088}/notification-api
+      # Turns on the demo accounts panel and the banner.
+      DEMO_PUBLIC_PASSWORD: ${DEMO_USER_PASSWORD}
+    ports: !reset []
+    restart: unless-stopped
+
+  # Demo data through the public APIs, from inside the network (the APIs have no published ports).
+  demo-seed:
+    profiles: [seed]
+    # PowerShell plus curl (the script uploads files with curl; the base image has none).
+    build:
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/powershell:latest
+        RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+    depends_on:
+      case-service: { condition: service_healthy }
+      document-service: { condition: service_healthy }
+      notification-service: { condition: service_healthy }
+    volumes:
+      - .:/repo:ro
+    command:
+      - pwsh
+      - -NoProfile
+      - -File
+      - /repo/scripts/seed-demo.ps1
+      - -KeycloakUrl
+      - http://keycloak:8080/realms/civicdesk
+      - -CaseApi
+      - http://case-service:8081
+      - -DocumentApi
+      - http://document-service:8082
+      - -WebUrl
+      - ${DEMO_PUBLIC_URL:-http://localhost:8088}
+    restart: "no"
+
+volumes:
+  caddy-data:

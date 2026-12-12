@@ -99,8 +99,11 @@ services:
       KC_HEALTH_ENABLED: "true"
       # Keep the JVM small for laptops with 8 GB RAM.
       JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
-      # Substituted into ${DEMO_USER_PASSWORD} placeholders of the realm file on import.
+      # Substituted into ${...} placeholders of the realm file on import. The public demo
+      # (docker-compose.demo.yml) publishes DEMO_USER_PASSWORD, so `admin` can have its own.
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-${DEMO_USER_PASSWORD}}
+      DEMO_PUBLIC_URL: ${DEMO_PUBLIC_URL:-http://localhost:5180}
     ports:
       - "8180:8080"
     volumes:

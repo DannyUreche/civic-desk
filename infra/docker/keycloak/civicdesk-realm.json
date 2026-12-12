@@ -47,11 +47,11 @@
       "serviceAccountsEnabled": false,
       "rootUrl": "http://localhost:5180",
       "baseUrl": "/",
-      "redirectUris": ["http://localhost:5180/*", "http://civicdesk.localhost:8090/*"],
-      "webOrigins": ["http://localhost:5180", "http://civicdesk.localhost:8090"],
+      "redirectUris": ["http://localhost:5180/*", "http://civicdesk.localhost:8090/*", "${DEMO_PUBLIC_URL}/*"],
+      "webOrigins": ["http://localhost:5180", "http://civicdesk.localhost:8090", "${DEMO_PUBLIC_URL}"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5180/*##http://civicdesk.localhost:8090/*"
+        "post.logout.redirect.uris": "http://localhost:5180/*##http://civicdesk.localhost:8090/*##${DEMO_PUBLIC_URL}/*"
       },
       "protocolMappers": [
         {
@@ -224,7 +224,7 @@
       "email": "ana.marin@primaria.example.ro",
       "emailVerified": true,
       "enabled": true,
-      "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "${DEMO_ADMIN_PASSWORD}", "temporary": false }],
       "realmRoles": ["ADMIN"]
     },
     {
