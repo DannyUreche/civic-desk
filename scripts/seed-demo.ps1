@@ -20,6 +20,8 @@ param(
     [string]$KeycloakUrl = 'http://localhost:8180/realms/civicdesk',
     [string]$CaseApi = 'http://localhost:8081',
     [string]$DocumentApi = 'http://localhost:8082',
+    # Only for the links printed at the end (the public demo passes its own URL).
+    [string]$WebUrl = 'http://localhost:5180',
     # Only the hiring dossiers (ADR 0018), e.g. on a database that already has the demo requests.
     [switch]$DossiersOnly
 )
@@ -29,6 +31,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $root '.env'
 $password = (Get-Content $envFile | Where-Object { $_ -match '^DEMO_USER_PASSWORD=' }) -replace '^DEMO_USER_PASSWORD=', ''
 if (-not $password) { throw "DEMO_USER_PASSWORD is missing from $envFile" }
+
+# Windows PowerShell 5.1 or PowerShell 7 on Windows; elsewhere (the public demo runs it in a Linux container)
+# curl and the null device have their usual names. $IsWindows does not exist in 5.1.
+$onWindows = $PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows
+$curl = if ($onWindows) { 'curl.exe' } else { 'curl' }
+$nullDevice = if ($onWindows) { 'NUL' } else { '/dev/null' }
 
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "civicdesk-demo-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 New-Item -ItemType Directory -Path $work | Out-Null
@@ -71,14 +79,14 @@ function New-TextPdf([string]$path, [string[]]$lines) {
     [System.IO.File]::WriteAllBytes($path, [System.Text.Encoding]::ASCII.GetBytes($pdf))
 }
 
-$idCard = Join-Path $root 'services\document-service\tests\DocumentService.Api.Tests\Fixtures\fictional-id-card.png'
+$idCard = Join-Path $root 'services/document-service/tests/DocumentService.Api.Tests/Fixtures/fictional-id-card.png'
 New-TextPdf (Join-Path $work 'act-proprietate.pdf') @('CONTRACT DE VANZARE-CUMPARARE', 'Autentificat de notar public', 'Vanzator si cumparator', 'Nr. cadastral 12345', '(document fictiv)')
 New-TextPdf (Join-Path $work 'extras-cf.pdf') @('EXTRAS DE CARTE FUNCIARA PENTRU INFORMARE', 'Oficiul de Cadastru si Publicitate Imobiliara', 'Carte funciara nr. 67890', 'Nr. cadastral 12345', '(document fictiv)')
 New-TextPdf (Join-Path $work 'plan-situatie.pdf') @('PLAN DE SITUATIE', 'Scara 1:500', 'Sistem de proiectie Stereo 70', '(document fictiv)')
 
 function Send-Document([string]$token, [string]$caseId, [string]$type, [string]$file, [string]$contentType) {
     # curl.exe ships with Windows 10+; Windows PowerShell 5.1 has no multipart support.
-    $out = & curl.exe -s -o NUL -w '%{http_code}' -X POST "$DocumentApi/api/documents" -H "Authorization: Bearer $token" `
+    $out = & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/documents" -H "Authorization: Bearer $token" `
         -F "caseId=$caseId" -F "documentType=$type" -F "file=@$file;type=$contentType"
     if ($out -ne '201') { throw "Upload of $type failed (HTTP $out)" }
 }
@@ -129,8 +137,43 @@ function Initialize-DemoUser([string]$username, [string]$first, [string]$last, [
     Invoke-Api Post "$api/users/$id/role-mappings/realm" $admin @(, $roleRepresentation) | Out-Null
 }
 
-# A fictional photo for public issue reports (PNG drawn with System.Drawing).
+# A plain PNG of one colour, written by hand: System.Drawing only works on Windows.
+function New-SolidPng([string]$path, [string]$color, [int]$width = 800, [int]$height = 600) {
+    $rgb = [byte[]]@([Convert]::ToByte($color.Substring(1, 2), 16), [Convert]::ToByte($color.Substring(3, 2), 16),
+                     [Convert]::ToByte($color.Substring(5, 2), 16))
+    $row = New-Object byte[] (1 + 3 * $width)   # filter byte 0, then RGB pixels
+    for ($x = 0; $x -lt $width; $x++) { [Array]::Copy($rgb, 0, $row, 1 + 3 * $x, 3) }
+    $raw = New-Object System.IO.MemoryStream
+    $zlib = New-Object System.IO.Compression.ZLibStream($raw, [System.IO.Compression.CompressionLevel]::Optimal)
+    for ($y = 0; $y -lt $height; $y++) { $zlib.Write($row, 0, $row.Length) }
+    $zlib.Dispose()
+
+    function Get-BigEndian([uint32]$value) { $b = [BitConverter]::GetBytes($value); [Array]::Reverse($b); , $b }
+    function Get-Crc32([byte[]]$bytes) {
+        # Decimal on purpose: hex literals this large are negative Int32 values in PowerShell.
+        [uint32]$crc = 4294967295            # 0xFFFFFFFF
+        [uint32]$polynomial = 3988292384     # 0xEDB88320
+        foreach ($byte in $bytes) {
+            $crc = $crc -bxor $byte
+            for ($k = 0; $k -lt 8; $k++) { $crc = if ($crc -band 1) { ($crc -shr 1) -bxor $polynomial } else { $crc -shr 1 } }
+        }
+        [uint32]($crc -bxor 4294967295)
+    }
+    $png = New-Object System.IO.MemoryStream
+    $png.Write([byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A), 0, 8)
+    $header = (Get-BigEndian $width) + (Get-BigEndian $height) + [byte[]](8, 2, 0, 0, 0)   # 8-bit RGB
+    foreach ($chunk in @(@('IHDR', [byte[]]$header), @('IDAT', $raw.ToArray()), @('IEND', [byte[]]@()))) {
+        $typed = [System.Text.Encoding]::ASCII.GetBytes($chunk[0]) + $chunk[1]
+        $png.Write((Get-BigEndian $chunk[1].Length), 0, 4)
+        $png.Write($typed, 0, $typed.Length)
+        $png.Write((Get-BigEndian (Get-Crc32 $typed)), 0, 4)
+    }
+    [System.IO.File]::WriteAllBytes($path, $png.ToArray())
+}
+
+# A fictional photo for public issue reports: drawn with its caption on Windows, a plain colour elsewhere.
 function New-Photo([string]$path, [string]$caption, [string]$color) {
+    if (-not $onWindows) { New-SolidPng $path $color; return }
     Add-Type -AssemblyName System.Drawing
     $bitmap = New-Object System.Drawing.Bitmap 800, 600
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -312,7 +355,7 @@ function New-Dossier($body, [switch]$Draft) {
     $d
 }
 function Send-DossierFile([string]$token, [string]$applicationId, [string]$requirementId, [string]$file, [string]$contentType) {
-    $out = & curl.exe -s -o NUL -w '%{http_code}' -X POST "$DocumentApi/api/dossier-applications/$applicationId/files" `
+    $out = & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/dossier-applications/$applicationId/files" `
         -H "Authorization: Bearer $token" -F "requirementId=$requirementId" -F "file=@$file;type=$contentType"
     if ($out -ne '200') { throw "Upload to application $applicationId failed (HTTP $out)" }
 }
@@ -392,6 +435,6 @@ Add-Result "DOSSIER: $($hr.title), sent with a wrong document" 'citizen.maria' (
 
 Remove-Item -Recurse -Force $work
 Write-Host ''
-Write-Host 'Demo data ready. Track any request without an account at http://localhost:5180/track' -ForegroundColor Green
-Write-Host 'Jobs: http://localhost:5180/dossiers (employer: employer.nordic)' -ForegroundColor Green
+Write-Host "Demo data ready. Track any request without an account at $WebUrl/track" -ForegroundColor Green
+Write-Host "Jobs: $WebUrl/dossiers (employer: employer.nordic)" -ForegroundColor Green
 $results | Format-Table -AutoSize
