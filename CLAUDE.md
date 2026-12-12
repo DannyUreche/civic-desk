@@ -31,6 +31,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `infra/helm/civicdesk` | Helm chart of the four application components (ADR 0016) |
 | `infra/terraform` | Namespace, credentials Secret and Helm release (providers `kubernetes`, `helm`) |
 | `infra/k3d` | Local k3d cluster definition (ingress on host port 8090) |
+| `infra/demo` | Public demo on one server: `install.sh`, nightly `reset.sh` (ADR 0019); Caddyfile in `infra/docker/caddy` |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
 
@@ -124,6 +125,26 @@ kubectl -n civicdesk get pods
   shared `.editorconfig`; document-service links Ubuntu's Tesseract/Leptonica for OCR.
 - The frontend image reads its URLs at start-up: nginx serves `/config.js` from environment variables
   (`frontend/nginx/default.conf.template`); `src/config.ts` prefers it over `VITE_*`.
+
+### Public demo (ADR 0019)
+
+```powershell
+# Locally on http://localhost:8088 (own Compose project civicdesk-demo; stop the dev stack first)
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app up -d --build --wait
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app --profile seed run --rm demo-seed
+```
+
+- Only Caddy publishes ports (8088/8443 locally, 80/443 on a server). It routes `/realms`, `/resources`
+  (Keycloak; never the admin console, `master` or the account console), `/case-api`, `/document-api`,
+  `/notification-api` (prefix stripped) and the web app, all on one origin.
+- Keycloak runs `start` with `KC_HOSTNAME=${DEMO_PUBLIC_URL}`; the realm lists `${DEMO_PUBLIC_URL}` in the
+  frontend client's redirect URIs, and `admin` has `${DEMO_ADMIN_PASSWORD}` (defaults to `DEMO_USER_PASSWORD`).
+- The frontend shows the demo accounts panel and banner only when `DEMO_PUBLIC_PASSWORD` is set
+  (`config.demoPassword`, runtime only). `ANTHROPIC_API_KEY` is forced empty.
+- `seed-demo.ps1` is portable (Windows PowerShell 5.1 and pwsh on Linux); in the demo it runs in the
+  `demo-seed` container against the internal URLs.
+- Server: `infra/demo/install.sh [host]` (default `civicdesk.<ip>.sslip.io`) writes `.env` with random secrets
+  and installs a cron job running `infra/demo/reset.sh` at 03:00 (wipes data volumes, keeps Caddy's certificates).
 
 ### case-service (Java 21, Spring Boot 4.0.x, Maven wrapper)
 

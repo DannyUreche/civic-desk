@@ -75,6 +75,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0016](docs/adr/0016-kubernetes-deployment-with-helm-and-terraform.md) | Helm chart + Terraform on k3d; credentials never pass through Helm values |
 | [0017](docs/adr/0017-end-to-end-tests-and-accessibility.md) | Playwright journey through the real services, with WCAG 2.2 AA checks on every page |
 | [0018](docs/adr/0018-dossiers-checked-by-an-agent.md) | Dossiers: the agent recognizes documents, code checks the rules, the UI explains findings in the user's language |
+| [0019](docs/adr/0019-public-demo-on-a-single-server.md) | Public demo on one server behind Caddy (HTTPS, one origin), shared demo accounts, data reset nightly |
 
 ## Running it
 
@@ -101,6 +102,9 @@ then run each service from its folder (`.\mvnw.cmd spring-boot:run`, `dotnet run
 .\scripts\k8s-up.ps1 -Tracing    # builds the images, creates the cluster, deploys with Terraform + Helm
 ```
 
+**Public demo** (one server, HTTPS, demo accounts on the home page, data reset nightly; also runs
+locally on http://localhost:8088): see [infra/demo](infra/demo/README.md).
+
 | What | Docker / development | Kubernetes |
 |---|---|---|
 | Web app | http://localhost:5180 | http://civicdesk.localhost:8090 |
@@ -120,7 +124,7 @@ Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citi
 | case-service (44) | API, workflow, audit chain, outbox, SLA, public tracking, against real PostgreSQL and RabbitMQ (Testcontainers) | `.\mvnw.cmd verify` |
 | document-service (51) | uploads and file signatures, OCR and pre-check rules, certificates (PDF text and QR), on PostgreSQL + MinIO | `dotnet test` |
 | notification-service (19) | recipients and texts, idempotent consumption, e-mail retries | `dotnet test` |
-| frontend (39) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
+| frontend (44) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
 | end-to-end (13) | citizen → clerk → certificate journey through the real services, public pages, WCAG 2.2 AA (axe) | `npm run e2e` |
 
 GitHub Actions runs every suite affected by a change. It also builds the four images, lints the Helm
