@@ -195,7 +195,18 @@ jobs:
         run: npm run e2e
       - name: Service logs
         if: failure()
-        run: docker compose --profile app logs --no-color --tail 200
+        run: |
+          docker compose --profile app ps -a
+          # One annotation per container that is not up and healthy, with its last lines, so the cause
+          # shows on the run summary without opening the full log.
+          for c in $(docker compose --profile app ps -a --format '{{.Name}}'); do
+            state=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}} exit={{.State.ExitCode}}' "$c")
+            case "$state" in
+              "running healthy"*|"running  "*|"exited  exit=0") ;;
+              *) echo "::error title=$c ($state)::$(docker logs --tail 15 "$c" 2>&1 | tr '\n' ' ' | cut -c1-900)" ;;
+            esac
+          done
+          docker compose --profile app logs --no-color --tail 200
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
