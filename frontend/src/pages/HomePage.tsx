@@ -6,6 +6,7 @@ import { fetchPublicStats } from '../api/publicApi'
 import { homePathFor } from '../auth/roles'
 import { useRoles } from '../auth/useRoles'
 import { CityHallIllustration } from '../components/CityHallIllustration'
+import { DemoAccountsPanel } from '../components/DemoAccess'
 import { useAsync } from '../hooks/useAsync'
 import { useCountUp } from '../hooks/useCountUp'
 
@@ -56,6 +57,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <DemoAccountsPanel />
 
       <LiveFigures />
 

@@ -5,6 +5,8 @@ interface RuntimeConfig {
   caseApiUrl?: string
   documentApiUrl?: string
   notificationApiUrl?: string
+  /** Public demo only (ADR 0019): the shared password of the demo accounts, shown on the home page. */
+  demoPassword?: string
 }
 
 declare global {
@@ -30,4 +32,6 @@ export const config = {
   caseApiUrl: pick(runtime.caseApiUrl, import.meta.env.VITE_CASE_API_URL, 'http://localhost:8081'),
   documentApiUrl: pick(runtime.documentApiUrl, import.meta.env.VITE_DOCUMENT_API_URL, 'http://localhost:8082'),
   notificationApiUrl: pick(runtime.notificationApiUrl, import.meta.env.VITE_NOTIFICATION_API_URL, 'http://localhost:8083'),
+  /** Runtime only, never baked into a build. Empty outside the public demo. */
+  demoPassword: runtime.demoPassword ?? '',
 } as const

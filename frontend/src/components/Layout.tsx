@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { useRoles } from '../auth/useRoles'
 import { Avatar } from './Avatar'
 import { CommandPalette } from './CommandPalette'
+import { DemoBanner } from './DemoAccess'
 import { LanguageToggle } from './LanguageToggle'
 import { navItems, openCommandPalette } from './navigation'
 import { NotificationBell } from './NotificationBell'
@@ -65,6 +66,8 @@ export function Layout() {
       <a href="#main" className="skip-link">
         {t('app.skipToContent')}
       </a>
+
+      <DemoBanner />
 
       <header className="navy-panel bg-brand-900 text-white">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">

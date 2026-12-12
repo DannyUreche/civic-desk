@@ -667,5 +667,35 @@
     "showTable": "Show the data as a table",
     "day": "Day",
     "count": "Requests"
+  },
+  "demo": {
+    "banner": "Public demo: anyone can sign in with the test accounts, and the data is wiped every night. Do not upload real documents.",
+    "title": "Try the demo",
+    "intro": "Pick a role. All accounts share one password, and the username is already filled in on the sign-in page.",
+    "password": "Demo account password:",
+    "copy": "Copy the password",
+    "copied": "Password copied.",
+    "accounts": {
+      "citizen": {
+        "role": "Citizen",
+        "text": "Submits requests, answers clerks and applies for jobs.",
+        "login": "Sign in as a citizen"
+      },
+      "clerk": {
+        "role": "Clerk (Tax)",
+        "text": "Claims requests, sees the document pre-check and decides.",
+        "login": "Sign in as a clerk"
+      },
+      "head": {
+        "role": "Head of department (Urbanism)",
+        "text": "Confirms or returns the clerks’ proposals.",
+        "login": "Sign in as a head of department"
+      },
+      "employer": {
+        "role": "Employer",
+        "text": "Publishes hiring dossiers and sees candidates with the agent’s verdicts.",
+        "login": "Sign in as an employer"
+      }
+    }
   }
 }

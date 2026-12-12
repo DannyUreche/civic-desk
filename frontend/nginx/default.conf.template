@@ -10,11 +10,12 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
 
-    # Runtime configuration read by src/config.ts.
+    # Runtime configuration read by src/config.ts. DEMO_PUBLIC_PASSWORD is set only in the public demo
+    # (docker-compose.demo.yml); it must not contain a double quote or a backslash.
     location = /config.js {
         default_type application/javascript;
         expires -1;
-        return 200 'window.__CIVICDESK_CONFIG__ = { oidcAuthority: "${OIDC_AUTHORITY}", oidcClientId: "${OIDC_CLIENT_ID}", caseApiUrl: "${CASE_API_URL}", documentApiUrl: "${DOCUMENT_API_URL}", notificationApiUrl: "${NOTIFICATION_API_URL}" };';
+        return 200 'window.__CIVICDESK_CONFIG__ = { oidcAuthority: "${OIDC_AUTHORITY}", oidcClientId: "${OIDC_CLIENT_ID}", caseApiUrl: "${CASE_API_URL}", documentApiUrl: "${DOCUMENT_API_URL}", notificationApiUrl: "${NOTIFICATION_API_URL}", demoPassword: "${DEMO_PUBLIC_PASSWORD}" };';
     }
 
     # Hashed file names: safe to cache for a long time. (expires, not add_header, so the

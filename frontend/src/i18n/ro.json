@@ -677,5 +677,35 @@
     "showTable": "Arată datele ca tabel",
     "day": "Ziua",
     "count": "Cereri"
+  },
+  "demo": {
+    "banner": "Demo public: oricine poate intra cu conturile de test, iar datele se șterg în fiecare noapte. Nu încărcați documente reale.",
+    "title": "Încercați demo-ul",
+    "intro": "Alegeți un rol. Toate conturile au aceeași parolă, iar pe pagina de autentificare numele de utilizator este deja completat.",
+    "password": "Parola conturilor demo:",
+    "copy": "Copiați parola",
+    "copied": "Parola a fost copiată.",
+    "accounts": {
+      "citizen": {
+        "role": "Cetățean",
+        "text": "Depune cereri, răspunde funcționarilor și candidează la joburi.",
+        "login": "Intrați ca cetățean"
+      },
+      "clerk": {
+        "role": "Funcționar (Taxe)",
+        "text": "Preia cereri, vede pre-verificarea documentelor și decide.",
+        "login": "Intrați ca funcționar"
+      },
+      "head": {
+        "role": "Șef de departament (Urbanism)",
+        "text": "Confirmă sau returnează propunerile funcționarilor.",
+        "login": "Intrați ca șef de departament"
+      },
+      "employer": {
+        "role": "Angajator",
+        "text": "Publică dosare de angajare și vede candidații, cu verdictele agentului.",
+        "login": "Intrați ca angajator"
+      }
+    }
   }
 }
