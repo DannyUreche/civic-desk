@@ -93,7 +93,8 @@ builder.Services.AddSingleton<TextExtractor>();
 builder.Services.AddSingleton<HeuristicClassifier>();
 var classifier = builder.Configuration["PreCheck:Classifier"] ?? "Auto";
 var anthropicKey = builder.Configuration["ANTHROPIC_API_KEY"];
-if (classifier == "Claude" || (classifier == "Auto" && !string.IsNullOrWhiteSpace(anthropicKey)))
+var useClaude = classifier == "Claude" || (classifier == "Auto" && !string.IsNullOrWhiteSpace(anthropicKey));
+if (useClaude)
 {
     builder.Services.AddSingleton(_ => new AnthropicClient { ApiKey = anthropicKey });
     builder.Services.AddSingleton<IDocumentClassifier, ClaudeClassifier>();
@@ -120,7 +121,15 @@ builder.Services.AddCertificateRateLimits();
 
 // --- Citizen assistant (ADR 0020) ---
 builder.Services.AddSingleton<KeywordAssistant>();
-builder.Services.AddSingleton<ICitizenAssistant>(sp => sp.GetRequiredService<KeywordAssistant>());
+if (useClaude)
+{
+    builder.Services.AddSingleton<ICitizenAssistant, ClaudeAssistant>();
+}
+else
+{
+    builder.Services.AddSingleton<ICitizenAssistant>(sp => sp.GetRequiredService<KeywordAssistant>());
+}
+
 builder.Services.AddAssistantRateLimit();
 
 // --- case-service client ---

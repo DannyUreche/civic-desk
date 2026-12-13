@@ -6,6 +6,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "AI classifier unavailable ({Reason}); using the heuristic classifier")]
     public static partial void ClassifierUnavailable(this ILogger logger, Exception? exception, string reason);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "AI assistant unavailable ({Reason}); using the keyword rules")]
+    public static partial void AssistantUnavailable(this ILogger logger, Exception? exception, string reason);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Pre-check of case {CaseId}: {Count} document(s) analyzed")]
     public static partial void CaseAnalyzed(this ILogger logger, Guid caseId, int count);
 

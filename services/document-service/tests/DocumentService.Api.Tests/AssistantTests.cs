@@ -51,6 +51,37 @@ public sealed class KeywordAssistantTests
         Assert.Equal(KeywordAssistant.Stems("taxă").Single(), KeywordAssistant.Stems("taxe").Single());
 }
 
+public sealed class ClaudeAssistantTests
+{
+    [Fact]
+    public async Task FallsBackToTheKeywordRulesWhenTheApiIsUnreachable()
+    {
+        // Nothing listens on port 9: the call fails fast, as it would during an outage.
+        var client = new Anthropic.AnthropicClient { ApiKey = "test", BaseUrl = "http://127.0.0.1:9", MaxRetries = 0 };
+        var assistant = new ClaudeAssistant(
+            client,
+            Microsoft.Extensions.Options.Options.Create(new DocumentService.Api.Configuration.PreCheckOptions()),
+            new KeywordAssistant(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ClaudeAssistant>.Instance);
+
+        var reply = await assistant.AnswerAsync("certificat de urbanism", "ro", SampleCatalog.Services, CancellationToken.None);
+
+        Assert.Equal(AssistantReply.RulesSource, reply.Source);
+        Assert.Equal("URBANISM_CERTIFICATE", reply.Services[0]);
+    }
+
+    [Fact]
+    public void PromptHoldsTheCatalogInTheAnswerLanguage()
+    {
+        var prompt = ClaudeAssistant.SystemPrompt("en", SampleCatalog.Services);
+
+        Assert.Contains("code: URBANISM_CERTIFICATE", prompt, StringComparison.Ordinal);
+        Assert.Contains("fee: 50 lei, paid online", prompt, StringComparison.Ordinal);
+        Assert.Contains("Property deed (required)", prompt, StringComparison.Ordinal);
+        Assert.Contains("Answer in English", prompt, StringComparison.Ordinal);
+    }
+}
+
 [Collection(DocumentServiceFixtureGroup.Name)]
 public sealed class AssistantApiTests(DocumentServiceFactory factory)
 {
