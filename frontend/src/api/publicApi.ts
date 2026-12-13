@@ -57,3 +57,19 @@ export interface PublicStats {
 export function fetchPublicStats(signal?: AbortSignal): Promise<PublicStats> {
   return request<PublicStats>(config.caseApiUrl, '/api/public/stats', { signal })
 }
+
+/** Reply of the public assistant (ADR 0020): prose from the model, or null when keyword rules answered. */
+export interface AssistantReply {
+  answer: string | null
+  services: string[]
+  source: 'MODEL' | 'RULES'
+}
+
+export const ASSISTANT_MAX_LENGTH = 500
+
+export function askAssistant(question: string, language: string): Promise<AssistantReply> {
+  return request<AssistantReply>(config.documentApiUrl, '/api/public/assistant', {
+    method: 'POST',
+    body: { question, language },
+  })
+}

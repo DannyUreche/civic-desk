@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchRequestTypes } from '../api/caseApi'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { ServiceAssistant } from '../components/ServiceAssistant'
 import { CardsSkeleton } from '../components/Skeleton'
 
 /** Public list of services, generated from request types stored as data. */
@@ -18,6 +19,7 @@ export function ServicesCatalogPage() {
 
       {state.status === 'loading' && <CardsSkeleton />}
       {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
+      {state.status === 'success' && state.data.length > 0 && <ServiceAssistant services={state.data} />}
       {state.status === 'success' && (
         <ul className="grid gap-4 md:grid-cols-2">
           {state.data.map((type) => (

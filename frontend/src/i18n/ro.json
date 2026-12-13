@@ -707,5 +707,17 @@
         "login": "Intrați ca angajator"
       }
     }
+  },
+  "assistant": {
+    "title": "Nu știți ce cerere vă trebuie?",
+    "intro": "Descrieți pe scurt situația, iar asistentul vă arată serviciul potrivit, actele necesare și taxa.",
+    "question": "Situația dumneavoastră",
+    "placeholder": "De exemplu: vreau să-mi construiesc o casă pe terenul meu",
+    "hint": "Nu scrieți date personale (CNP, adresă). Răspunsurile sunt orientative.",
+    "ask": "Întrebați asistentul",
+    "thinking": "Se caută răspunsul…",
+    "matches": "Serviciile care se potrivesc cel mai bine:",
+    "noMatch": "Nu am găsit un serviciu potrivit. Încercați să descrieți altfel sau contactați primăria.",
+    "modelNote": "Răspuns generat de AI pe baza catalogului de servicii. Verificați detaliile înainte de a depune cererea."
   }
 }

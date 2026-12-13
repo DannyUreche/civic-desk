@@ -697,5 +697,17 @@
         "login": "Sign in as an employer"
       }
     }
+  },
+  "assistant": {
+    "title": "Not sure which request you need?",
+    "intro": "Describe your situation briefly and the assistant shows the right service, the documents and the fee.",
+    "question": "Your situation",
+    "placeholder": "For example: I want to build a house on my land",
+    "hint": "Do not write personal data (CNP, address). Answers are for guidance only.",
+    "ask": "Ask the assistant",
+    "thinking": "Looking for an answer…",
+    "matches": "The services that fit best:",
+    "noMatch": "No service seems to fit. Try describing it differently or contact the city hall.",
+    "modelNote": "AI-generated answer based on the service catalog. Check the details before you apply."
   }
 }
