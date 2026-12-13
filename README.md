@@ -16,6 +16,8 @@ certificate that anyone can verify by its QR code.
   and announced through events: in-app notifications and bilingual e-mails.
 - **Approved requests** get a PDF certificate with a QR code. The public verification page compares the
   file's SHA-256, computed in the browser, with the one recorded at issue time.
+- **An assistant** on the services page tells visitors which service fits their situation, with documents,
+  fee and deadline, grounded only in the catalog (Claude, or keyword rules without an API key).
 - **Jobs (dossiers)**: an employer lists the documents a hiring file needs and the rules for each (issued in
   the last 3 months, still valid, at most 2 pages, in the candidate's name). Candidates upload them and an
   agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
@@ -76,6 +78,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0017](docs/adr/0017-end-to-end-tests-and-accessibility.md) | Playwright journey through the real services, with WCAG 2.2 AA checks on every page |
 | [0018](docs/adr/0018-dossiers-checked-by-an-agent.md) | Dossiers: the agent recognizes documents, code checks the rules, the UI explains findings in the user's language |
 | [0019](docs/adr/0019-public-demo-on-a-single-server.md) | Public demo on one server behind Caddy (HTTPS, one origin), shared demo accounts, data reset nightly |
+| [0020](docs/adr/0020-citizen-assistant-grounded-in-the-catalog.md) | Citizen assistant: the catalog is its only knowledge, suggested codes are checked, keyword rules as fallback |
 
 ## Running it
 
@@ -122,9 +125,9 @@ Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citi
 | Suite | What it covers | Command |
 |---|---|---|
 | case-service (44) | API, workflow, audit chain, outbox, SLA, public tracking, against real PostgreSQL and RabbitMQ (Testcontainers) | `.\mvnw.cmd verify` |
-| document-service (51) | uploads and file signatures, OCR and pre-check rules, certificates (PDF text and QR), on PostgreSQL + MinIO | `dotnet test` |
+| document-service (64) | uploads and file signatures, OCR and pre-check rules, certificates (PDF text and QR), on PostgreSQL + MinIO | `dotnet test` |
 | notification-service (19) | recipients and texts, idempotent consumption, e-mail retries | `dotnet test` |
-| frontend (44) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
+| frontend (47) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
 | end-to-end (13) | citizen → clerk → certificate journey through the real services, public pages, WCAG 2.2 AA (axe) | `npm run e2e` |
 
 GitHub Actions runs every suite affected by a change. It also builds the four images, lints the Helm

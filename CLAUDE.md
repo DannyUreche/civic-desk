@@ -232,6 +232,10 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   Advisory: only a missing required document blocks submit. Employers see applications only once submitted.
   API: `/api/public/dossiers[/{code}]`, `/api/employer/dossiers[/{id}[/publish|/close|/applications]]`,
   `/api/employer/applications/{id}`, `/api/dossier-applications[/{id}[/files|/submit]]`. Tables `dossier*`.
+- Citizen assistant (ADR 0020, document-service, `Assistant/`): `POST /api/public/assistant` {question (max 500),
+  language} -> {answer, services, source}; anonymous, 10/min per client. Grounded in the catalog read from case-service
+  on each call. `ClaudeAssistant` (JSON schema, codes filtered against the catalog) when a key is set, else and on
+  any failure `KeywordAssistant` (codes only, `answer: null`; the UI words the reply).
 - notification-service (ADR 0012): consumes `case.#` from its own queue
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
@@ -254,7 +258,7 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
 ```
 
 - `frontend/.env.example` lists `VITE_*` settings (Keycloak, case-service and document-service URLs).
-- Pages: `/services` (public catalog), `/track` (public status with access code), `/verify[/:code]`
+- Pages: `/services` (public catalog with the assistant, `ServiceAssistant`), `/track` (public status with access code), `/verify[/:code]`
   (public certificate check; the PDF hash is computed in the browser), `/dossiers[/:code]` (public jobs, ADR 0018),
   `/citizen` (my requests and job applications), `/citizen/dossiers/:id` (application with the agent's verdicts),
   `/employer` (dossier list, editor, candidates), `/citizen/new/:code` (wizard: details,
