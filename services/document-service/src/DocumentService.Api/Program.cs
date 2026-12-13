@@ -4,6 +4,7 @@
 using Anthropic;
 using Amazon.Runtime;
 using Amazon.S3;
+using DocumentService.Api.Assistant;
 using DocumentService.Api.Auth;
 using DocumentService.Api.Cases;
 using DocumentService.Api.Certificates;
@@ -117,6 +118,11 @@ builder.Services.AddScoped<CertificateIssuer>();
 builder.Services.AddHostedService<CaseApprovedConsumer>();
 builder.Services.AddCertificateRateLimits();
 
+// --- Citizen assistant (ADR 0020) ---
+builder.Services.AddSingleton<KeywordAssistant>();
+builder.Services.AddSingleton<ICitizenAssistant>(sp => sp.GetRequiredService<KeywordAssistant>());
+builder.Services.AddAssistantRateLimit();
+
 // --- case-service client ---
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>
 {
@@ -197,6 +203,7 @@ app.MapStaffDocumentEndpoints();
 app.MapPreCheckEndpoints();
 app.MapCertificateEndpoints();
 app.MapDossierEndpoints();
+app.MapAssistantEndpoints();
 
 await app.RunAsync();
 
