@@ -45,6 +45,11 @@ public sealed class FakeCaseServiceClient : ICaseServiceClient
     public Task<IReadOnlyList<RequiredDocumentRule>> GetDocumentRulesAsync(string requestTypeCode, CancellationToken ct) =>
         Task.FromResult(Rules);
 
+    /// <summary>The public catalog; tests replace it to describe their services.</summary>
+    public IReadOnlyList<CatalogService> Catalog { get; set; } = [];
+
+    public Task<IReadOnlyList<CatalogService>> GetCatalogAsync(CancellationToken ct) => Task.FromResult(Catalog);
+
     public Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
         Task.FromResult(_staffAccess.ContainsKey((caseId, accessToken)));
 

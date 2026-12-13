@@ -21,12 +21,26 @@ public sealed record RequiredDocumentRule(
     IReadOnlyList<string> AcceptedTypes,
     int MaxSizeMb);
 
+/// <summary>A public service of the catalog (ADR 0004), with what the citizen needs to know before applying.</summary>
+public sealed record CatalogService(
+    string Code,
+    LocalizedText Name,
+    LocalizedText? Description,
+    string Department,
+    int SlaDays,
+    decimal Fee,
+    bool RequiresApproval,
+    IReadOnlyList<RequiredDocumentRule> RequiredDocuments);
+
 public interface ICaseServiceClient
 {
     /// <summary>Returns the case if the token's user owns it, otherwise null.</summary>
     Task<CaseInfo?> GetOwnCaseAsync(Guid caseId, string accessToken, CancellationToken ct);
 
     Task<IReadOnlyList<RequiredDocumentRule>> GetDocumentRulesAsync(string requestTypeCode, CancellationToken ct);
+
+    /// <summary>The active public services, as anonymous visitors see them.</summary>
+    Task<IReadOnlyList<CatalogService>> GetCatalogAsync(CancellationToken ct);
 
     /// <summary>
     /// True if the token's employee may work on the case. case-service decides (department rules),
@@ -64,6 +78,9 @@ public sealed class HttpCaseServiceClient(HttpClient http) : ICaseServiceClient
             new Uri($"/api/public/request-types/{Uri.EscapeDataString(requestTypeCode)}", UriKind.Relative), ct);
         return type?.RequiredDocuments ?? [];
     }
+
+    public async Task<IReadOnlyList<CatalogService>> GetCatalogAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<List<CatalogService>>(new Uri("/api/public/request-types", UriKind.Relative), ct) ?? [];
 
     public async Task<bool> CanStaffReadCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
         await GetStaffCaseAsync(caseId, accessToken, ct) is not null;
