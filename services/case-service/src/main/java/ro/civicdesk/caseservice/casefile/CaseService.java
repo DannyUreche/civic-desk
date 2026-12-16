@@ -136,16 +136,18 @@ public class CaseService {
         Instant now = clock.instant();
         String accessCode = accessCodes.generate();
         Instant slaDueAt = now.plus(Duration.ofDays(type.getSlaDays()));
+        // Slow work first, while no lock is held (ADR 0005): every submission waits for the counter row until
+        // the previous one commits. BCrypt takes tens of milliseconds by design, the document lock is an HTTP call.
+        String accessCodeHash = passwordEncoder.encode(accessCode);
+        documentClient.lockCase(c.getId(), user.accessToken());
+
         String registrationNumber = registrationNumbers.next();
-        c.submit(registrationNumber, passwordEncoder.encode(accessCode), slaDueAt, type.isRequiresApproval(), now);
+        c.submit(registrationNumber, accessCodeHash, slaDueAt, type.isRequiresApproval(), now);
         cases.saveAndFlush(c);
         record(c, CaseEvent.Type.SUBMITTED, CaseStatus.DRAFT, user, "Registration number " + registrationNumber, now);
 
         // Same transaction: if the process cannot start, the submission (and its number) rolls back.
         c.attachProcess(workflow.start(c, type));
-
-        // Last step: if it fails the whole submission rolls back, number included.
-        documentClient.lockCase(c.getId(), user.accessToken());
         return new SubmitResponse(c.getId(), registrationNumber, accessCode, slaDueAt);
     }
 

@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.hasItems;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +27,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import ro.civicdesk.caseservice.IntegrationTest;
 import ro.civicdesk.caseservice.document.DocumentClient.DocumentInfo;
+import ro.civicdesk.caseservice.document.HttpDocumentClient.DocumentServiceUnavailableException;
 
 class CaseApiTests extends IntegrationTest {
 
@@ -153,5 +156,27 @@ class CaseApiTests extends IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"requestTypeCode\": \"DOES_NOT_EXIST\", \"formData\": {}}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void submissionStaysADraftWhenDocumentsCannotBeLocked() throws Exception {
+        UUID id = createDraft("citizen.lock", "TAX_CERTIFICATE",
+                "{\"cnp\": \"1960101330019\", \"address\": \"Str. Mărăști 5, Suceava\", \"purpose\": \"BANK\"}");
+        documentsUploaded(id, "ID_CARD");
+        doThrow(new DocumentServiceUnavailableException(new RuntimeException("down")))
+                .when(documentClient).lockCase(eq(id), anyString());
+
+        // The documents are locked before a registration number is taken: no number is used up.
+        mockMvc.perform(post("/api/cases/{id}/submit", id).with(user("citizen.lock", "CITIZEN")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DOCUMENT_SERVICE_UNAVAILABLE"));
+        mockMvc.perform(get("/api/cases/{id}", id).with(user("citizen.lock", "CITIZEN")))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.registrationNumber").doesNotExist());
+
+        doNothing().when(documentClient).lockCase(eq(id), anyString());
+        mockMvc.perform(post("/api/cases/{id}/submit", id).with(user("citizen.lock", "CITIZEN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationNumber").exists());
     }
 }
