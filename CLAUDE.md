@@ -280,6 +280,10 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   use `components/Skeleton`; numbers count up with `useCountUp` (screen readers get the final value). Ctrl+K opens
   `CommandPalette` (pages from `components/navigation.ts`, theme, language, a registration number -> `/track?number=`).
   Uploads use `FileDropZone`; a dossier upload shows `AgentSteps` (only the rules the requirement has).
+- Security headers (`nginx/default.conf.template`): CSP built from the `/config.js` URLs (`script-src 'self'`,
+  `style-src 'self'`: never add inline `<script>` or `style` attributes; React `style={{}}` is fine), Permissions-Policy,
+  COOP. `e2e/support.ts` exports a `test` that fails on CSP violations: specs import `test`/`expect` from there.
+  CI runs an OWASP ZAP baseline scan in the e2e job; accepted findings live in `.zap/rules.tsv`.
 - Forms are rendered from the request-type schema (`src/forms`); client validation mirrors the server
   error codes, and every error code has a translation `errors.<CODE>`.
 

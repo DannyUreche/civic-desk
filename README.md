@@ -143,6 +143,10 @@ chart, validates Terraform, and runs the end-to-end suite against the whole appl
   HMAC fingerprints.
 - Public pages reveal as little as possible: initials only, the same answer for "unknown" and "wrong
   code", and rate limits.
+- The web app sends a strict Content-Security-Policy (no inline scripts or styles) built from its runtime URLs;
+  the end-to-end tests fail on any violation, and CI runs an OWASP ZAP baseline scan against the whole app.
+- Dependabot proposes weekly updates for every ecosystem (Maven, NuGet, npm, Docker images, Actions, Terraform),
+  and the .NET restore treats known vulnerabilities as errors.
 - Containers run as non-root users (the backends on read-only file systems), under the `restricted` Pod Security
   Standard.
 
