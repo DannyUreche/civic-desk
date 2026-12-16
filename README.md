@@ -79,6 +79,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0018](docs/adr/0018-dossiers-checked-by-an-agent.md) | Dossiers: the agent recognizes documents, code checks the rules, the UI explains findings in the user's language |
 | [0019](docs/adr/0019-public-demo-on-a-single-server.md) | Public demo on one server behind Caddy (HTTPS, one origin), shared demo accounts, data reset nightly |
 | [0020](docs/adr/0020-citizen-assistant-grounded-in-the-catalog.md) | Citizen assistant: the catalog is its only knowledge, suggested codes are checked, keyword rules as fallback |
+| [0021](docs/adr/0021-load-tests-with-k6.md) | k6 load tests with a Grafana dashboard; the first run found a lock held during BCrypt and an HTTP call (submit p95 30 s -> 0.45 s) |
 
 ## Running it
 
@@ -129,6 +130,9 @@ Demo users (password: `DEMO_USER_PASSWORD` from `.env`): `citizen.ion` and `citi
 | notification-service (19) | recipients and texts, idempotent consumption, e-mail retries | `dotnet test` |
 | frontend (47) | components, dynamic forms and validation, routing by role, runtime configuration | `npm test` |
 | end-to-end (13) | citizen → clerk → certificate journey through the real services, public pages, WCAG 2.2 AA (axe) | `npm run e2e` |
+
+Load tests (k6, Prometheus, Grafana; on demand, see [loadtest](loadtest/README.md)): 50 visitors browse at
+77 requests a second with p95 under 110 ms; 5 submissions a second complete with p95 0.45 s (laptop, 8 GB).
 
 GitHub Actions runs every suite affected by a change. It also builds the four images, lints the Helm
 chart, validates Terraform, and runs the end-to-end suite against the whole application.

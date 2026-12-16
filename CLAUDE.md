@@ -32,6 +32,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `infra/terraform` | Namespace, credentials Secret and Helm release (providers `kubernetes`, `helm`) |
 | `infra/k3d` | Local k3d cluster definition (ingress on host port 8090) |
 | `infra/demo` | Public demo on one server: `install.sh`, nightly `reset.sh` (ADR 0019); Caddyfile in `infra/docker/caddy` |
+| `loadtest` | k6 scripts (`browse.js`, `submit.js`); Prometheus/Grafana provisioning in `infra/docker/loadtest` (ADR 0021) |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
 
@@ -102,6 +103,18 @@ docker compose --profile app up -d --build --wait
 # EMPLOYER + employer.nordic) via the admin API. -DossiersOnly seeds just the dossiers.
 .\scripts\seed-demo.ps1
 ```
+
+### Load tests (k6, ADR 0021)
+
+```powershell
+docker compose --profile app --profile loadtest up -d prometheus grafana    # Grafana http://localhost:3000
+docker compose --profile app --profile loadtest run --rm k6 run --tag testid=x /loadtest/submit.js
+```
+
+- Run from PowerShell (Git Bash rewrites `/loadtest/...`). Tokens are fetched once in `setup()`: parallel logins
+  to one account trip Keycloak's brute-force guard. `submit.js` creates real requests.
+- Submit path: keep slow work (BCrypt, HTTP calls) before `registrationNumbers.next()`; the counter row stays
+  locked until commit (ADR 0005), so anything after it serializes every submission.
 
 ### Kubernetes (k3d, ADR 0016)
 
