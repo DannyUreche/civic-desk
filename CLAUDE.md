@@ -33,6 +33,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `infra/k3d` | Local k3d cluster definition (ingress on host port 8090) |
 | `infra/demo` | Public demo on one server: `install.sh`, nightly `reset.sh` (ADR 0019); Caddyfile in `infra/docker/caddy` |
 | `loadtest` | k6 scripts (`browse.js`, `submit.js`); Prometheus/Grafana provisioning in `infra/docker/loadtest` (ADR 0021) |
+| `contracts` | HTTP contracts between services, checked on both sides (format in `contracts/README.md`, ADR 0022) |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
 
@@ -311,3 +312,5 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   the frontend translates codes, it never shows server messages.
 - A resource that belongs to someone else answers 404, not 403.
 - Tests must not depend on manually started infrastructure (use Testcontainers / WebApplicationFactory).
+- A call between services is described in `contracts/` (ADR 0022): change the JSON file with the call, and keep a consumer
+  test (real HTTP client against the example) and a provider test (state set up through the API) for each interaction.

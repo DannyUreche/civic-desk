@@ -80,6 +80,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0019](docs/adr/0019-public-demo-on-a-single-server.md) | Public demo on one server behind Caddy (HTTPS, one origin), shared demo accounts, data reset nightly |
 | [0020](docs/adr/0020-citizen-assistant-grounded-in-the-catalog.md) | Citizen assistant: the catalog is its only knowledge, suggested codes are checked, keyword rules as fallback |
 | [0021](docs/adr/0021-load-tests-with-k6.md) | k6 load tests with a Grafana dashboard; the first run found a lock held during BCrypt and an HTTP call (submit p95 30 s -> 0.45 s) |
+| [0022](docs/adr/0022-contract-tests-as-shared-json-files.md) | Contract tests between services: shared JSON files in `contracts/`, verified by consumer and provider tests, no Pact |
 
 ## Running it
 
