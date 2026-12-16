@@ -1,0 +1,39 @@
+{
+  "consumer": "case-service",
+  "provider": "document-service",
+  "interactions": [
+    {
+      "id": "documents-of-case",
+      "description": "On submit, case-service lists the documents of the case with the citizen's token",
+      "state": "citizen.ion uploaded an ID_CARD to their draft case",
+      "request": { "method": "GET", "path": "/api/documents?caseId={caseId}", "user": "citizen.ion" },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": "7d2b9e40-1c3a-4b5f-8e6d-9a0b1c2d3e4f",
+            "caseId": "0f6a1c52-6d7e-4f43-9a51-0f2a3b4c5d6e",
+            "documentType": "ID_CARD",
+            "fileName": "id.png",
+            "contentType": "image/png",
+            "sizeBytes": 10,
+            "locked": false,
+            "uploadedAt": "2026-12-01T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lock-documents",
+      "description": "Before taking a registration number, case-service locks the case's documents",
+      "state": "citizen.ion uploaded an ID_CARD to their draft case",
+      "request": {
+        "method": "POST",
+        "path": "/api/documents/lock",
+        "user": "citizen.ion",
+        "body": { "caseId": "{caseId}" }
+      },
+      "response": { "status": 204 }
+    }
+  ]
+}
