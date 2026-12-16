@@ -1,5 +1,5 @@
 # CivicDesk case-service (ADR 0016). Tests run in CI, not in the image build.
-FROM eclipse-temurin:21-jdk-noble AS build
+FROM eclipse-temurin:24-jdk-noble AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -9,7 +9,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/case-service-*.jar extract --layers --launcher --destination /layers
 
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:24-jre-noble
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 WORKDIR /app
 # Spring Boot layers, least to most often changed, so a code change ships only the last one.
