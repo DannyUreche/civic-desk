@@ -84,6 +84,46 @@ public class StatsService {
         return new DashboardStats(unassigned, mine, overdue, approvals, resolved, perDay(departments));
     }
 
+    /** Days of reports shown on the public issue map. */
+    static final int MAP_DAYS = 365;
+
+    /** Upper bound of pins, so the public endpoint stays cheap. */
+    static final int MAP_LIMIT = 500;
+
+    /**
+     * One reported issue on the public map: category, place and whether it is solved. Nothing that names the
+     * reporter: no description, address, registration number or applicant. Coordinates are rounded to 4 decimals
+     * (about 10 m), enough to find a pothole, not to point at a front door.
+     */
+    public record IssuePin(String category, BigDecimal lat, BigDecimal lng, boolean resolved, LocalDate reportedOn) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<IssuePin> issueMap() {
+        Instant since = clock.instant().minus(Duration.ofDays(MAP_DAYS));
+        return jdbc.sql("""
+                SELECT form_data->>'category' AS category,
+                       round((form_data->'location'->>'lat')::numeric, 4) AS lat,
+                       round((form_data->'location'->>'lng')::numeric, 4) AS lng,
+                       status IN ('APPROVED', 'ISSUED') AS resolved,
+                       submitted_at
+                FROM civic_case
+                WHERE request_type_code = 'PUBLIC_ISSUE_REPORT'
+                  AND status NOT IN ('DRAFT', 'REJECTED')
+                  AND submitted_at >= :since
+                  AND jsonb_typeof(form_data->'location'->'lat') = 'number'
+                  AND jsonb_typeof(form_data->'location'->'lng') = 'number'
+                ORDER BY submitted_at DESC
+                LIMIT :limit
+                """)
+                .param("since", Timestamp.from(since))
+                .param("limit", MAP_LIMIT)
+                .query((rs, row) -> new IssuePin(rs.getString("category"), rs.getBigDecimal("lat"),
+                        rs.getBigDecimal("lng"), rs.getBoolean("resolved"),
+                        LocalDate.ofInstant(rs.getTimestamp("submitted_at").toInstant(), clock.getZone())))
+                .list();
+    }
+
     private long count(String condition, Set<String> departments, Map<String, Object> params) {
         return jdbc.sql("SELECT count(*) FROM civic_case WHERE department IN (:departments) AND " + condition)
                 .param("departments", departments)
