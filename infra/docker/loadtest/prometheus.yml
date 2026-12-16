@@ -1,0 +1,3 @@
+# Load tests (ADR 0021): k6 pushes its metrics here through remote write; nothing is scraped.
+global:
+  evaluation_interval: 15s
