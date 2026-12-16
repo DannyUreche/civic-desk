@@ -16,7 +16,8 @@
     "track": "Track a request",
     "verify": "Verify a certificate",
     "dossiers": "Jobs",
-    "employer": "Our dossiers"
+    "employer": "Our dossiers",
+    "issues": "Reported issues"
   },
   "language": {
     "label": "Language",
@@ -709,5 +710,31 @@
     "matches": "The services that fit best:",
     "noMatch": "No service seems to fit. Try describing it differently or contact the city hall.",
     "modelNote": "AI-generated answer based on the service catalog. Check the details before you apply."
+  },
+  "issueMap": {
+    "title": "Reported issues",
+    "intro": "Potholes, street lights, garbage and green spaces reported by citizens in the last year, and whether they have been fixed. Points are approximate, and nothing on this page identifies who reported them.",
+    "report": "Report an issue",
+    "categoryFilter": "Category",
+    "stateFilter": "State",
+    "all": "All",
+    "open": "Open",
+    "resolved": "Solved",
+    "count_one": "{{count}} issue shown, {{open}} open",
+    "count_other": "{{count}} issues shown, {{open}} open",
+    "failed": "The map could not be loaded. Please try again later.",
+    "mapLabel": "Map of reported issues",
+    "legend": "Legend",
+    "table": "Show the issues as a table",
+    "empty": "No issues match the filters.",
+    "reportedOn": "Reported on",
+    "coordinates": "Coordinates",
+    "category": {
+      "POTHOLE": "Pothole",
+      "LIGHTING": "Street lighting",
+      "GARBAGE": "Garbage / sanitation",
+      "GREEN": "Green spaces",
+      "OTHER": "Other"
+    }
   }
 }

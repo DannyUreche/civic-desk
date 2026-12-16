@@ -225,3 +225,36 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+@layer components {
+  /* Public issue map: open issues are filled amber dots, solved ones hollow green rings (shape + colour).
+     Fixed colours: the map tiles stay light in the dark theme too. */
+  .issue-pin-open {
+    stroke: #12305a;
+    stroke-width: 2px;
+    fill: #f0a33a;
+    fill-opacity: 0.95;
+  }
+
+  .issue-pin-resolved {
+    stroke: #15803d;
+    stroke-width: 3px;
+    fill: #fff;
+    fill-opacity: 0.8;
+  }
+
+  .issue-legend {
+    @apply inline-block h-4 w-4 rounded-full;
+  }
+
+  .issue-legend-open {
+    background: #f0a33a;
+    border: 2px solid #12305a;
+  }
+
+  .issue-legend-resolved {
+    background: #fff;
+    border: 3px solid #15803d;
+  }
+}
+

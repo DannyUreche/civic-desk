@@ -2,9 +2,7 @@ import 'leaflet/dist/leaflet.css'
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet'
 import { useTranslation } from 'react-i18next'
 import type { GeoPoint } from '../api/types'
-
-/** Suceava city centre: the demo city hall. */
-const DEFAULT_CENTER: GeoPoint = { lat: 47.6514, lng: 26.2556 }
+import { DEFAULT_CENTER } from './defaultCenter'
 
 interface Props {
   id: string

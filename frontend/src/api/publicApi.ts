@@ -73,3 +73,16 @@ export function askAssistant(question: string, language: string): Promise<Assist
     body: { question, language },
   })
 }
+
+/** A reported issue on the public map: no description, address or reporter; coordinates rounded to ~10 m. */
+export interface IssuePin {
+  category: string
+  lat: number
+  lng: number
+  resolved: boolean
+  reportedOn: string
+}
+
+export function fetchIssueMap(signal?: AbortSignal): Promise<IssuePin[]> {
+  return request<IssuePin[]>(config.caseApiUrl, '/api/public/issue-map', { signal })
+}

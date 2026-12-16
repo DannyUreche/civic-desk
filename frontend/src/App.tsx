@@ -14,6 +14,7 @@ import { EmployerApplicationPage } from './pages/EmployerApplicationPage'
 import { EmployerDossierPage } from './pages/EmployerDossierPage'
 import { EmployerDossiersPage } from './pages/EmployerDossiersPage'
 import { HomePage } from './pages/HomePage'
+import { IssueMapPage } from './pages/IssueMapPage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -28,6 +29,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="services" element={<ServicesCatalogPage />} />
+        <Route path="issues" element={<IssueMapPage />} />
         <Route path="track" element={<TrackPage />} />
         <Route path="verify" element={<VerifyPage />} />
         <Route path="verify/:code" element={<VerifyPage />} />

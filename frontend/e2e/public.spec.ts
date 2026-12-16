@@ -1,7 +1,7 @@
 import { expect, expectAccessible, t, test } from './support.ts'
 
 test.describe('public pages (no account)', () => {
-  for (const path of ['/', '/services', '/track', '/verify']) {
+  for (const path of ['/', '/services', '/track', '/verify', '/issues']) {
     test(`${path} meets WCAG 2.2 AA (automated checks)`, async ({ page }) => {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -50,7 +50,7 @@ test.describe('public pages (no account)', () => {
     await page.goto('/')
     await page.getByRole('button', { name: t('theme.dark') }).click()
     await expect(page.locator('html')).toHaveClass(/dark/)
-    for (const path of ['/', '/services', '/dossiers', '/track']) {
+    for (const path of ['/', '/services', '/dossiers', '/track', '/issues']) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(/dark/)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

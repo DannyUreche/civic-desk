@@ -16,7 +16,8 @@
     "track": "Verifică o cerere",
     "verify": "Verifică un certificat",
     "dossiers": "Angajări",
-    "employer": "Dosarele firmei"
+    "employer": "Dosarele firmei",
+    "issues": "Sesizări"
   },
   "language": {
     "label": "Limba",
@@ -719,5 +720,32 @@
     "matches": "Serviciile care se potrivesc cel mai bine:",
     "noMatch": "Nu am găsit un serviciu potrivit. Încercați să descrieți altfel sau contactați primăria.",
     "modelNote": "Răspuns generat de AI pe baza catalogului de servicii. Verificați detaliile înainte de a depune cererea."
+  },
+  "issueMap": {
+    "title": "Sesizări din oraș",
+    "intro": "Gropi, iluminat, gunoi și spații verzi semnalate de cetățeni în ultimul an și dacă au fost rezolvate. Punctele sunt aproximative și nimic de pe această pagină nu arată cine a făcut sesizarea.",
+    "report": "Fă o sesizare",
+    "categoryFilter": "Categorie",
+    "stateFilter": "Stare",
+    "all": "Toate",
+    "open": "Deschisă",
+    "resolved": "Rezolvată",
+    "count_one": "{{count}} sesizare afișată, {{open}} deschise",
+    "count_few": "{{count}} sesizări afișate, {{open}} deschise",
+    "count_other": "{{count}} de sesizări afișate, {{open}} deschise",
+    "failed": "Harta nu a putut fi încărcată. Încercați din nou mai târziu.",
+    "mapLabel": "Harta sesizărilor",
+    "legend": "Legendă",
+    "table": "Arată sesizările sub formă de tabel",
+    "empty": "Nicio sesizare nu corespunde filtrelor.",
+    "reportedOn": "Data sesizării",
+    "coordinates": "Coordonate",
+    "category": {
+      "POTHOLE": "Groapă în carosabil",
+      "LIGHTING": "Iluminat public",
+      "GARBAGE": "Gunoi / salubrizare",
+      "GREEN": "Spații verzi",
+      "OTHER": "Altele"
+    }
   }
 }
