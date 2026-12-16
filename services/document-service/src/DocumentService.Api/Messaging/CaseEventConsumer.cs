@@ -18,7 +18,9 @@ public sealed record CaseEventPayload(
     LocalizedName? RequestTypeName,
     string? Department,
     PayloadApplicant? Applicant,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    // Only in account.* events (ADR 0023), which carry no case.
+    string? UserId = null);
 
 public sealed record LocalizedName(string Ro, string En);
 

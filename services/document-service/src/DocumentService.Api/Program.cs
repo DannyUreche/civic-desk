@@ -14,6 +14,7 @@ using DocumentService.Api.Observability;
 using DocumentService.Api.Documents;
 using DocumentService.Api.Dossiers;
 using DocumentService.Api.PreCheck;
+using DocumentService.Api.Privacy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
@@ -117,6 +118,10 @@ builder.Services.AddHostedService<CaseSubmittedConsumer>();
 builder.Services.Configure<CertificateOptions>(builder.Configuration.GetSection(CertificateOptions.Section));
 builder.Services.AddScoped<CertificateIssuer>();
 builder.Services.AddHostedService<CaseApprovedConsumer>();
+
+// --- The citizen's own data: export and erasure (ADR 0023) ---
+builder.Services.AddScoped<AccountEraser>();
+builder.Services.AddHostedService<AccountErasedConsumer>();
 builder.Services.AddCertificateRateLimits();
 
 // --- Citizen assistant (ADR 0020) ---
@@ -213,6 +218,7 @@ app.MapPreCheckEndpoints();
 app.MapCertificateEndpoints();
 app.MapDossierEndpoints();
 app.MapAssistantEndpoints();
+app.MapAccountDataEndpoints();
 
 await app.RunAsync();
 
