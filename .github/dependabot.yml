@@ -1,0 +1,52 @@
+# Dependency updates. Every pull request runs the full CI (tests, image builds, e2e).
+# Minor and patch updates are grouped per ecosystem, so a week brings a few pull requests, not dozens.
+# Security updates are not grouped: they arrive as soon as an advisory is published.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /services/case-service
+    schedule: { interval: weekly, day: monday }
+    groups:
+      maven-minor:
+        update-types: [minor, patch]
+    ignore:
+      # Flowable 8 is built against Spring Boot 4.0.x (see CLAUDE.md): no 4.1 until Flowable supports it.
+      - dependency-name: org.springframework.boot:spring-boot-starter-parent
+        update-types: [version-update:semver-minor]
+
+  - package-ecosystem: nuget
+    directories: [/services/document-service, /services/notification-service]
+    schedule: { interval: weekly, day: monday }
+    groups:
+      nuget-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/services/case-service, /services/document-service, /services/notification-service, /frontend]
+    schedule: { interval: weekly, day: monday }
+    groups:
+      base-images:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: terraform
+    directory: /infra/terraform
+    schedule: { interval: monthly }
