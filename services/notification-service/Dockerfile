@@ -1,6 +1,6 @@
 # CivicDesk notification-service (ADR 0016). Tests run in CI, not in the image build.
 # Build from the repository root:  docker build -f services/notification-service/Dockerfile .
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 # Same analyzer settings as local and CI builds (warnings are errors).
 COPY .editorconfig ./
