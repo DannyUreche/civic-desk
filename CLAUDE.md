@@ -189,6 +189,8 @@ cd services\case-service
   `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
 - Statistics: `GET /api/public/stats` (totals for the home page, no personal data) and `GET /api/back-office/stats`
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
+  `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
+  4 decimals, solved or not, date); never the description, address, number or reporter.
 - Public tracking (ADR 0014): `POST /api/public/cases/track` {registrationNumber, accessCode}, no token;
   same 404 for unknown number and wrong code, attempts limited per client and per number (`AttemptLimiter`,
   in memory), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.

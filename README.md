@@ -18,6 +18,8 @@ certificate that anyone can verify by its QR code.
   file's SHA-256, computed in the browser, with the one recorded at issue time.
 - **An assistant** on the services page tells visitors which service fits their situation, with documents,
   fee and deadline, grounded only in the catalog (Claude, or keyword rules without an API key).
+- **A public map** shows the issues citizens reported (potholes, lighting, garbage) and whether they are solved,
+  with a table view for screen readers and nothing that identifies the reporter.
 - **Jobs (dossiers)**: an employer lists the documents a hiring file needs and the rules for each (issued in
   the last 3 months, still valid, at most 2 pages, in the candidate's name). Candidates upload them and an
   agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
