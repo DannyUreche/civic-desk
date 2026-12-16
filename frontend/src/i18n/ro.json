@@ -382,9 +382,9 @@
     "unread": "Necitită",
     "open": "Deschide cererea",
     "unreadOnly": "Doar necitite",
-    "bellUnread_one": "Notificări, {{count}} necitită",
-    "bellUnread_few": "Notificări, {{count}} necitite",
-    "bellUnread_other": "Notificări, {{count}} de necitite"
+    "bellUnread_one": "Notificări, {{badge}} necitită",
+    "bellUnread_few": "Notificări, {{badge}} necitite",
+    "bellUnread_other": "Notificări, {{badge}} de necitite"
   },
   "preCheck": {
     "title": "Pre-verificare automată a documentelor",

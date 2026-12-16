@@ -32,7 +32,9 @@ export function NotificationBell() {
     }
   }, [token])
 
-  const label = count > 0 ? t('notifications.bellUnread', { count }) : t('notifications.title')
+  // The badge text is part of the name (WCAG 2.5.3 Label in Name), also when it is shortened to 99+.
+  const badge = count > 99 ? '99+' : String(count)
+  const label = count > 0 ? t('notifications.bellUnread', { count, badge }) : t('notifications.title')
   return (
     <Link to="/notifications" className="relative flex size-11 items-center justify-center rounded-xl text-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400" aria-label={label} title={label}>
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
@@ -44,7 +46,7 @@ export function NotificationBell() {
           aria-hidden="true"
           className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-700 px-1 text-center text-xs font-bold text-white"
         >
-          {count > 99 ? '99+' : count}
+          {badge}
         </span>
       )}
     </Link>
