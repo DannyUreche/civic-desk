@@ -11,7 +11,7 @@ RUN dotnet restore src/NotificationService.Api
 COPY services/notification-service/src src
 RUN dotnet publish src/NotificationService.Api -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app ./
 # Non-root user shipped with the .NET images, by number so Kubernetes can verify runAsNonRoot.
