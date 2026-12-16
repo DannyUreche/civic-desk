@@ -9,6 +9,12 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)" always;
+    # Scripts and styles from this origin only (React and Leaflet set styles through the CSSOM, which CSP allows). The APIs and Keycloak are
+    # allowed by the same URLs as /config.js; the trailing slash allows every path below them. Map tiles come from
+    # OpenStreetMap; previews of uploads and downloads use blob: URLs. Keycloak may run silent renew in a frame.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self' ${OIDC_AUTHORITY}/ ${CASE_API_URL}/ ${DOCUMENT_API_URL}/ ${NOTIFICATION_API_URL}/; frame-src ${OIDC_AUTHORITY}/; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
 
     # Runtime configuration read by src/config.ts. DEMO_PUBLIC_PASSWORD is set only in the public demo
     # (docker-compose.demo.yml); it must not contain a double quote or a backslash.

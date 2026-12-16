@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { expectAccessible, fixture, login, t } from './support.ts'
+import { expect, expectAccessible, fixture, login, t, test } from './support.ts'
 
 /**
  * Dossiers (ADR 0018): an employer publishes a hiring file from the template, a citizen starts an

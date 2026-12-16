@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { expectAccessible, t } from './support.ts'
+import { expect, expectAccessible, t, test } from './support.ts'
 
 test.describe('public pages (no account)', () => {
   for (const path of ['/', '/services', '/track', '/verify']) {

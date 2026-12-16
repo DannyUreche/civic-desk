@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { expectAccessible, fixture, login, t } from './support.ts'
+import { expect, expectAccessible, fixture, login, t, test } from './support.ts'
 
 /**
  * The main story of CivicDesk, through the real services: a citizen files a request, a clerk approves
