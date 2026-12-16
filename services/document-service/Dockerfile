@@ -12,7 +12,7 @@ RUN dotnet restore src/DocumentService.Api
 COPY services/document-service/ ./
 RUN dotnet publish src/DocumentService.Api -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 # OCR (ADR 0013): the Tesseract NuGet package ships Windows binaries only; on Linux it loads the
 # distribution's libraries under the names it expects.
 RUN apt-get update \
