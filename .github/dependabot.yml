@@ -35,6 +35,11 @@ updates:
     groups:
       base-images:
         update-types: [minor, patch]
+    ignore:
+      # Runtimes stay on the LTS lines the code targets (Java 21, .NET 10, Node 24): a major image bump is a
+      # platform upgrade that changes the code too (target framework, compiler release), done by hand.
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker-compose
     directory: /
