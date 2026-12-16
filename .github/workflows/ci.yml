@@ -50,7 +50,7 @@ jobs:
           check case-service '^(services/case-service/|\.github/workflows/)'
           check dotnet       '^(services/(document|notification)-service/|\.github/workflows/)'
           check frontend     '^(frontend/|\.github/workflows/)'
-          check infra        '^(docker-compose(\.demo)?\.yml|\.env\.example|infra/|\.github/workflows/)'
+          check infra        '^(docker-compose(\.demo)?\.yml|\.env\.example|infra/|\.zap/|\.github/workflows/)'
           check images       '^(services/|frontend/|\.editorconfig|\.github/workflows/)'
 
   case-service:
@@ -199,6 +199,19 @@ jobs:
       - name: End-to-end tests
         working-directory: frontend
         run: npm run e2e
+      # Passive security scan of the running web app. Accepted findings are listed in .zap/rules.tsv;
+      # any other warning fails the job.
+      - name: Security scan (OWASP ZAP baseline)
+        run: |
+          mkdir -p zap && chmod 777 zap && cp .zap/rules.tsv zap/
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5180 -c rules.tsv -m 2 -r zap-report.html
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('zap/zap-report.html') != ''
+        with:
+          name: zap-report
+          path: zap/zap-report.html
+          retention-days: 14
       - name: Service logs
         if: failure()
         run: |

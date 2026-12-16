@@ -1,0 +1,5 @@
+# ZAP baseline rules (CI e2e job). Format: rule id <TAB> IGNORE|WARN|FAIL <TAB> reason. Unlisted warnings fail the scan.
+10027	IGNORE	Information Disclosure - Suspicious Comments: words such as 'user' or 'admin' in minified library code
+10049	IGNORE	Storable and Cacheable Content: hashed /assets files are cached for a year on purpose
+10109	IGNORE	Modern Web Application: informational, the app is a single-page application
+90004	IGNORE	Cross-Origin-Embedder-Policy: would block OpenStreetMap tiles; the app needs no cross-origin isolation
