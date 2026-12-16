@@ -1,5 +1,5 @@
 # CivicDesk frontend: static build served by unprivileged nginx (ADR 0016).
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
