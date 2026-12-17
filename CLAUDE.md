@@ -190,7 +190,11 @@ cd services\case-service
 - Statistics: `GET /api/public/stats` (totals for the home page, no personal data) and `GET /api/back-office/stats`
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
   `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
-  4 decimals, solved or not, date); never the description, address, number or reporter.
+  4 decimals, solved or not, date, citizens it stands for); never the description, address, number or reporter.
+- Duplicate issue reports (ADR 0024, `IssueReportService`): `GET /api/cases/nearby-issues?lat&lng&category` lists open
+  reports of the same category within 30 m (haversine in SQL); `POST /api/cases/{id}/support` adds the citizen to
+  `issue_support` instead of a new report (409 `OWN_REPORT`); `GET /api/back-office/cases/{id}/nearby-issues` gives the
+  clerk the supporters and similar reports. Duplicates filed anyway are rejected with a reason; there is no merge.
 - Data rights (ADR 0023): every service has `GET /api/me/export` (its part of the token user's data; the account
   page merges the three into one JSON file). `POST /api/me/erasure` (case-service, citizens only; 409 `STAFF_ACCOUNT`,
   or `ERASURE_DISABLED` when `ACCOUNT_ERASURE_ENABLED=false`, as in the demo) deletes drafts, keeps submitted
