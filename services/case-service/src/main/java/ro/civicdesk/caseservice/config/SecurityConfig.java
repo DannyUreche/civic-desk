@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/health", "/health/**").permitAll()
+                        .requestMatchers("/health", "/health/**", "/metrics").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         // Public status check with registration number + access code (rate limited).
                         .requestMatchers(HttpMethod.POST, "/api/public/cases/track").permitAll()

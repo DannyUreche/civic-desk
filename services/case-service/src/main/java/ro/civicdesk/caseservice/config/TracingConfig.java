@@ -22,7 +22,8 @@ public class TracingConfig {
                 return false;
             }
             if (context instanceof ServerRequestObservationContext server) {
-                return !server.getCarrier().getRequestURI().startsWith("/health");
+                String uri = server.getCarrier().getRequestURI();
+                return !uri.startsWith("/health") && !uri.equals("/metrics");
             }
             return true;
         };

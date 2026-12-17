@@ -18,7 +18,8 @@ COPY --from=build /layers/spring-boot-loader/ ./
 COPY --from=build /layers/snapshot-dependencies/ ./
 COPY --from=build /layers/application/ ./
 USER 10001
-EXPOSE 8081
+# 9081: health and Prometheus metrics (ADR 0025)
+EXPOSE 8081 9081
 # Heap follows the container memory limit; the rest is left for metaspace, threads and buffers.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

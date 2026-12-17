@@ -20,8 +20,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * Base class for tests that start the whole application against a Testcontainers PostgreSQL.
  * All subclasses share one Spring context (and one database container), so the suite stays fast.
  */
-// Background jobs are off: tests trigger them explicitly.
-@SpringBootTest(properties = "civicdesk.scheduling.enabled=false")
+// Background jobs are off: tests trigger them explicitly. MockMvc reaches only the main context, so the actuator
+// (health, metrics) stays on it instead of its own port.
+@SpringBootTest(properties = {"civicdesk.scheduling.enabled=false", "management.server.port="})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {

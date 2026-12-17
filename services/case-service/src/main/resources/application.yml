@@ -38,11 +38,24 @@ server:
   port: 8081
 
 management:
+  # Health and metrics listen on their own port (ADR 0025): probes and Prometheus reach it inside the network, while
+  # Caddy and the ingress only forward the application port, so /metrics is never public.
+  server:
+    port: ${MANAGEMENT_PORT:9081}
   endpoints:
     web:
       base-path: /
       exposure:
-        include: health
+        include: health, prometheus
+      path-mapping:
+        prometheus: metrics
+  metrics:
+    tags:
+      application: case-service
+    distribution:
+      # Buckets for latency percentiles (histogram_quantile in Grafana).
+      percentiles-histogram:
+        http.server.requests: true
   health:
     rabbit:
       enabled: false   # the outbox keeps events while RabbitMQ is down: not a reason to mark the service unhealthy
