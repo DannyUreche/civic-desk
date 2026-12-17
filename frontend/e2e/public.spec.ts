@@ -67,8 +67,13 @@ test.describe('public pages (no account)', () => {
     await search.fill('angajari')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/dossiers$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    await page.keyboard.press('Control+k')
+    // After a navigation the layout moves focus to main; open the palette once that has settled.
+    await expect(async () => {
+      await page.keyboard.press('Control+k')
+      await expect(search).toBeFocused({ timeout: 1_000 })
+    }).toPass()
     await search.fill('CD-2026-000123')
     await page.keyboard.press('Enter')
     await expect(page.getByLabel(t('track.number'))).toHaveValue('CD-2026-000123')

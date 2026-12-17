@@ -60,6 +60,13 @@ export async function login(page: Page, username: string) {
  * problems; the rest (keyboard order, meaningful texts) is covered by the tests' role-based queries.
  */
 export async function expectAccessible(page: Page) {
+  // Entrance animations (page-enter, pop-in) start transparent: checking contrast mid-fade reports text that is
+  // fine once shown, and slow CI runners often land there. Wait for every finite animation; skeletons loop forever.
+  // (A string: this file is type-checked without the DOM library.)
+  await page.evaluate(`Promise.all(
+    document.getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .map((a) => a.finished.catch(() => undefined)))`)
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

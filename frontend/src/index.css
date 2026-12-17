@@ -270,3 +270,14 @@
   }
 }
 
+
+/* Leaflet's attribution sits on the map tiles with a translucent background, so its link contrast depended on the
+   tile below it (axe flagged it on dark streets). An opaque background and the brand ink keep it readable. */
+.leaflet-container .leaflet-control-attribution {
+  background: var(--color-white);
+  color: var(--color-slate-700);
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-brand-700);
+}
