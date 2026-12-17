@@ -1,13 +1,15 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NotificationService.Api.Configuration;
+using NotificationService.Api.Privacy;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
 namespace NotificationService.Api.Events;
 
 /// <summary>
-/// Consumes case events (ADR 0012): own durable queue bound to case.# on civicdesk.events, manual acks,
+/// Consumes case events (ADR 0012) and account.erased (ADR 0023): own durable queue bound to case.# and
+/// account.erased on civicdesk.events, manual acks,
 /// failures dead-lettered (no requeue, so a poison message cannot loop). Reconnects if RabbitMQ is down.
 /// </summary>
 public sealed class RabbitConsumer(
@@ -84,16 +86,26 @@ public sealed class RabbitConsumer(
             arguments: new Dictionary<string, object?> { ["x-dead-letter-exchange"] = settings.DeadLetterExchange },
             cancellationToken: ct);
         await channel.QueueBindAsync(settings.Queue, settings.Exchange, "case.#", cancellationToken: ct);
+        await channel.QueueBindAsync(settings.Queue, settings.Exchange, "account.erased", cancellationToken: ct);
     }
 
     private async Task OnMessageAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
     {
         try
         {
-            var message = JsonSerializer.Deserialize<CaseEventMessage>(delivery.Body.Span, Json)
-                ?? throw new JsonException("Empty message");
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<CaseEventProcessor>().HandleAsync(message, ct);
+            if (delivery.RoutingKey == "account.erased")
+            {
+                var erased = JsonSerializer.Deserialize<AccountErasedMessage>(delivery.Body.Span, Json)
+                    ?? throw new JsonException("Empty message");
+                await scope.ServiceProvider.GetRequiredService<AccountEraser>().EraseAsync(erased.UserId, ct);
+            }
+            else
+            {
+                var message = JsonSerializer.Deserialize<CaseEventMessage>(delivery.Body.Span, Json)
+                    ?? throw new JsonException("Empty message");
+                await scope.ServiceProvider.GetRequiredService<CaseEventProcessor>().HandleAsync(message, ct);
+            }
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -9,6 +9,7 @@ using NotificationService.Api.Observability;
 using NotificationService.Api.Email;
 using NotificationService.Api.Events;
 using NotificationService.Api.Notifications;
+using NotificationService.Api.Privacy;
 
 // Local development: secrets come from the repository's git-ignored .env file.
 if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
@@ -44,6 +45,7 @@ builder.Services.AddDbContext<NotificationsDbContext>(options => options.UseNpgs
 
 // --- Messaging and email ---
 builder.Services.AddScoped<CaseEventProcessor>();
+builder.Services.AddScoped<AccountEraser>();
 builder.Services.AddHostedService<RabbitConsumer>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<EmailDispatcher>();
@@ -105,6 +107,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapNotificationEndpoints();
+app.MapAccountDataEndpoints();
 
 await app.RunAsync();
 

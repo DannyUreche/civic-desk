@@ -20,4 +20,7 @@ internal static partial class Log
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Email of notification {Id} failed permanently")]
     public static partial void EmailFailed(this ILogger logger, Exception exception, Guid id);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account erased: {Count} notifications deleted")]
+    public static partial void AccountErased(this ILogger logger, int count);
 }

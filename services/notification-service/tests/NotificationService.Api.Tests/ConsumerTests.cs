@@ -1,9 +1,11 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NotificationService.Api.Email;
 using NotificationService.Api.Events;
 using NotificationService.Api.Notifications;
+using NotificationService.Api.Privacy;
 using NotificationService.Api.Tests.Infrastructure;
 using RabbitMQ.Client;
 
@@ -35,6 +37,32 @@ public sealed class ConsumerTests(NotificationServiceFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         Assert.Equal(EmailStatus.Sent, (await db.Notifications.SingleAsync(n => n.EventId == e.EventId)).EmailStatus);
+    }
+
+    [Fact]
+    public async Task AccountErasedDeletesTheCitizensNotifications()
+    {
+        _ = factory.Server;
+        var mine = TestEvents.Case("CASE_SUBMITTED", applicantId: "citizen-erased", applicantEmail: "erased@example.com");
+        var other = TestEvents.Case("CASE_SUBMITTED", applicantId: "citizen-staying");
+        await PublishAsync(OutboxRoutingKey(mine.EventType), JsonSerializer.SerializeToUtf8Bytes(mine, Json), mine.EventId);
+        await PublishAsync(OutboxRoutingKey(other.EventType), JsonSerializer.SerializeToUtf8Bytes(other, Json), other.EventId);
+        await WaitForAsync(async db => await db.Notifications.SingleOrDefaultAsync(n => n.EventId == other.EventId));
+
+        using var citizen = factory.ClientFor("citizen-erased", ["CITIZEN"]);
+        var before = await citizen.GetFromJsonAsync<NotificationExport>(new Uri("/api/me/export", UriKind.Relative));
+        Assert.Equal("erased@example.com", Assert.Single(before!.Notifications).EmailTo);
+
+        var erased = new AccountErasedMessage(Guid.NewGuid(), "ACCOUNT_ERASED", "citizen-erased");
+        await PublishAsync("account.erased", JsonSerializer.SerializeToUtf8Bytes(erased, Json), erased.EventId);
+
+        await WaitForAsync(async db =>
+            await db.Notifications.AnyAsync(n => n.RecipientUserId == "citizen-erased") ? null : "gone");
+        var after = await citizen.GetFromJsonAsync<NotificationExport>(new Uri("/api/me/export", UriKind.Relative));
+        Assert.Empty(after!.Notifications);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        Assert.True(await db.Notifications.AnyAsync(n => n.EventId == other.EventId));
     }
 
     [Fact]
