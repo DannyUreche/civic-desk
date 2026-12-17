@@ -28,6 +28,7 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCivicDeskTracing();
+builder.AddCivicDeskMetrics();
 
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
 builder.Services.PostConfigure<StorageOptions>(storage =>

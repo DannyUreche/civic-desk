@@ -48,6 +48,7 @@ public sealed class NotificationServiceFactory : WebApplicationFactory<Program>,
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Notifications", _postgres.GetConnectionString());
         builder.UseSetting("Rabbit:Host", _rabbit.Hostname);
+        builder.UseSetting("METRICS_PORT", "0");
         builder.UseSetting("Rabbit:Port", _rabbit.GetMappedPublicPort(5672).ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Rabbit:User", "test");
         builder.UseSetting("Rabbit:Password", "test");

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NotificationService.Api.Configuration;
 using NotificationService.Api.Notifications;
+using NotificationService.Api.Observability;
 
 namespace NotificationService.Api.Email;
 
@@ -55,6 +56,7 @@ public sealed class EmailDispatcher(
                 await sender.SendAsync(notification.EmailTo!, Subject(notification), Body(notification, settings), ct);
                 notification.EmailStatus = EmailStatus.Sent;
                 notification.EmailSentAt = time.GetUtcNow();
+                AppMetrics.Emails.WithLabels("sent").Inc();
                 notification.EmailLastError = null;
                 sent++;
             }
@@ -65,9 +67,11 @@ public sealed class EmailDispatcher(
                 {
                     notification.EmailStatus = EmailStatus.Failed;
                     log.EmailFailed(ex, notification.Id);
+                    AppMetrics.Emails.WithLabels("failed").Inc();
                 }
                 else
                 {
+                    AppMetrics.Emails.WithLabels("retry").Inc();
                     // 30 s, 1 min, 2 min, 4 min ...
                     notification.EmailNextAttemptAt = time.GetUtcNow()
                         + TimeSpan.FromSeconds(30 * Math.Pow(2, notification.EmailAttempts - 1));

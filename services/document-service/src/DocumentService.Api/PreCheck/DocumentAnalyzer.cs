@@ -1,5 +1,6 @@
 using DocumentService.Api.Configuration;
 using DocumentService.Api.Documents;
+using DocumentService.Api.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -57,6 +58,7 @@ public sealed class DocumentAnalyzer(
                     FieldExtractor.Redact(text.Text, applicantName, settings.MaxClassifierChars), fromImage, document.DocumentType),
                 ct);
 
+            AppMetrics.DocumentsAnalyzed.WithLabels(classification.Classifier, "completed").Inc();
             return new DocumentAnalysis
             {
                 Id = Guid.NewGuid(),
@@ -84,6 +86,7 @@ public sealed class DocumentAnalyzer(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.DocumentAnalysisFailed(ex, document.Id);
+            AppMetrics.DocumentsAnalyzed.WithLabels(HeuristicClassifier.Name, "failed").Inc();
             return new DocumentAnalysis
             {
                 Id = Guid.NewGuid(),

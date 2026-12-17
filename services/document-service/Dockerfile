@@ -27,5 +27,6 @@ COPY --from=build /app ./
 # Non-root user shipped with the .NET images, by number so Kubernetes can verify runAsNonRoot.
 USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8082
-EXPOSE 8082
+# 9082: Prometheus metrics (ADR 0025)
+EXPOSE 8082 9082
 ENTRYPOINT ["dotnet", "DocumentService.Api.dll"]

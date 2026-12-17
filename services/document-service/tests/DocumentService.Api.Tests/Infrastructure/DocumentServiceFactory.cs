@@ -63,6 +63,7 @@ public sealed class DocumentServiceFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("Storage:Bucket", Bucket);
         // No broker in these tests: the analyzer is called directly. No network AI: local rules.
         builder.UseSetting("Rabbit:Enabled", "false");
+        builder.UseSetting("METRICS_PORT", "0");
         builder.UseSetting("PreCheck:Classifier", "Heuristic");
         builder.UseSetting("PreCheck:HashKey", HashKey);
 

@@ -37,6 +37,11 @@ public sealed class ConsumerTests(NotificationServiceFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         Assert.Equal(EmailStatus.Sent, (await db.Notifications.SingleAsync(n => n.EventId == e.EventId)).EmailStatus);
+
+        // The counter behind the EmailsFailing alert and the dashboard (ADR 0025), under the name they query.
+        using var exported = new MemoryStream();
+        await Prometheus.Metrics.DefaultRegistry.CollectAndExportAsTextAsync(exported);
+        Assert.Contains("civicdesk_emails_total{outcome=\"sent\"}", System.Text.Encoding.UTF8.GetString(exported.ToArray()), StringComparison.Ordinal);
     }
 
     [Fact]
