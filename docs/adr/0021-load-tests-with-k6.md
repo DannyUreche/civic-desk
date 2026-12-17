@@ -21,7 +21,7 @@ how many submissions per second are possible. This needed measuring, not guessin
     for a submission.
 - **Tokens are fetched once**, in `setup()`, with the local-testing password client. The test measures CivicDesk,
   not Keycloak, and many parallel logins to one account trip Keycloak's brute-force protection.
-- **Prometheus and Grafana**, provisioned from files in `infra/docker/loadtest`. k6 pushes its metrics to
+- **Prometheus and Grafana**, provisioned from files in `infra/docker/monitoring`. k6 pushes its metrics to
   Prometheus by remote write (nothing is scraped). A dashboard shows throughput, the slowest step's p95,
   failures, virtual users and a table per step, filtered by the `testid` tag of a run. Logins made in `setup()`
   are left out.

@@ -176,8 +176,8 @@ services:
       - "8081:8081"
     mem_limit: 768m
     healthcheck:
-      # No curl in the image: a plain HTTP request through bash.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /health/readiness HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      # No curl in the image: a plain HTTP request through bash, to the management port (ADR 0025).
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9081 && printf 'GET /health/readiness HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -253,12 +253,14 @@ services:
       - "5180:8080"
     mem_limit: 64m
 
+  # --- Monitoring (ADR 0025): Prometheus scrapes the services, alerts go to Alertmanager -> Mailpit ---
+  # docker compose --profile app --profile monitoring up -d     (Grafana http://localhost:3000, Prometheus :9090)
   # --- Load tests (ADR 0021): k6 -> Prometheus (remote write) -> Grafana dashboard ---
-  # docker compose --profile app --profile loadtest up -d prometheus grafana     (Grafana: http://localhost:3000)
+  # docker compose --profile app --profile loadtest up -d prometheus grafana
   # docker compose --profile app --profile loadtest run --rm k6 run /loadtest/browse.js
   prometheus:
     image: prom/prometheus:v3.17.0
-    profiles: [loadtest]
+    profiles: [loadtest, monitoring]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --web.enable-remote-write-receiver
@@ -266,26 +268,40 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./infra/docker/loadtest/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/docker/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     mem_limit: 300m
 
+  alertmanager:
+    image: prom/alertmanager:v0.30.0
+    profiles: [loadtest, monitoring]
+    depends_on: [mailpit]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./infra/docker/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    mem_limit: 64m
+
   grafana:
     image: grafana/grafana-oss:13.0.2
-    profiles: [loadtest]
+    profiles: [loadtest, monitoring]
     depends_on: [prometheus]
     environment:
       # Local tool only: anonymous viewers, no login page.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/civicdesk-k6.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/civicdesk-services.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     ports:
       - "3000:3000"
     volumes:
-      - ./infra/docker/loadtest/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./infra/docker/loadtest/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     mem_limit: 300m
 
   # One-off runner: `run --rm k6 run /loadtest/<script>.js`. Metrics go to Prometheus, a summary to the console.

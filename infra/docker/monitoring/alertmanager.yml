@@ -1,0 +1,19 @@
+# Alertmanager (ADR 0025): firing alerts are e-mailed to the operations mailbox through Mailpit
+# (http://localhost:8025 locally). A real deployment points smarthost at its mail relay or adds a chat receiver.
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alerts@civicdesk.local
+  smtp_require_tls: false
+
+route:
+  receiver: operations
+  group_by: [alertname, job, queue]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: operations
+    email_configs:
+      - to: operations@civicdesk.local
+        send_resolved: true

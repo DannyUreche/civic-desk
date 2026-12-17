@@ -14,10 +14,14 @@ spec:
       {{- include "civicdesk.selector" (list . $name) | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        # Scraped by a Prometheus that follows the usual annotations (ADR 0025).
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ $v.metricsPort | quote }}
+        prometheus.io/path: /metrics
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- include "civicdesk.labels" . | nindent 8 }}
         {{- include "civicdesk.selector" (list . $name) | nindent 8 }}
@@ -30,7 +34,11 @@ spec:
           ports:
             - name: http
               containerPort: {{ $v.port }}
+            - name: metrics
+              containerPort: {{ $v.metricsPort }}
           env:
+            - name: MANAGEMENT_PORT
+              value: {{ $v.metricsPort | quote }}
             - name: CASE_DB_HOST
               value: {{ .Values.external.postgres.host | quote }}
             - name: POSTGRES_HOST_PORT
@@ -56,14 +64,14 @@ spec:
             {{- toYaml $v.resources | nindent 12 }}
           # Flyway + Flowable make the first start slow: up to 5 minutes before liveness checks begin.
           startupProbe:
-            httpGet: { path: /health/liveness, port: http }
+            httpGet: { path: /health/liveness, port: metrics }
             periodSeconds: 5
             failureThreshold: 60
           livenessProbe:
-            httpGet: { path: /health/liveness, port: http }
+            httpGet: { path: /health/liveness, port: metrics }
             periodSeconds: 15
           readinessProbe:
-            httpGet: { path: /health/readiness, port: http }
+            httpGet: { path: /health/readiness, port: metrics }
             periodSeconds: 10
           {{- include "civicdesk.containerSecurity" true | nindent 10 }}
           volumeMounts:

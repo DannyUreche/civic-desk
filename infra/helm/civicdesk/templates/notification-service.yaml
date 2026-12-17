@@ -14,10 +14,14 @@ spec:
       {{- include "civicdesk.selector" (list . $name) | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        # Scraped by a Prometheus that follows the usual annotations (ADR 0025).
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ $v.metricsPort | quote }}
+        prometheus.io/path: /metrics
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- include "civicdesk.labels" . | nindent 8 }}
         {{- include "civicdesk.selector" (list . $name) | nindent 8 }}
@@ -30,7 +34,11 @@ spec:
           ports:
             - name: http
               containerPort: {{ $v.port }}
+            - name: metrics
+              containerPort: {{ $v.metricsPort }}
           env:
+            - name: METRICS_PORT
+              value: {{ $v.metricsPort | quote }}
             {{- include "civicdesk.secretEnv" (list . "NOTIFICATION_DB_PASSWORD") | nindent 12 }}
             # $(VAR) is expanded by Kubernetes from the variable defined just above.
             - name: ConnectionStrings__Notifications

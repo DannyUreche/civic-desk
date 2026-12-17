@@ -1,0 +1,74 @@
+# Alert rules (ADR 0025). Each one says what broke for a citizen or a clerk, not just which number moved.
+groups:
+  - name: civicdesk
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"case-service|document-service|notification-service|rabbitmq"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.job }} does not answer'
+          description: 'Prometheus could not scrape {{ $labels.job }} for a minute.'
+
+      - alert: HighErrorRate
+        # 5xx answers above 1% of the requests over 5 minutes, once there is real traffic (0.1 request/s).
+        expr: |
+          (
+              sum by (job) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            or
+              sum by (job) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_count{http_response_status_code=~"5.."}[5m]))
+          )
+          /
+          (
+              sum by (job) (rate(http_server_requests_seconds_count[5m]))
+            or
+              sum by (job) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_count{http_route!="/health"}[5m]))
+          ) > 0.01
+          and
+          (
+              sum by (job) (rate(http_server_requests_seconds_count[5m]))
+            or
+              sum by (job) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_count{http_route!="/health"}[5m]))
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.job }} fails {{ $value | humanizePercentage }} of its requests'
+          description: 'More than 1% of the HTTP requests ended with a 5xx status for 5 minutes.'
+
+      - alert: DeadLetterQueueNotEmpty
+        expr: sum by (queue) (rabbitmq_detailed_queue_messages{queue=~".+\\.dlq"}) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $value }} message(s) in {{ $labels.queue }}'
+          description: 'A consumer gave up on these events: some citizens may have missed a notification.'
+
+      - alert: OutboxStuck
+        # case-service publishes every 2 s; an event 5 minutes old means RabbitMQ or the publisher is down.
+        expr: civicdesk_outbox_oldest_age_seconds > 300
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Case events have not been published for {{ $value | humanizeDuration }}'
+          description: 'Pre-checks, certificates and notifications wait until the outbox is published again.'
+
+      - alert: EmailsFailing
+        expr: increase(civicdesk_emails_total{outcome="failed"}[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Emails were given up after every retry'
+          description: 'notification-service could not deliver some emails; the in-app notifications are still there.'
+
+      - alert: CasesBecameOverdue
+        expr: delta(civicdesk_cases_overdue[1h]) > 0
+        labels:
+          severity: info
+        annotations:
+          summary: 'More cases passed their deadline in the last hour'
+          description: '{{ $value }} more open case(s) are past their SLA deadline; see the back-office dashboard.'
