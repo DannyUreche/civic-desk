@@ -50,7 +50,12 @@ public class AccountDataService {
     public record Account(String id, String username, String fullName, String email, Set<String> roles) {
     }
 
-    public record CaseExport(Instant exportedAt, Account account, List<CaseDetail> cases) {
+    /** A report the citizen supported instead of filing a duplicate (ADR 0024); the report itself is not theirs. */
+    public record SupportedIssue(UUID caseId, Instant supportedAt) {
+    }
+
+    public record CaseExport(Instant exportedAt, Account account, List<CaseDetail> cases,
+            List<SupportedIssue> supportedIssues) {
     }
 
     public record ErasureResult(int draftsDeleted, int requestsKept) {
@@ -61,11 +66,16 @@ public class AccountDataService {
     public CaseExport export(CurrentUser user) {
         List<CaseDetail> details = ownCaseIds(user).stream().map(id -> cases.getMine(user, id)).toList();
         return new CaseExport(clock.instant(),
-                new Account(user.id(), user.username(), user.fullName(), user.email(), user.roles()), details);
+                new Account(user.id(), user.username(), user.fullName(), user.email(), user.roles()), details,
+                jdbc.sql("SELECT case_id, supported_at FROM issue_support WHERE supporter_id = :me ORDER BY supported_at")
+                        .param("me", user.id())
+                        .query((rs, row) -> new SupportedIssue(rs.getObject("case_id", UUID.class),
+                                rs.getTimestamp("supported_at").toInstant()))
+                        .list());
     }
 
     /**
-     * Deletes the citizen's drafts and announces {@code account.erased}, so document-service and
+     * Deletes the citizen's drafts and their support of other reports, and announces {@code account.erased}, so document-service and
      * notification-service delete what they hold. The Keycloak account is deleted afterwards by its user.
      */
     @Transactional
@@ -76,6 +86,7 @@ public class AccountDataService {
         if (user.roles().stream().anyMatch(STAFF_ROLES::contains)) {
             throw new ConflictException("STAFF_ACCOUNT", "Staff accounts are closed by an administrator");
         }
+        jdbc.sql("DELETE FROM issue_support WHERE supporter_id = :me").param("me", user.id()).update();
         jdbc.sql("""
                 DELETE FROM case_event WHERE case_id IN
                     (SELECT id FROM civic_case WHERE applicant_id = :me AND status = 'DRAFT')

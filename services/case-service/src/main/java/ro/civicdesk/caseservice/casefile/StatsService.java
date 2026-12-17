@@ -95,7 +95,9 @@ public class StatsService {
      * reporter: no description, address, registration number or applicant. Coordinates are rounded to 4 decimals
      * (about 10 m), enough to find a pothole, not to point at a front door.
      */
-    public record IssuePin(String category, BigDecimal lat, BigDecimal lng, boolean resolved, LocalDate reportedOn) {
+    public record IssuePin(String category, BigDecimal lat, BigDecimal lng, boolean resolved, LocalDate reportedOn,
+            /** The report plus the citizens who supported it instead of filing a duplicate (ADR 0024). */
+            long reports) {
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +108,8 @@ public class StatsService {
                        round((form_data->'location'->>'lat')::numeric, 4) AS lat,
                        round((form_data->'location'->>'lng')::numeric, 4) AS lng,
                        status IN ('APPROVED', 'ISSUED') AS resolved,
-                       submitted_at
+                       submitted_at,
+                       1 + (SELECT count(*) FROM issue_support s WHERE s.case_id = civic_case.id) AS reports
                 FROM civic_case
                 WHERE request_type_code = 'PUBLIC_ISSUE_REPORT'
                   AND status NOT IN ('DRAFT', 'REJECTED')
@@ -120,7 +123,8 @@ public class StatsService {
                 .param("limit", MAP_LIMIT)
                 .query((rs, row) -> new IssuePin(rs.getString("category"), rs.getBigDecimal("lat"),
                         rs.getBigDecimal("lng"), rs.getBoolean("resolved"),
-                        LocalDate.ofInstant(rs.getTimestamp("submitted_at").toInstant(), clock.getZone())))
+                        LocalDate.ofInstant(rs.getTimestamp("submitted_at").toInstant(), clock.getZone()),
+                        rs.getLong("reports")))
                 .list();
     }
 
