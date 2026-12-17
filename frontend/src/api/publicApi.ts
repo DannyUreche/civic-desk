@@ -81,6 +81,8 @@ export interface IssuePin {
   lng: number
   resolved: boolean
   reportedOn: string
+  /** The report plus the citizens who supported it (ADR 0024). */
+  reports: number
 }
 
 export function fetchIssueMap(signal?: AbortSignal): Promise<IssuePin[]> {

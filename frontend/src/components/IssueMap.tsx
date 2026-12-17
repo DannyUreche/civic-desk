@@ -33,6 +33,12 @@ export function IssueMap({ pins, label }: { pins: IssuePin[]; label: string }) {
               <strong>{t(`issueMap.category.${pin.category}`, { defaultValue: t('issueMap.category.OTHER') })}</strong>
               <br />
               {t(pin.resolved ? 'issueMap.resolved' : 'issueMap.open')} · {date(pin.reportedOn)}
+              {pin.reports > 1 && (
+                <>
+                  <br />
+                  {t('issueMap.reports', { count: pin.reports })}
+                </>
+              )}
             </Tooltip>
           </CircleMarker>
         ))}

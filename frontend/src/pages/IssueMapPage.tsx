@@ -121,6 +121,7 @@ export function IssueMapPage() {
                     <th scope="col">{t('issueMap.categoryFilter')}</th>
                     <th scope="col">{t('issueMap.stateFilter')}</th>
                     <th scope="col">{t('issueMap.reportedOn')}</th>
+                    <th scope="col">{t('issueMap.reportsColumn')}</th>
                     <th scope="col">{t('issueMap.coordinates')}</th>
                   </tr>
                 </thead>
@@ -130,6 +131,7 @@ export function IssueMapPage() {
                       <td>{categoryName(pin.category)}</td>
                       <td>{t(pin.resolved ? 'issueMap.resolved' : 'issueMap.open')}</td>
                       <td>{date(pin.reportedOn)}</td>
+                      <td className="tabular-nums">{pin.reports}</td>
                       <td className="tabular-nums">
                         {pin.lat}, {pin.lng}
                       </td>

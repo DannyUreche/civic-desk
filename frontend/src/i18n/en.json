@@ -738,7 +738,10 @@
       "GARBAGE": "Garbage / sanitation",
       "GREEN": "Green spaces",
       "OTHER": "Other"
-    }
+    },
+    "reports_one": "Reported by {{count}} citizen",
+    "reports_other": "Reported by {{count}} citizens",
+    "reportsColumn": "Citizens"
   },
   "myData": {
     "title": "My data",
@@ -753,5 +756,32 @@
     "keycloak": "Next, the sign-in page asks for your password and a last confirmation, then deletes your login.",
     "understood": "I understand that this cannot be undone.",
     "confirm": "Delete my data and continue"
+  },
+  "nearby": {
+    "title_one": "There is already an open report of this nearby",
+    "title_other": "There are already {{count}} open reports of this nearby",
+    "intro": "If it is the same problem, support the existing report instead of filing a new one: the city hall sees how many people are affected, and you need no photo or description.",
+    "distance": "{{meters}} m away",
+    "reportedOn": "reported on {{date}}",
+    "supporters_zero": "no supporters yet",
+    "supporters_one": "{{count}} citizen supports it",
+    "supporters_other": "{{count}} citizens support it",
+    "support": "Support this report",
+    "mine": "Your own report",
+    "alreadySupported": "You already support it",
+    "different": "Is it a different problem? Carry on with the form above.",
+    "thanksTitle": "Thank you for your support",
+    "thanks_one": "The report now has {{count}} supporter besides its author.",
+    "thanks_other": "The report now has {{count}} supporters besides its author.",
+    "seeMap": "See the issue map"
+  },
+  "similar": {
+    "title": "Support and similar reports",
+    "supporters_zero": "No other citizen supports this report yet.",
+    "supporters_one": "{{count}} more citizen supports this report.",
+    "supporters_other": "{{count}} more citizens support this report.",
+    "none": "No other open report of this category within 30 m.",
+    "intro": "Open reports of the same category within 30 m, probably the same problem:",
+    "howToClose": "To close a duplicate, reject it with a reason that names the report you keep."
   }
 }

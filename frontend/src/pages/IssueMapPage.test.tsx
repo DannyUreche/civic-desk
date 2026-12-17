@@ -17,9 +17,9 @@ vi.mock('../components/IssueMap', () => ({
 }))
 
 const pins: publicApi.IssuePin[] = [
-  { category: 'POTHOLE', lat: 47.6412, lng: 26.2457, resolved: false, reportedOn: '2026-12-01' },
-  { category: 'LIGHTING', lat: 47.65, lng: 26.25, resolved: true, reportedOn: '2026-11-20' },
-  { category: 'POTHOLE', lat: 47.66, lng: 26.26, resolved: true, reportedOn: '2026-10-02' },
+  { category: 'POTHOLE', lat: 47.6412, lng: 26.2457, resolved: false, reportedOn: '2026-12-01', reports: 1 },
+  { category: 'LIGHTING', lat: 47.65, lng: 26.25, resolved: true, reportedOn: '2026-11-20', reports: 1 },
+  { category: 'POTHOLE', lat: 47.66, lng: 26.26, resolved: true, reportedOn: '2026-10-02', reports: 1 },
 ]
 
 describe('IssueMapPage', () => {

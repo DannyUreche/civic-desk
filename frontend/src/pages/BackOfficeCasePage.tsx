@@ -9,6 +9,7 @@ import type { BackOfficeCase, Decision } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { FormDataList } from '../components/FormDataList'
 import { PreCheckPanel } from '../components/PreCheckPanel'
+import { SimilarIssuesPanel } from '../components/SimilarIssuesPanel'
 import { SlaBadge } from '../components/SlaBadge'
 import { StatusBadge } from '../components/StatusBadge'
 import { Timeline } from '../components/Timeline'
@@ -118,6 +119,8 @@ export function BackOfficeCasePage() {
           </div>
 
           {documents !== null && documents.length > 0 && <PreCheckPanel caseId={detail.id} type={type} />}
+
+          {detail.requestTypeCode === 'PUBLIC_ISSUE_REPORT' && <SimilarIssuesPanel caseId={detail.id} />}
         </div>
 
         <div className="card h-fit">

@@ -749,7 +749,11 @@
       "GARBAGE": "Gunoi / salubrizare",
       "GREEN": "Spații verzi",
       "OTHER": "Altele"
-    }
+    },
+    "reports_one": "Semnalată de {{count}} cetățean",
+    "reports_few": "Semnalată de {{count}} cetățeni",
+    "reports_other": "Semnalată de {{count}} de cetățeni",
+    "reportsColumn": "Cetățeni"
   },
   "myData": {
     "title": "Datele mele",
@@ -764,5 +768,36 @@
     "keycloak": "Apoi, pagina de autentificare vă cere parola și o ultimă confirmare, după care șterge contul de acces.",
     "understood": "Am înțeles că operațiunea nu poate fi anulată.",
     "confirm": "Șterge datele și continuă"
+  },
+  "nearby": {
+    "title_one": "Există deja o sesizare deschisă în apropiere",
+    "title_few": "Există deja {{count}} sesizări deschise în apropiere",
+    "title_other": "Există deja {{count}} de sesizări deschise în apropiere",
+    "intro": "Dacă este aceeași problemă, susțineți sesizarea existentă în loc să faceți una nouă: primăria vede câți oameni sunt afectați, iar dumneavoastră nu mai aveți nevoie de fotografie sau descriere.",
+    "distance": "la {{meters}} m",
+    "reportedOn": "semnalată pe {{date}}",
+    "supporters_zero": "nicio susținere încă",
+    "supporters_one": "o susține {{count}} cetățean",
+    "supporters_few": "o susțin {{count}} cetățeni",
+    "supporters_other": "o susțin {{count}} de cetățeni",
+    "support": "Susțin această sesizare",
+    "mine": "Sesizarea dumneavoastră",
+    "alreadySupported": "O susțineți deja",
+    "different": "Este altă problemă? Continuați cu formularul de mai sus.",
+    "thanksTitle": "Mulțumim pentru susținere",
+    "thanks_one": "Sesizarea are acum {{count}} susținător, pe lângă autor.",
+    "thanks_few": "Sesizarea are acum {{count}} susținători, pe lângă autor.",
+    "thanks_other": "Sesizarea are acum {{count}} de susținători, pe lângă autor.",
+    "seeMap": "Vezi harta sesizărilor"
+  },
+  "similar": {
+    "title": "Susținere și sesizări similare",
+    "supporters_zero": "Niciun alt cetățean nu susține încă această sesizare.",
+    "supporters_one": "Încă {{count}} cetățean susține această sesizare.",
+    "supporters_few": "Încă {{count}} cetățeni susțin această sesizare.",
+    "supporters_other": "Încă {{count}} de cetățeni susțin această sesizare.",
+    "none": "Nicio altă sesizare deschisă din aceeași categorie pe o rază de 30 m.",
+    "intro": "Sesizări deschise din aceeași categorie pe o rază de 30 m, probabil aceeași problemă:",
+    "howToClose": "Pentru a închide un duplicat, respingeți-l cu un motiv care indică sesizarea păstrată."
   }
 }

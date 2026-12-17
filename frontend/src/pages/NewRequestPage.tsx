@@ -7,6 +7,7 @@ import { ApiError, type FieldError } from '../api/http'
 import type { CaseDetail, FormData, FormValue, RequestType, StoredDocument, SubmitResult } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { DocumentUploader } from '../components/DocumentUploader'
+import { NearbyIssues } from '../components/NearbyIssues'
 import { DynamicForm } from '../forms/DynamicForm'
 import { fieldId } from '../forms/fieldId'
 import { ErrorSummary } from '../forms/ErrorSummary'
@@ -16,6 +17,9 @@ import { useLocalized } from '../i18n/useLocalized'
 import { PageSkeleton } from '../components/Skeleton'
 
 type Step = 'details' | 'documents' | 'payment' | 'review'
+
+/** Public issue reports get the nearby-duplicates panel (ADR 0024). */
+const ISSUE_REPORT = 'PUBLIC_ISSUE_REPORT'
 
 /** Multi-step request form. The draft lives on the server; its id is in the URL (?case=...). */
 export function NewRequestPage() {
@@ -229,6 +233,13 @@ function Wizard({ type }: { type: RequestType }) {
             values={values}
             errors={errors}
             onChange={(name: string, value: FormValue) => setValues((v) => ({ ...v, [name]: value }))}
+          />
+        )}
+
+        {step === 'details' && type.code === ISSUE_REPORT && (
+          <NearbyIssues
+            location={isGeoPoint(values.location) ? values.location : null}
+            category={typeof values.category === 'string' && values.category ? values.category : null}
           />
         )}
 
