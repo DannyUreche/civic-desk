@@ -191,6 +191,13 @@ cd services\case-service
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
   `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
   4 decimals, solved or not, date); never the description, address, number or reporter.
+- Data rights (ADR 0023): every service has `GET /api/me/export` (its part of the token user's data; the account
+  page merges the three into one JSON file). `POST /api/me/erasure` (case-service, citizens only; 409 `STAFF_ACCOUNT`,
+  or `ERASURE_DISABLED` when `ACCOUNT_ERASURE_ENABLED=false`, as in the demo) deletes drafts, keeps submitted
+  requests, audits `ACCOUNT_ERASED` and publishes `account.erased`; document-service and notification-service
+  delete their part. Migration V8 lets `case_event` rows of DRAFT cases be deleted, nothing else. The frontend
+  then sends the user to Keycloak with `kc_action=delete_account` (realm action enabled, CITIZEN includes
+  `account/delete-account`; `seed-demo.ps1` adds both to older imports, `-DisableAccountDeletion` in the demo).
 - Public tracking (ADR 0014): `POST /api/public/cases/track` {registrationNumber, accessCode}, no token;
   same 404 for unknown number and wrong code, attempts limited per client and per number (`AttemptLimiter`,
   in memory), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.
@@ -252,7 +259,7 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   language} -> {answer, services, source}; anonymous, 10/min per client. Grounded in the catalog read from case-service
   on each call. `ClaudeAssistant` (JSON schema, codes filtered against the catalog) when a key is set, else and on
   any failure `KeywordAssistant` (codes only, `answer: null`; the UI words the reply).
-- notification-service (ADR 0012): consumes `case.#` from its own queue
+- notification-service (ADR 0012): consumes `case.#` (and `account.erased`, ADR 0023) from its own queue
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
   bilingual texts; `EmailDispatcher` sends pending emails over SMTP (Mailpit) with backoff, up to 5

@@ -20,6 +20,8 @@ certificate that anyone can verify by its QR code.
   fee and deadline, grounded only in the catalog (Claude, or keyword rules without an API key).
 - **A public map** shows the issues citizens reported (potholes, lighting, garbage) and whether they are solved,
   with a table view for screen readers and nothing that identifies the reporter.
+- **Data rights (GDPR)**: citizens download everything CivicDesk holds about them in one file and can delete
+  their account; submitted requests stay, as the public records the city hall must keep.
 - **Jobs (dossiers)**: an employer lists the documents a hiring file needs and the rules for each (issued in
   the last 3 months, still valid, at most 2 pages, in the candidate's name). Candidates upload them and an
   agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
@@ -83,6 +85,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0020](docs/adr/0020-citizen-assistant-grounded-in-the-catalog.md) | Citizen assistant: the catalog is its only knowledge, suggested codes are checked, keyword rules as fallback |
 | [0021](docs/adr/0021-load-tests-with-k6.md) | k6 load tests with a Grafana dashboard; the first run found a lock held during BCrypt and an HTTP call (submit p95 30 s -> 0.45 s) |
 | [0022](docs/adr/0022-contract-tests-as-shared-json-files.md) | Contract tests between services: shared JSON files in `contracts/`, verified by consumer and provider tests, no Pact |
+| [0023](docs/adr/0023-citizen-data-export-and-erasure.md) | GDPR: each service exports its own part of a citizen's data; erasure deletes drafts, keeps submitted requests (legal records), then Keycloak deletes the login |
 
 ## Running it
 
