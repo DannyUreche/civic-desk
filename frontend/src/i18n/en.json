@@ -35,7 +35,8 @@
     "loading": "Loading...",
     "saving": "Saving...",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "cancel": "Cancel"
   },
   "home": {
     "title": "Welcome to CivicDesk",
@@ -259,7 +260,9 @@
     "NO_REQUIREMENTS": "Add at least one document.",
     "TOO_MANY_REQUIREMENTS": "A dossier can have at most 20 documents.",
     "NO_REQUIRED_DOCUMENT": "At least one document must be required.",
-    "DEADLINE_IN_PAST": "The deadline cannot be in the past."
+    "DEADLINE_IN_PAST": "The deadline cannot be in the past.",
+    "ERASURE_DISABLED": "Deleting accounts is turned off on this installation.",
+    "STAFF_ACCOUNT": "City hall staff accounts are closed by an administrator."
   },
   "status": {
     "DRAFT": "Draft",
@@ -736,5 +739,19 @@
       "GREEN": "Green spaces",
       "OTHER": "Other"
     }
+  },
+  "myData": {
+    "title": "My data",
+    "exportText": "Download a copy of everything CivicDesk holds about you: your requests with their forms and history, your documents and job applications, and the notifications and e-mails sent to you. Each file can still be downloaded from its request.",
+    "export": "Download my data (JSON)",
+    "exporting": "Preparing the file…",
+    "eraseTitle": "Delete my account",
+    "eraseText": "You can delete your account at any time.",
+    "erase": "Delete my account…",
+    "deleted": "Deleted now: your drafts and their documents, your job applications and your notifications.",
+    "kept": "Kept: requests you have already submitted, with their documents and certificates. They are public records the city hall must keep by law, even without your account.",
+    "keycloak": "Next, the sign-in page asks for your password and a last confirmation, then deletes your login.",
+    "understood": "I understand that this cannot be undone.",
+    "confirm": "Delete my data and continue"
   }
 }

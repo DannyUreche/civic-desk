@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
 import { fetchMe, type Me } from '../api/caseApi'
 import { useRoles } from '../auth/useRoles'
+import { MyData } from '../components/MyData'
 import { LinesSkeleton } from '../components/Skeleton'
 
 type BackendState =
@@ -72,6 +73,11 @@ export function AccountPage() {
           </dl>
         )}
       </div>
+
+      <MyData
+        // Staff accounts are closed by an administrator (the backend refuses them too).
+        canErase={roles.includes('CITIZEN') && !roles.some((r) => r === 'CLERK' || r === 'HEAD_OF_DEPARTMENT' || r === 'ADMIN')}
+      />
     </section>
   )
 }

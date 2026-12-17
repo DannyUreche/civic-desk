@@ -35,7 +35,8 @@
     "loading": "Se încarcă...",
     "saving": "Se salvează...",
     "yes": "Da",
-    "no": "Nu"
+    "no": "Nu",
+    "cancel": "Renunță"
   },
   "home": {
     "title": "Bine ați venit la CivicDesk",
@@ -262,7 +263,9 @@
     "NO_REQUIREMENTS": "Adăugați cel puțin un document.",
     "TOO_MANY_REQUIREMENTS": "Un dosar poate avea cel mult 20 de documente.",
     "NO_REQUIRED_DOCUMENT": "Cel puțin un document trebuie să fie obligatoriu.",
-    "DEADLINE_IN_PAST": "Termenul nu poate fi în trecut."
+    "DEADLINE_IN_PAST": "Termenul nu poate fi în trecut.",
+    "ERASURE_DISABLED": "Ștergerea conturilor este dezactivată pe această instalare.",
+    "STAFF_ACCOUNT": "Conturile angajaților primăriei sunt închise de un administrator."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -747,5 +750,19 @@
       "GREEN": "Spații verzi",
       "OTHER": "Altele"
     }
+  },
+  "myData": {
+    "title": "Datele mele",
+    "exportText": "Descărcați o copie a tot ce păstrează CivicDesk despre dumneavoastră: cererile cu formularele și istoricul lor, documentele și candidaturile la joburi, notificările și e-mailurile trimise. Fiecare fișier poate fi descărcat în continuare din cererea lui.",
+    "export": "Descarcă datele mele (JSON)",
+    "exporting": "Se pregătește fișierul…",
+    "eraseTitle": "Ștergerea contului",
+    "eraseText": "Vă puteți șterge contul oricând.",
+    "erase": "Șterge contul…",
+    "deleted": "Se șterg acum: ciornele și documentele lor, candidaturile la joburi și notificările.",
+    "kept": "Se păstrează: cererile deja depuse, cu documentele și certificatele lor. Sunt documente publice pe care primăria trebuie să le păstreze prin lege, chiar și fără contul dumneavoastră.",
+    "keycloak": "Apoi, pagina de autentificare vă cere parola și o ultimă confirmare, după care șterge contul de acces.",
+    "understood": "Am înțeles că operațiunea nu poate fi anulată.",
+    "confirm": "Șterge datele și continuă"
   }
 }
