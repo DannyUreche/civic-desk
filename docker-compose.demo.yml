@@ -58,6 +58,8 @@ services:
       CORS_ALLOWED_ORIGINS: ${DEMO_PUBLIC_URL:-http://localhost:8088}
       # The client address for the tracking attempt limits comes from Caddy's X-Forwarded-For.
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Every visitor shares the demo accounts: nobody may delete them (ADR 0023).
+      ACCOUNT_ERASURE_ENABLED: "false"
     ports: !reset []
     restart: unless-stopped
 
@@ -119,6 +121,7 @@ services:
       - http://document-service:8082
       - -WebUrl
       - ${DEMO_PUBLIC_URL:-http://localhost:8088}
+      - -DisableAccountDeletion
     restart: "no"
 
 volumes:

@@ -23,7 +23,9 @@ param(
     # Only for the links printed at the end (the public demo passes its own URL).
     [string]$WebUrl = 'http://localhost:5180',
     # Only the hiring dossiers (ADR 0018), e.g. on a database that already has the demo requests.
-    [switch]$DossiersOnly
+    [switch]$DossiersOnly,
+    # The public demo shares its accounts: switch off Keycloak's delete-account action there (ADR 0023).
+    [switch]$DisableAccountDeletion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -105,13 +107,37 @@ function Invoke-BackOffice([string]$token, [string]$caseId, [string]$action, $bo
 
 # Users added to the realm file after the realm was first imported (Keycloak skips re-imports):
 # create them through the admin API so an existing local setup needs no reset.
-function Initialize-DemoUser([string]$username, [string]$first, [string]$last, [string]$email, [string]$role, [string]$group) {
+function Get-AdminToken {
     $env = Get-Content $envFile
     $adminUser = ($env | Where-Object { $_ -match '^KEYCLOAK_ADMIN_USER=' }) -replace '^KEYCLOAK_ADMIN_USER=', ''
     $adminPassword = ($env | Where-Object { $_ -match '^KEYCLOAK_ADMIN_PASSWORD=' }) -replace '^KEYCLOAK_ADMIN_PASSWORD=', ''
-    $base = $KeycloakUrl -replace '/realms/.*$', ''
-    $admin = (Invoke-RestMethod -Method Post "$base/realms/master/protocol/openid-connect/token" `
+    (Invoke-RestMethod -Method Post "$($KeycloakUrl -replace '/realms/.*$', '')/realms/master/protocol/openid-connect/token" `
         -Body @{ grant_type = 'password'; client_id = 'admin-cli'; username = $adminUser; password = $adminPassword }).access_token
+}
+
+# Account deletion (ADR 0023): Keycloak's delete_account action, and the delete-account role for citizens. A realm
+# imported before ADR 0023 has neither; the public demo switches the action off (its accounts are shared).
+function Initialize-AccountDeletion([bool]$enabled) {
+    $admin = Get-AdminToken
+    $api = "$($KeycloakUrl -replace '/realms/.*$', '')/admin/realms/civicdesk"
+    $action = Invoke-Api Get "$api/authentication/required-actions/delete_account" $admin
+    if ($action.enabled -ne $enabled) {
+        Write-Host "Setting Keycloak's delete_account action to enabled=$enabled..."
+        $action.enabled = $enabled
+        Invoke-Api Put "$api/authentication/required-actions/delete_account" $admin $action | Out-Null
+    }
+    $composites = Invoke-Api Get "$api/roles/CITIZEN/composites" $admin
+    if ($enabled -and -not ($composites | Where-Object { $_.name -eq 'delete-account' })) {
+        Write-Host 'Letting citizens delete their own account...'
+        $account = (Invoke-Api Get "$api/clients?clientId=account" $admin)[0]
+        $role = Invoke-Api Get "$api/clients/$($account.id)/roles/delete-account" $admin
+        Invoke-Api Post "$api/roles/CITIZEN/composites" $admin @(, $role) | Out-Null
+    }
+}
+
+function Initialize-DemoUser([string]$username, [string]$first, [string]$last, [string]$email, [string]$role, [string]$group) {
+    $admin = Get-AdminToken
+    $base = $KeycloakUrl -replace '/realms/.*$', ''
     $api = "$base/admin/realms/civicdesk"
 
     # A role added to the realm file later (EMPLOYER) is missing from an older import too.
@@ -187,6 +213,7 @@ function New-Photo([string]$path, [string]$caption, [string]$color) {
 
 Initialize-DemoUser 'clerk.lucrari' 'Andrei' 'Munteanu' 'andrei.munteanu@primaria.example.ro' 'CLERK' '/departments/PUBLIC_WORKS'
 Initialize-DemoUser 'employer.nordic' 'Radu' 'Stan' 'radu.stan@nordic-services.example.ro' 'EMPLOYER' ''
+Initialize-AccountDeletion (-not $DisableAccountDeletion)
 
 Write-Host 'Signing in the demo users...'
 $ion = Get-Token 'citizen.ion'
