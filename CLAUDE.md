@@ -32,7 +32,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | `infra/terraform` | Namespace, credentials Secret and Helm release (providers `kubernetes`, `helm`) |
 | `infra/k3d` | Local k3d cluster definition (ingress on host port 8090) |
 | `infra/demo` | Public demo on one server: `install.sh`, nightly `reset.sh` (ADR 0019); Caddyfile in `infra/docker/caddy` |
-| `loadtest` | k6 scripts (`browse.js`, `submit.js`); Prometheus/Grafana provisioning in `infra/docker/loadtest` (ADR 0021) |
+| `loadtest` | k6 scripts (`browse.js`, `submit.js`); Prometheus, Alertmanager and Grafana files in `infra/docker/monitoring` (ADR 0021, 0025) |
 | `contracts` | HTTP contracts between services, checked on both sides (format in `contracts/README.md`, ADR 0022) |
 | `scripts` | PowerShell helpers |
 | `docs/adr` | Architecture Decision Records |
@@ -47,6 +47,7 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 | MinIO | API http://localhost:9000, console http://localhost:9001 | community image `pgsty/minio`; buckets created by `minio-init` |
 | Mailpit | SMTP `localhost:1025`, UI http://localhost:8025 | |
 | Jaeger (optional) | UI http://localhost:16686, OTLP/HTTP `localhost:4318` | `docker compose --profile observability up -d jaeger` |
+| Prometheus / Alertmanager / Grafana (optional) | http://localhost:9090, :9093, :3000 | `--profile monitoring` (or `loadtest`), ADR 0025 |
 
 ## Keycloak realm `civicdesk`
 
@@ -104,6 +105,22 @@ docker compose --profile app up -d --build --wait
 # EMPLOYER + employer.nordic) via the admin API. -DossiersOnly seeds just the dossiers.
 .\scripts\seed-demo.ps1
 ```
+
+### Monitoring (Prometheus, ADR 0025)
+
+```powershell
+docker compose --profile app --profile monitoring up -d   # Grafana http://localhost:3000 ("CivicDesk services")
+```
+
+- Metrics are on a separate port, never behind Caddy or the ingress: case-service `:9081/metrics` (the actuator, so
+  `/health` moved there too: `MANAGEMENT_PORT`), document-service `:9082/metrics`, notification-service `:9083/metrics`
+  (`METRICS_PORT`, 0 = off; the test factories set 0). Prometheus scrapes the compose service names, so the services
+  must run with `--profile app`. RabbitMQ queue depth comes from its `rabbitmq_prometheus` plugin (`:15692`).
+- Business metrics: `CaseMetrics` (gauges read from the database, cached 10 s), `AppMetrics` in each .NET service
+  (prometheus-net counters with explicit `civicdesk_*_total` names; the .NET meters are exported meter-prefixed, e.g.
+  `microsoft_aspnetcore_hosting_http_server_request_duration`). Never put a case id or a person in a label.
+- Alerts: `infra/docker/monitoring/alerts.yml` (check with `promtool check rules`); Alertmanager mails them to
+  `operations@civicdesk.local` in Mailpit. In MockMvc tests the actuator stays on the main port (`IntegrationTest`).
 
 ### Load tests (k6, ADR 0021)
 
@@ -169,7 +186,7 @@ cd services\case-service
 .\mvnw.cmd spring-boot:run               # http://localhost:8081 (reads secrets from ../../.env)
 ```
 
-- Endpoints: `GET /health`, `GET /api/public/request-types[/{code}]` (public); `GET /api/me`;
+- Endpoints: `GET /health` (management port 9081, with `/metrics`), `GET /api/public/request-types[/{code}]` (public); `GET /api/me`;
   `/api/admin/request-types` (ADMIN: GET, POST, PUT with `version`); `/api/cases` (CITIZEN: create draft,
   list, get, `PUT /{id}/form-data`, `POST /{id}/payment` simulated, `POST /{id}/submit`).
 - Request types are data (ADR 0004): form schema and required documents are JSONB, validated by
