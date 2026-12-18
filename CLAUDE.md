@@ -285,7 +285,10 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
   bilingual texts; `EmailDispatcher` sends pending emails over SMTP (Mailpit) with backoff, up to 5
   attempts. API (any role): `GET /api/notifications[?unreadOnly=true]`, `GET /api/notifications/unread-count`,
-  `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. A notification addressed to a
+  `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. Live (ADR 0026): `GET /api/live` is a
+  Server-Sent Events stream of the user's new notifications (ids only; `LiveFeed`, published after commit, per instance),
+  read with fetch + Authorization header; it ends when the token expires. Frontend: `LiveUpdates` (one connection per
+  tab, toast), pages call `useLiveReload(caseId, reload)`. Never wait for `networkidle` in Playwright: the stream stays open. A notification addressed to a
   department + role is visible to users with both; read state is per user. Migrations live in
   `Notifications\Migrations`.
 

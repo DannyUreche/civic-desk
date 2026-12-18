@@ -6,6 +6,7 @@ import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { CardsSkeleton } from '../components/Skeleton'
+import { useLiveReload } from '../hooks/useLiveReload'
 
 /** Inbox of in-app notifications (own ones, plus department ones for heads of department). */
 export function NotificationsPage() {
@@ -15,6 +16,7 @@ export function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [actionError, setActionError] = useState(false)
   const { state, reload } = useAsync((signal) => fetchNotifications(token, unreadOnly, signal), [token, unreadOnly])
+  useLiveReload(null, reload)
 
   const run = async (action: () => Promise<void>) => {
     setActionError(false)

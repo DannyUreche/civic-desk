@@ -7,12 +7,14 @@ import { StatusBadge } from '../components/StatusBadge'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { CardsSkeleton } from '../components/Skeleton'
+import { useLiveReload } from '../hooks/useLiveReload'
 
 export function MyRequestsPage() {
   const { t } = useTranslation()
   const { text, date } = useLocalized()
   const token = useAccessToken()
-  const { state } = useAsync((signal) => fetchMyCases(token, 0, signal), [token])
+  const { state, reload } = useAsync((signal) => fetchMyCases(token, 0, signal), [token])
+  useLiveReload(null, reload)
 
   return (
     <section className="space-y-6">

@@ -14,6 +14,7 @@ import { Timeline } from '../components/Timeline'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { PageSkeleton } from '../components/Skeleton'
+import { useLiveReload } from '../hooks/useLiveReload'
 
 /** A citizen's view of one of their cases: data, documents and timeline. */
 export function CaseDetailPage() {
@@ -30,6 +31,8 @@ export function CaseDetailPage() {
     ])
     return { detail, type, documents }
   }, [token, id])
+  // Another person acted on this case (clerk, head, pre-check): show it without a refresh (ADR 0026).
+  useLiveReload(id, reload)
 
   if (state.status === 'loading') return <PageSkeleton />
   if (state.status === 'error') return <p role="alert">{t('errors.LOAD_FAILED')}</p>

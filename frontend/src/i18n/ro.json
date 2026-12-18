@@ -799,5 +799,10 @@
     "none": "Nicio altă sesizare deschisă din aceeași categorie pe o rază de 30 m.",
     "intro": "Sesizări deschise din aceeași categorie pe o rază de 30 m, probabil aceeași problemă:",
     "howToClose": "Pentru a închide un duplicat, respingeți-l cu un motiv care indică sesizarea păstrată."
+  },
+  "live": {
+    "updated": "Aveți o noutate la o cerere",
+    "updatedNumber": "Noutate la {{number}}",
+    "open": "Deschide"
   }
 }

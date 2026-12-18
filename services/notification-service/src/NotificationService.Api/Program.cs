@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using NotificationService.Api.Auth;
 using NotificationService.Api.Configuration;
-using NotificationService.Api.Observability;
 using NotificationService.Api.Email;
 using NotificationService.Api.Events;
+using NotificationService.Api.Live;
 using NotificationService.Api.Notifications;
+using NotificationService.Api.Observability;
 using NotificationService.Api.Privacy;
 
 // Local development: secrets come from the repository's git-ignored .env file.
@@ -46,6 +47,7 @@ builder.Services.AddDbContext<NotificationsDbContext>(options => options.UseNpgs
 
 // --- Messaging and email ---
 builder.Services.AddScoped<CaseEventProcessor>();
+builder.Services.AddSingleton<LiveFeed>();
 builder.Services.AddScoped<AccountEraser>();
 builder.Services.AddHostedService<RabbitConsumer>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
@@ -108,6 +110,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapNotificationEndpoints();
+app.MapLiveEndpoints();
 app.MapAccountDataEndpoints();
 
 await app.RunAsync();

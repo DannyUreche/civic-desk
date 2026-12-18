@@ -783,5 +783,10 @@
     "none": "No other open report of this category within 30 m.",
     "intro": "Open reports of the same category within 30 m, probably the same problem:",
     "howToClose": "To close a duplicate, reject it with a reason that names the report you keep."
+  },
+  "live": {
+    "updated": "A request of yours has news",
+    "updatedNumber": "News on {{number}}",
+    "open": "Open"
   }
 }

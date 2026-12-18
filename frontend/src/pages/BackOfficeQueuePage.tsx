@@ -13,6 +13,7 @@ import { StatTile } from '../components/StatTile'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
+import { useLiveReload } from '../hooks/useLiveReload'
 
 /** Work lists of a clerk or head of department, sorted by legal due date (ADR 0010). */
 export function BackOfficeQueuePage() {
@@ -24,7 +25,8 @@ export function BackOfficeQueuePage() {
     ? ['APPROVALS', 'UNASSIGNED', 'MINE', 'ALL']
     : ['UNASSIGNED', 'MINE', 'ALL']
   const [scope, setScope] = useState<QueueScope>(scopes[0] ?? 'UNASSIGNED')
-  const { state } = useAsync((signal) => fetchQueue(token, scope, 0, signal), [token, scope])
+  const { state, reload } = useAsync((signal) => fetchQueue(token, scope, 0, signal), [token, scope])
+  useLiveReload(null, reload)
 
   return (
     <section className="space-y-6">
@@ -117,7 +119,8 @@ const ICONS = {
 function Dashboard({ token }: { token: string }) {
   const { t, i18n } = useTranslation()
   const { roles } = useRoles()
-  const { state } = useAsync((signal) => fetchDashboard(token, signal), [token])
+  const { state, reload } = useAsync((signal) => fetchDashboard(token, signal), [token])
+  useLiveReload(null, reload)
 
   if (state.status === 'error') return null
   if (state.status === 'loading') {

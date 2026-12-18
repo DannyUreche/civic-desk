@@ -8,6 +8,7 @@ import { CommandPalette } from './CommandPalette'
 import { DemoBanner } from './DemoAccess'
 import { LanguageToggle } from './LanguageToggle'
 import { navItems, openCommandPalette } from './navigation'
+import { LiveUpdates } from './LiveUpdates'
 import { NotificationBell } from './NotificationBell'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -135,6 +136,7 @@ export function Layout() {
         </div>
       </header>
 
+      {auth.isAuthenticated && <LiveUpdates />}
       <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 focus:outline-none">
         {auth.error && (
           <p role="alert" className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">
