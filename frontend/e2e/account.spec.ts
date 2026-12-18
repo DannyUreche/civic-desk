@@ -2,6 +2,8 @@ import { expect, expectAccessible, login, t, test } from './support.ts'
 
 /** The citizen's data rights (ADR 0023). Only the panels are checked: erasing would delete a shared demo user. */
 test('a citizen can download their data and sees what erasure deletes and keeps', async ({ page }) => {
+  // The export calls all three services: on a freshly started stack the first calls are slow.
+  test.slow()
   await login(page, 'citizen.maria')
   await page.goto('/account')
 

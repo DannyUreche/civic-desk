@@ -64,6 +64,8 @@ test('a clerk of the tax department reviews the pre-check and approves', async (
 })
 
 test('the citizen downloads the certificate and it verifies as genuine', async ({ page }, testInfo) => {
+  // Waiting for the asynchronous certificate can take most of the default timeout on a cold stack.
+  test.slow()
   await login(page, 'citizen.ion')
   await page.goto(`/citizen/cases/${request.id}`)
 
