@@ -26,6 +26,8 @@ certificate that anyone can verify by its QR code.
 - **Jobs (dossiers)**: an employer lists the documents a hiring file needs and the rules for each (issued in
   the last 3 months, still valid, at most 2 pages, in the candidate's name). Candidates upload them and an
   agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
+- **Live updates**: a clerk's decision or request for information appears on the citizen's screen within
+  seconds, and new requests appear in the clerks' queue, without a refresh (Server-Sent Events).
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -91,6 +93,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0023](docs/adr/0023-citizen-data-export-and-erasure.md) | GDPR: each service exports its own part of a citizen's data; erasure deletes drafts, keeps submitted requests (legal records), then Keycloak deletes the login |
 | [0024](docs/adr/0024-supporting-issue-reports-instead-of-duplicates.md) | Duplicate issue reports: show open reports within 30 m while filing, let citizens support one; clerks see supporters and similar reports, no merge |
 | [0025](docs/adr/0025-metrics-and-alerts.md) | Prometheus metrics on a separate port per service, business gauges, alert rules e-mailed by Alertmanager, a Grafana dashboard |
+| [0026](docs/adr/0026-live-updates-with-server-sent-events.md) | Live updates: notification-service pushes new notifications over SSE (fetch + bearer token), pages reload what changed |
 
 ## Running it
 
