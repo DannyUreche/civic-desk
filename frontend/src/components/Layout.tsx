@@ -10,6 +10,7 @@ import { LanguageToggle } from './LanguageToggle'
 import { navItems, openCommandPalette } from './navigation'
 import { LiveUpdates } from './LiveUpdates'
 import { NotificationBell } from './NotificationBell'
+import { OfflineBanner } from './OfflineBanner'
 import { ThemeToggle } from './ThemeToggle'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -136,6 +137,7 @@ export function Layout() {
         </div>
       </header>
 
+      <OfflineBanner />
       {auth.isAuthenticated && <LiveUpdates />}
       <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 focus:outline-none">
         {auth.error && (

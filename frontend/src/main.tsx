@@ -4,6 +4,7 @@ import { AuthProvider } from 'react-oidc-context'
 import { BrowserRouter } from 'react-router'
 import { App } from './App'
 import { oidcConfig } from './auth/oidcConfig'
+import { registerServiceWorker } from './pwa'
 import './i18n'
 import './index.css'
 
@@ -19,3 +20,5 @@ createRoot(root).render(
     </AuthProvider>
   </StrictMode>,
 )
+
+registerServiceWorker()

@@ -950,5 +950,8 @@
     },
     "underHour": "sub 1 h",
     "underDay": "sub o zi"
+  },
+  "offline": {
+    "banner": "Sunteți offline. Paginile publice deschise înainte rămân disponibile; trimiterea cererilor așteaptă revenirea conexiunii."
   }
 }

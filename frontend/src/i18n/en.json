@@ -931,5 +931,8 @@
     },
     "underHour": "under 1 h",
     "underDay": "under a day"
+  },
+  "offline": {
+    "banner": "You are offline. Public pages opened before stay available; sending requests waits for the connection."
   }
 }

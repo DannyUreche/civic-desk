@@ -347,6 +347,9 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   use `components/Skeleton`; numbers count up with `useCountUp` (screen readers get the final value). Ctrl+K opens
   `CommandPalette` (pages from `components/navigation.ts`, theme, language, a registration number -> `/track?number=`).
   Uploads use `FileDropZone`; a dossier upload shows `AgentSteps` (only the rules the requirement has).
+- PWA (ADR 0033): `public/manifest.webmanifest`, icons in `public/icons/`, hand-written `public/sw.js` registered in
+  production builds only (`src/pwa.ts`); it never caches requests with a token or non-GET; bump `VERSION` when changing it.
+  `OfflineBanner` (`useOnline`) shows when offline.
 - Security headers (`nginx/default.conf.template`): CSP built from the `/config.js` URLs (`script-src 'self'`,
   `style-src 'self'`: never add inline `<script>` or `style` attributes; React `style={{}}` is fine), Permissions-Policy,
   COOP. `e2e/support.ts` exports a `test` that fails on CSP violations: specs import `test`/`expect` from there.
