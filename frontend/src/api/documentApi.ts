@@ -55,3 +55,21 @@ async function saveFrom(url: string, token: string, fileName: string): Promise<v
   link.click()
   URL.revokeObjectURL(objectUrl)
 }
+
+/** What document-service read from an identity card (ADR 0027); any field may be missing. */
+export interface IdCardData {
+  lastName: string | null
+  firstName: string | null
+  cnp: string | null
+  birthDate: string | null
+  address: string | null
+  expiresOn: string | null
+  expired: boolean
+}
+
+/** Reads an identity card for form auto-fill. The file is not stored. */
+export async function readIdCard(token: string, file: File): Promise<IdCardData> {
+  const body = new FormData()
+  body.append('file', file)
+  return (await request<{ data: IdCardData }>(api, '/api/documents/read-id', { method: 'POST', token, body })).data
+}

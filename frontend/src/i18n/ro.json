@@ -804,5 +804,15 @@
     "updated": "Aveți o noutate la o cerere",
     "updatedNumber": "Noutate la {{number}}",
     "open": "Deschide"
+  },
+  "autofill": {
+    "title": "Completați din buletin",
+    "intro": "Încărcați o fotografie sau o scanare a cărții de identitate și completăm câmpurile pe care le putem citi. Fișierul este citit o singură dată și nu este păstrat; verificați valorile înainte de a continua.",
+    "choose": "Alegeți sau trageți aici cartea de identitate",
+    "reading": "Citim cartea de identitate…",
+    "filled": "Am completat: {{fields}}. Vă rugăm să le verificați.",
+    "nothing": "Nu am putut citi niciun câmp din acest fișier. Încercați o fotografie mai clară sau completați manual.",
+    "expired": "Această carte de identitate a expirat pe {{date}}. Primăria poate cere un act valabil.",
+    "otherName": "Numele de pe carte nu este numele contului dumneavoastră. Cererile se depun în nume propriu."
   }
 }

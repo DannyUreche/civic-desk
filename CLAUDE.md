@@ -276,6 +276,10 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   Advisory: only a missing required document blocks submit. Employers see applications only once submitted.
   API: `/api/public/dossiers[/{code}]`, `/api/employer/dossiers[/{id}[/publish|/close|/applications]]`,
   `/api/employer/applications/{id}`, `/api/dossier-applications[/{id}[/files|/submit]]`. Tables `dossier*`.
+- Auto-fill (ADR 0027, `Autofill/`): `POST /api/documents/read-id` (CITIZEN, 10/min) reads an identity card with
+  `TextExtractor` + `IdCardReader` (names, CNP with checksum, birth date from the CNP, address, expiry) and stores
+  nothing. The wizard offers it when the form has a field named `cnp`, `address`, `firstName`, `lastName` or `fullName`
+  (`forms/idCardFields.ts`); only empty fields are filled.
 - Citizen assistant (ADR 0020, document-service, `Assistant/`): `POST /api/public/assistant` {question (max 500),
   language} -> {answer, services, source}; anonymous, 10/min per client. Grounded in the catalog read from case-service
   on each call. `ClaudeAssistant` (JSON schema, codes filtered against the catalog) when a key is set, else and on

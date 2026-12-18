@@ -7,7 +7,9 @@ import { ApiError, type FieldError } from '../api/http'
 import type { CaseDetail, FormData, FormValue, RequestType, StoredDocument, SubmitResult } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { DocumentUploader } from '../components/DocumentUploader'
+import { IdCardAutofill } from '../components/IdCardAutofill'
 import { NearbyIssues } from '../components/NearbyIssues'
+import { canAutofill } from '../forms/idCardFields'
 import { DynamicForm } from '../forms/DynamicForm'
 import { fieldId } from '../forms/fieldId'
 import { ErrorSummary } from '../forms/ErrorSummary'
@@ -225,6 +227,14 @@ function Wizard({ type }: { type: RequestType }) {
           <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-red-800">
             {message}
           </p>
+        )}
+
+        {step === 'details' && canAutofill(type.formSchema.fields) && (
+          <IdCardAutofill
+            fields={type.formSchema.fields}
+            values={values}
+            onFill={(patch) => setValues((v) => ({ ...v, ...patch }))}
+          />
         )}
 
         {step === 'details' && (

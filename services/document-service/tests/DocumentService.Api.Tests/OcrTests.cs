@@ -22,5 +22,10 @@ public sealed class OcrTests
         Assert.Contains("1960101330019", FieldExtractor.Numbers(result.Text));
         Assert.Equal(new DateOnly(2031, 5, 12), FieldExtractor.ExpiryDate(result.Text));
         Assert.True(FieldExtractor.ContainsName(result.Text, "Ion Popescu"));
+
+        // Form auto-fill (ADR 0027) reads the same scan.
+        var card = DocumentService.Api.Autofill.IdCardReader.Read(result.Text, new DateOnly(2026, 12, 18));
+        Assert.Equal(("Popescu", "Ion", "1960101330019"), (card.LastName, card.FirstName, card.Cnp));
+        Assert.Equal("Str. Marasti 5, Suceava", card.Address);
     }
 }

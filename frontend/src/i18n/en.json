@@ -788,5 +788,15 @@
     "updated": "A request of yours has news",
     "updatedNumber": "News on {{number}}",
     "open": "Open"
+  },
+  "autofill": {
+    "title": "Fill in from your identity card",
+    "intro": "Upload a photo or scan of your identity card and we fill in the fields we can read. The file is read once and not kept; check the values before you continue.",
+    "choose": "Choose or drop your identity card",
+    "reading": "Reading the card…",
+    "filled": "Filled in: {{fields}}. Please check them.",
+    "nothing": "We could not read any field from this file. Try a sharper photo or fill in the form yourself.",
+    "expired": "This identity card expired on {{date}}. The city hall may ask for a valid one.",
+    "otherName": "The name on the card is not the name of your account. Requests are made in your own name."
   }
 }

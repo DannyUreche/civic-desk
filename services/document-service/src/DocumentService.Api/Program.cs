@@ -6,6 +6,7 @@ using Amazon.Runtime;
 using Amazon.S3;
 using DocumentService.Api.Assistant;
 using DocumentService.Api.Auth;
+using DocumentService.Api.Autofill;
 using DocumentService.Api.Cases;
 using DocumentService.Api.Certificates;
 using DocumentService.Api.Messaging;
@@ -137,6 +138,7 @@ else
 }
 
 builder.Services.AddAssistantRateLimit();
+builder.Services.AddAutofillRateLimit();
 
 // --- case-service client ---
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>
@@ -219,6 +221,7 @@ app.MapPreCheckEndpoints();
 app.MapCertificateEndpoints();
 app.MapDossierEndpoints();
 app.MapAssistantEndpoints();
+app.MapAutofillEndpoints();
 app.MapAccountDataEndpoints();
 
 await app.RunAsync();

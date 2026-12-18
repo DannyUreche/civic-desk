@@ -28,6 +28,8 @@ certificate that anyone can verify by its QR code.
   agent checks every file on upload, telling them in plain words what is wrong or missing before they send it.
 - **Live updates**: a clerk's decision or request for information appears on the citizen's screen within
   seconds, and new requests appear in the clerks' queue, without a refresh (Server-Sent Events).
+- **Forms that fill themselves**: upload your identity card and the CNP and address are read for you (OCR,
+  checksum-validated, nothing stored), with a warning if the card has expired or is someone else's.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -94,6 +96,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0024](docs/adr/0024-supporting-issue-reports-instead-of-duplicates.md) | Duplicate issue reports: show open reports within 30 m while filing, let citizens support one; clerks see supporters and similar reports, no merge |
 | [0025](docs/adr/0025-metrics-and-alerts.md) | Prometheus metrics on a separate port per service, business gauges, alert rules e-mailed by Alertmanager, a Grafana dashboard |
 | [0026](docs/adr/0026-live-updates-with-server-sent-events.md) | Live updates: notification-service pushes new notifications over SSE (fetch + bearer token), pages reload what changed |
+| [0027](docs/adr/0027-form-auto-fill-from-an-identity-card.md) | Form auto-fill: document-service reads the identity card (OCR + rules, nothing stored), forms opt in by field names |
 
 ## Running it
 
