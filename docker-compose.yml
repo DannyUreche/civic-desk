@@ -123,7 +123,7 @@ services:
       start_period: 120s
 
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35
     ports:
       - "1025:1025"
       - "8025:8025"
