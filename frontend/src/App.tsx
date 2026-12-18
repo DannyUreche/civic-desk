@@ -5,9 +5,11 @@ import { AccountPage } from './pages/AccountPage'
 import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminRequestTypesPage } from './pages/AdminRequestTypesPage'
 import { ApplicationPage } from './pages/ApplicationPage'
+import { AppointmentsPage } from './pages/AppointmentsPage'
 import { BackOfficeCasePage } from './pages/BackOfficeCasePage'
 import { BackOfficeQueuePage } from './pages/BackOfficeQueuePage'
 import { CaseDetailPage } from './pages/CaseDetailPage'
+import { CounterPage } from './pages/CounterPage'
 import { DossierPage } from './pages/DossierPage'
 import { DossiersPage } from './pages/DossiersPage'
 import { EmployerApplicationPage } from './pages/EmployerApplicationPage'
@@ -96,6 +98,22 @@ export function App() {
           element={
             <RequireRole anyOf={['CITIZEN']}>
               <CaseDetailPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="appointments"
+          element={
+            <RequireRole anyOf={['CITIZEN']}>
+              <AppointmentsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="counter"
+          element={
+            <RequireRole anyOf={['CLERK', 'HEAD_OF_DEPARTMENT']}>
+              <CounterPage />
             </RequireRole>
           }
         />

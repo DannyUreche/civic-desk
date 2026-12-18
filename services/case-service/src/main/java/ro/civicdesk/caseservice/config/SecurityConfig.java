@@ -35,7 +35,7 @@ public class SecurityConfig {
                         // Public status check with registration number + access code (rate limited).
                         .requestMatchers(HttpMethod.POST, "/api/public/cases/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/cases/**").hasRole("CITIZEN")
+                        .requestMatchers("/api/cases/**", "/api/appointments/**").hasRole("CITIZEN")
                         .requestMatchers("/api/back-office/**").hasAnyRole("CLERK", "HEAD_OF_DEPARTMENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2

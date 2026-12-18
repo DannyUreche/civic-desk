@@ -17,7 +17,9 @@
     "verify": "Verifică un certificat",
     "dossiers": "Angajări",
     "employer": "Dosarele firmei",
-    "issues": "Sesizări"
+    "issues": "Sesizări",
+    "appointments": "Programări",
+    "counter": "Ghișeu"
   },
   "language": {
     "label": "Limba",
@@ -265,7 +267,13 @@
     "NO_REQUIRED_DOCUMENT": "Cel puțin un document trebuie să fie obligatoriu.",
     "DEADLINE_IN_PAST": "Termenul nu poate fi în trecut.",
     "ERASURE_DISABLED": "Ștergerea conturilor este dezactivată pe această instalare.",
-    "STAFF_ACCOUNT": "Conturile angajaților primăriei sunt închise de un administrator."
+    "STAFF_ACCOUNT": "Conturile angajaților primăriei sunt închise de un administrator.",
+    "SLOT_FULL": "Toate ghișeele sunt ocupate la această oră. Alegeți alt interval.",
+    "ALREADY_BOOKED": "Aveți deja o programare la această oră.",
+    "TOO_MANY_APPOINTMENTS": "Puteți avea cel mult 3 programări viitoare.",
+    "APPOINTMENT_PAST": "Programarea a început deja și nu mai poate fi anulată.",
+    "SLOT_UNAVAILABLE": "Intervalul ales nu mai este disponibil.",
+    "UNKNOWN_CASE": "Cererea aleasă nu a fost găsită."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -832,5 +840,44 @@
       "intro": "Pentru a putea soluționa cererea, vă rugăm să verificați și să completați următoarele:",
       "closing": "Vă mulțumim!"
     }
+  },
+  "appointments": {
+    "title": "Programare la ghișeu",
+    "intro": "Alegeți departamentul, ziua și ora. Fiecare interval are un număr limitat de ghișee, iar un loc rezervat nu poate fi dat altcuiva.",
+    "department": "Departament",
+    "day": "Ziua",
+    "time": "Ora",
+    "free_one": "{{count}} loc liber",
+    "free_few": "{{count}} locuri libere",
+    "free_other": "{{count}} de locuri libere",
+    "full": "ocupat",
+    "noSlots": "Nu mai sunt intervale disponibile în această zi.",
+    "case": "Cererea la care se referă (opțional)",
+    "noCase": "Nicio cerere anume",
+    "topic": "Motivul vizitei (opțional)",
+    "pickTime": "Alegeți o oră",
+    "bookAt": "Programează-mă la {{time}}",
+    "booked": "Programarea a fost făcută. Codul ei: {{reference}}",
+    "desk": "ghișeul {{desk}}",
+    "mine": "Programările mele",
+    "none": "Nu aveți programări viitoare.",
+    "cancel": "Anulează programarea",
+    "forThisRequest": "Programare la ghișeu pentru această cerere",
+    "departments": {
+      "TAX": "Taxe și impozite",
+      "URBANISM": "Urbanism",
+      "PUBLIC_WORKS": "Lucrări publice"
+    }
+  },
+  "counter": {
+    "title": "Programări la ghișeu",
+    "intro": "Cetățenii programați în ziua aleasă la ghișeele departamentelor dumneavoastră.",
+    "day": "Ziua",
+    "none": "Nicio programare în această zi.",
+    "time": "Ora",
+    "desk": "Ghișeu",
+    "citizen": "Cetățean",
+    "topic": "Motiv",
+    "reference": "Cod"
   }
 }

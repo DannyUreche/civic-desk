@@ -47,6 +47,16 @@ export function CaseDetailPage() {
         <h1 className="page-title">{text(detail.requestTypeName)}</h1>
         <StatusBadge status={detail.status} />
       </div>
+      {detail.registrationNumber && (
+        <p>
+          <Link
+            to={`/appointments?case=${detail.id}&department=${detail.department}`}
+            className="text-brand-900 underline"
+          >
+            {t('appointments.forThisRequest')}
+          </Link>
+        </p>
+      )}
 
       {detail.status === 'NEEDS_INFO' && (
         <InfoRequestPanel token={token} detail={detail} type={type} documents={documents ?? []} onDone={reload} />

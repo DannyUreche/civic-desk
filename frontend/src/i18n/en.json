@@ -17,7 +17,9 @@
     "verify": "Verify a certificate",
     "dossiers": "Jobs",
     "employer": "Our dossiers",
-    "issues": "Reported issues"
+    "issues": "Reported issues",
+    "appointments": "Appointments",
+    "counter": "Counter"
   },
   "language": {
     "label": "Language",
@@ -262,7 +264,13 @@
     "NO_REQUIRED_DOCUMENT": "At least one document must be required.",
     "DEADLINE_IN_PAST": "The deadline cannot be in the past.",
     "ERASURE_DISABLED": "Deleting accounts is turned off on this installation.",
-    "STAFF_ACCOUNT": "City hall staff accounts are closed by an administrator."
+    "STAFF_ACCOUNT": "City hall staff accounts are closed by an administrator.",
+    "SLOT_FULL": "Every desk is booked at this time. Please choose another slot.",
+    "ALREADY_BOOKED": "You already have an appointment at this time.",
+    "TOO_MANY_APPOINTMENTS": "You can have at most 3 upcoming appointments.",
+    "APPOINTMENT_PAST": "The appointment has already started and can no longer be cancelled.",
+    "SLOT_UNAVAILABLE": "The chosen slot is no longer available.",
+    "UNKNOWN_CASE": "The chosen request was not found."
   },
   "status": {
     "DRAFT": "Draft",
@@ -816,5 +824,43 @@
       "intro": "To process your request, please check and complete the following:",
       "closing": "Thank you!"
     }
+  },
+  "appointments": {
+    "title": "Book a counter visit",
+    "intro": "Choose the department, the day and the time. Each slot has a limited number of desks, and a booked place cannot be given to someone else.",
+    "department": "Department",
+    "day": "Day",
+    "time": "Time",
+    "free_one": "{{count}} place free",
+    "free_other": "{{count}} places free",
+    "full": "full",
+    "noSlots": "No more slots are available on this day.",
+    "case": "The request it is about (optional)",
+    "noCase": "No particular request",
+    "topic": "Reason for the visit (optional)",
+    "pickTime": "Choose a time",
+    "bookAt": "Book me at {{time}}",
+    "booked": "Your appointment is booked. Its code: {{reference}}",
+    "desk": "desk {{desk}}",
+    "mine": "My appointments",
+    "none": "You have no upcoming appointments.",
+    "cancel": "Cancel the appointment",
+    "forThisRequest": "Book a counter visit about this request",
+    "departments": {
+      "TAX": "Taxes",
+      "URBANISM": "Urbanism",
+      "PUBLIC_WORKS": "Public works"
+    }
+  },
+  "counter": {
+    "title": "Counter appointments",
+    "intro": "Citizens booked on the chosen day at the counters of your departments.",
+    "day": "Day",
+    "none": "No appointments on this day.",
+    "time": "Time",
+    "desk": "Desk",
+    "citizen": "Citizen",
+    "topic": "Reason",
+    "reference": "Code"
   }
 }

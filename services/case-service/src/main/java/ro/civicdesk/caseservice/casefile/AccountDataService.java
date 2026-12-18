@@ -12,6 +12,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ro.civicdesk.caseservice.appointment.AppointmentService;
+import ro.civicdesk.caseservice.appointment.AppointmentService.Appointment;
 import ro.civicdesk.caseservice.audit.Actor;
 import ro.civicdesk.caseservice.audit.AuditLog;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseDetail;
@@ -31,15 +33,17 @@ public class AccountDataService {
     private static final Set<String> STAFF_ROLES = Set.of("CLERK", "HEAD_OF_DEPARTMENT", "ADMIN");
 
     private final CaseService cases;
+    private final AppointmentService appointments;
     private final JdbcClient jdbc;
     private final AuditLog auditLog;
     private final OutboxWriter outbox;
     private final Clock clock;
     private final boolean erasureEnabled;
 
-    public AccountDataService(CaseService cases, JdbcClient jdbc, AuditLog auditLog, OutboxWriter outbox, Clock clock,
+    public AccountDataService(CaseService cases, AppointmentService appointments, JdbcClient jdbc, AuditLog auditLog, OutboxWriter outbox, Clock clock,
             @Value("${civicdesk.account-erasure.enabled:true}") boolean erasureEnabled) {
         this.cases = cases;
+        this.appointments = appointments;
         this.jdbc = jdbc;
         this.auditLog = auditLog;
         this.outbox = outbox;
@@ -55,7 +59,7 @@ public class AccountDataService {
     }
 
     public record CaseExport(Instant exportedAt, Account account, List<CaseDetail> cases,
-            List<SupportedIssue> supportedIssues) {
+            List<SupportedIssue> supportedIssues, List<Appointment> appointments) {
     }
 
     public record ErasureResult(int draftsDeleted, int requestsKept) {
@@ -71,11 +75,12 @@ public class AccountDataService {
                         .param("me", user.id())
                         .query((rs, row) -> new SupportedIssue(rs.getObject("case_id", UUID.class),
                                 rs.getTimestamp("supported_at").toInstant()))
-                        .list());
+                        .list(),
+                appointments.mine(user));
     }
 
     /**
-     * Deletes the citizen's drafts and their support of other reports, and announces {@code account.erased}, so document-service and
+     * Deletes the citizen's drafts, appointments and support of other reports, and announces {@code account.erased}, so document-service and
      * notification-service delete what they hold. The Keycloak account is deleted afterwards by its user.
      */
     @Transactional
@@ -87,6 +92,7 @@ public class AccountDataService {
             throw new ConflictException("STAFF_ACCOUNT", "Staff accounts are closed by an administrator");
         }
         jdbc.sql("DELETE FROM issue_support WHERE supporter_id = :me").param("me", user.id()).update();
+        appointments.eraseAll(user);
         jdbc.sql("""
                 DELETE FROM case_event WHERE case_id IN
                     (SELECT id FROM civic_case WHERE applicant_id = :me AND status = 'DRAFT')
