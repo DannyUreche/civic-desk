@@ -44,6 +44,8 @@ certificate that anyone can verify by its QR code.
   and nothing personal is ever cached.
 - **Supply-chain checks**: every image ships with an SBOM, and CI fails on known fixable HIGH/CRITICAL
   vulnerabilities, also weekly without a commit.
+- **Resilience test**: CI stops RabbitMQ, submits requests, starts it again and checks that every notification and
+  pre-check still happens exactly once.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -118,6 +120,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0032](docs/adr/0032-process-analytics.md) | Process analytics: phases derived from case events, medians per phase for heads |
 | [0033](docs/adr/0033-installable-web-app.md) | Installable web app: manifest and a service worker that caches only the shell and public data |
 | [0034](docs/adr/0034-supply-chain-checks.md) | Supply-chain checks: CycloneDX SBOM and Trivy scan per image, weekly CI run |
+| [0035](docs/adr/0035-resilience-test.md) | Resilience test: a broker outage during submissions loses no event, checked end to end |
 
 ## Running it
 

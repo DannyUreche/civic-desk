@@ -153,7 +153,7 @@ kubectl -n civicdesk get pods
   from `.env`; the chart only references it. Terraform state is local and git-ignored (it holds secrets).
 - Supply chain (ADR 0034): CI writes a CycloneDX SBOM per image and fails on fixable HIGH/CRITICAL vulnerabilities (Trivy;
   accepted ones in `.trivyignore`); CI also runs weekly. Runtime stages upgrade OS packages; case-service pins
-  `rabbit-amqp-client.version`. Local scan: `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy image <image>`.
+  `rabbit-amqp-client.version`. Local scan: `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image <image>`.
 - Images: multi-stage Dockerfiles, non-root numeric users (namespace enforces Pod Security `restricted`).
   The .NET images build from the repository root (`docker build -f services/<svc>/Dockerfile .`) for the
   shared `.editorconfig`; document-service links Ubuntu's Tesseract/Leptonica for OCR.
@@ -334,6 +334,8 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   `/employer` (dossier list, editor, candidates), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
   `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
+- Resilience (ADR 0035): `E2E_CHAOS=1 npx playwright test e2e/resilience.spec.ts` stops RabbitMQ with docker compose,
+  submits requests, starts it again and expects each notification and pre-check exactly once (CI runs it after e2e).
 - End-to-end tests (`e2e/`, not part of `npm test`): one serial journey (citizen -> clerk -> certificate ->
   tracking) plus public pages; login through the real Keycloak page; password from `E2E_PASSWORD` or the
   repository `.env`; texts read from `src/i18n/ro.json`. Every visited page runs axe-core (WCAG 2.2 A/AA):

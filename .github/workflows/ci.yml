@@ -229,6 +229,12 @@ jobs:
       - name: End-to-end tests
         working-directory: frontend
         run: npm run e2e
+      # Stops RabbitMQ, submits requests, starts it again: every event must still arrive exactly once (ADR 0035).
+      - name: Resilience test (message broker outage)
+        working-directory: frontend
+        env:
+          E2E_CHAOS: '1'
+        run: npx playwright test e2e/resilience.spec.ts
       # Passive security scan of the running web app. Accepted findings are listed in .zap/rules.tsv;
       # any other warning fails the job.
       - name: Security scan (OWASP ZAP baseline)
