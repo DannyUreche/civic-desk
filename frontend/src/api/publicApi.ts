@@ -22,6 +22,9 @@ export interface CertificateVerification {
   holderInitials: string
   issuedAt: string
   sha256: string
+  /** Who signed the PDF (ADR 0030); null for certificates issued before signing. */
+  signerSubject: string | null
+  signerFingerprint: string | null
 }
 
 /** POST so the access code stays out of URLs and logs. */

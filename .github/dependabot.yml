@@ -21,6 +21,10 @@ updates:
     groups:
       nuget-minor:
         update-types: [minor, patch]
+    ignore:
+      # PDFsharp 6.5 moved from MIT to AGPL-3.0, which proprietary code cannot use (ADR 0030): stay on 6.2.x.
+      - dependency-name: PDFsharp
+        versions: ['>= 6.3']
 
   - package-ecosystem: npm
     directory: /frontend

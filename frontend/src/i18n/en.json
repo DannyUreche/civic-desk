@@ -448,7 +448,11 @@
     "fileLabel": "Also check the PDF file (optional)",
     "fileHint": "The file is not uploaded anywhere: its fingerprint is computed in your browser and compared with the issued certificate.",
     "fileMatch": "The file is identical to the issued certificate.",
-    "fileMismatch": "The file differs from the issued certificate (it was changed or is another document)."
+    "fileMismatch": "The file differs from the issued certificate (it was changed or is another document).",
+    "signedBy": "Digitally signed by",
+    "fingerprint": "Signing certificate fingerprint (SHA-256)",
+    "signatureHint": "The PDF is digitally signed: a PDF reader (Adobe Acrobat, for example) shows in its signature panel whether the file changed after it was issued.",
+    "signingCertificate": "Download the signing certificate (.pem)"
   },
   "certificate": {
     "title": "Your certificate is ready",

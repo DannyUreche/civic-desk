@@ -120,6 +120,13 @@ builder.Services.AddHostedService<CaseSubmittedConsumer>();
 // --- Certificates (ADR 0014) ---
 builder.Services.Configure<CertificateOptions>(builder.Configuration.GetSection(CertificateOptions.Section));
 builder.Services.AddScoped<CertificateIssuer>();
+builder.Services.Configure<CertificateSigningOptions>(builder.Configuration.GetSection(CertificateSigningOptions.Section));
+builder.Services.PostConfigure<CertificateSigningOptions>(signing =>
+{
+    signing.Key ??= builder.Configuration["CERTIFICATE_SIGNING_KEY"];
+    signing.Password ??= builder.Configuration["CERTIFICATE_SIGNING_PASSWORD"];
+});
+builder.Services.AddSingleton<CertificateSigner>();
 builder.Services.AddHostedService<CaseApprovedConsumer>();
 
 // --- The citizen's own data: export and erasure (ADR 0023) ---

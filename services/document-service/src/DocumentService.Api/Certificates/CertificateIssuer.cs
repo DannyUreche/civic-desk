@@ -9,11 +9,12 @@ using Npgsql;
 namespace DocumentService.Api.Certificates;
 
 /// <summary>
-/// Issues the certificate of an approved case once (unique case id): renders the PDF, stores it in
+/// Issues the certificate of an approved case once (unique case id): renders and signs the PDF, stores it in
 /// object storage, then records its fingerprint. A redelivered case.approved finds it and does nothing.
 /// </summary>
 public sealed class CertificateIssuer(
-    DocumentsDbContext db, IDocumentStorage storage, IOptions<CertificateOptions> options, TimeProvider time)
+    DocumentsDbContext db, IDocumentStorage storage, CertificateSigner signer, IOptions<CertificateOptions> options,
+    TimeProvider time)
 {
     /// <summary>No 0/O, 1/I/L: easy to type from paper.</summary>
     private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -40,7 +41,7 @@ public sealed class CertificateIssuer(
             code,
             $"{settings.WebAppUrl.TrimEnd('/')}/verify/{code}");
 
-        var pdf = CertificatePdf.Render(content);
+        var pdf = signer.Sign(CertificatePdf.Render(content), $"Certificate {content.CertificateNumber}");
         var key = $"certificates/{approved.CaseId}/{content.CertificateNumber}.pdf";
         using (var stream = new MemoryStream(pdf))
         {
@@ -63,6 +64,8 @@ public sealed class CertificateIssuer(
             Sha256 = Convert.ToHexStringLower(SHA256.HashData(pdf)),
             SizeBytes = pdf.Length,
             ObjectKey = key,
+            SignerSubject = signer.Signer.Subject,
+            SignerFingerprint = signer.Signer.Fingerprint,
         };
         db.Certificates.Add(certificate);
         try

@@ -62,6 +62,8 @@ describe('public pages', () => {
       holderInitials: 'I. P.',
       issuedAt: '2026-12-09T10:00:00Z',
       sha256: await publicApi.sha256Hex(file),
+      signerSubject: 'CivicDesk certificate signing',
+      signerFingerprint: 'ab'.repeat(32),
     })
     render(
       <MemoryRouter initialEntries={['/verify/K7QM2XPRT9WD']}>
@@ -73,6 +75,11 @@ describe('public pages', () => {
 
     expect(await screen.findByText('✓ Authentic certificate, issued through CivicDesk.')).toBeInTheDocument()
     expect(screen.getByText('I. P.')).toBeInTheDocument()
+    expect(screen.getByText('CivicDesk certificate signing')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /signing certificate/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/api/public/certificates/signing-certificate'),
+    )
 
     await userEvent.upload(screen.getByLabelText('Also check the PDF file (optional)'), file)
     expect(await screen.findByText('✓ The file is identical to the issued certificate.')).toBeInTheDocument()

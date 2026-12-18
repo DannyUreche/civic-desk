@@ -79,3 +79,12 @@ public sealed class CertificateOptions
     /// <summary>Fictional issuer: a demo must never look like a document of a real authority.</summary>
     public string IssuerName { get; set; } = "Primăria Municipiului Exemplu (demonstrație CivicDesk)";
 }
+
+/// <summary>The key that signs certificates (ADR 0030): a base64 PKCS#12 file and its password, from the environment.</summary>
+public sealed class CertificateSigningOptions
+{
+    public const string Section = "CertificateSigning";
+
+    public string? Key { get; set; }
+    public string? Password { get; set; }
+}

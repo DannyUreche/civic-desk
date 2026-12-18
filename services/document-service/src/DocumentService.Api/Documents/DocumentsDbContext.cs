@@ -83,6 +83,8 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
             entity.Property(c => c.Sha256).HasColumnName("sha256").HasMaxLength(64);
             entity.Property(c => c.SizeBytes).HasColumnName("size_bytes");
             entity.Property(c => c.ObjectKey).HasColumnName("object_key").HasMaxLength(300);
+            entity.Property(c => c.SignerSubject).HasColumnName("signer_subject").HasMaxLength(300);
+            entity.Property(c => c.SignerFingerprint).HasColumnName("signer_fingerprint").HasMaxLength(64);
             // One certificate per case: a redelivered case.approved cannot issue a second one.
             entity.HasIndex(c => c.CaseId).IsUnique();
             entity.HasIndex(c => c.VerificationCode).IsUnique();

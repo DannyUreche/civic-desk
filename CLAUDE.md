@@ -273,7 +273,9 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
 - Certificates (ADR 0014, document-service): `case.approved` (queue `document-service.case-approved`) issues
   one PDF per case (QuestPDF + QRCoder, fictional issuer and a "no legal value" notice), stored in MinIO
   with its SHA-256. Citizen: `GET /api/certificates?caseId=`, `GET /api/certificates/{id}/content`. Public,
-  rate limited: `GET /api/public/certificates/{code}` (initials only). Consumers share `Messaging/CaseEventConsumer`.
+  rate limited: `GET /api/public/certificates/{code}` (initials only). PDFs are signed (ADR 0030, `CertificateSigner`, PDFsharp
+  pinned to 6.2.x: 6.5 is AGPL) with `CERTIFICATE_SIGNING_KEY`/`_PASSWORD` or a temporary key; signer shown on `/verify`,
+  PEM at `/api/public/certificates/signing-certificate`. Consumers share `Messaging/CaseEventConsumer`.
 - Dossiers (ADR 0018, document-service, `Dossiers/`): an `EMPLOYER` lists the documents it needs (kind + rules:
   issued within N months, valid, max pages, candidate's name); citizens apply and upload one file per requirement.
   `DossierChecker` checks each file on upload (text/OCR, kind via `IDossierClassifier` = Claude or keyword rules,

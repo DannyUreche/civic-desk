@@ -21,4 +21,8 @@ public sealed class Certificate
     public required string Sha256 { get; init; }
     public long SizeBytes { get; init; }
     public required string ObjectKey { get; init; }
+    /// <summary>Who signed the PDF (ADR 0030); null for certificates issued before signing existed.</summary>
+    public string? SignerSubject { get; init; }
+    /// <summary>SHA-256 of the signing certificate, so a reader can compare it with the one in the PDF.</summary>
+    public string? SignerFingerprint { get; init; }
 }

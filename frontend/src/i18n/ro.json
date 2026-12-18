@@ -454,7 +454,11 @@
     "fileLabel": "Verificați și fișierul PDF (opțional)",
     "fileHint": "Fișierul nu este trimis nicăieri: amprenta lui se calculează în browser și se compară cu cea a certificatului emis.",
     "fileMatch": "Fișierul este identic cu certificatul emis.",
-    "fileMismatch": "Fișierul diferă de certificatul emis (a fost modificat sau este alt document)."
+    "fileMismatch": "Fișierul diferă de certificatul emis (a fost modificat sau este alt document).",
+    "signedBy": "Semnat digital de",
+    "fingerprint": "Amprenta certificatului de semnare (SHA-256)",
+    "signatureHint": "PDF-ul este semnat digital: un cititor PDF (de exemplu Adobe Acrobat) arată în panoul de semnături dacă fișierul a fost modificat după emitere.",
+    "signingCertificate": "Descarcă certificatul de semnare (.pem)"
   },
   "certificate": {
     "title": "Certificatul este gata",

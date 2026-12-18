@@ -19,7 +19,9 @@ public sealed record CertificateVerification(
     string RequestTypeNameEn,
     string HolderInitials,
     DateTimeOffset IssuedAt,
-    string Sha256);
+    string Sha256,
+    string? SignerSubject = null,
+    string? SignerFingerprint = null);
 
 public static class CertificateEndpoints
 {
@@ -40,6 +42,7 @@ public static class CertificateEndpoints
         citizen.MapGet("/", GetForCase);
         citizen.MapGet("/{id:guid}/content", Download);
 
+        app.MapGet("/api/public/certificates/signing-certificate", SigningCertificate).AllowAnonymous();
         app.MapGet("/api/public/certificates/{code}", Verify).AllowAnonymous().RequireRateLimiting(PublicRateLimit);
     }
 
@@ -80,7 +83,15 @@ public static class CertificateEndpoints
         return c is null
             ? TypedResults.NotFound()
             : TypedResults.Ok(new CertificateVerification(c.CertificateNumber, c.RegistrationNumber, c.RequestTypeNameRo,
-                c.RequestTypeNameEn, Initials(c.HolderName), c.IssuedAt, c.Sha256));
+                c.RequestTypeNameEn, Initials(c.HolderName), c.IssuedAt, c.Sha256, c.SignerSubject, c.SignerFingerprint));
+    }
+
+    /// <summary>The current signing certificate (ADR 0030), in PEM, to check signatures outside CivicDesk.</summary>
+    private static FileContentHttpResult SigningCertificate(CertificateSigner signer, HttpContext http)
+    {
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        return TypedResults.File(System.Text.Encoding.ASCII.GetBytes(signer.CertificatePem), "application/x-pem-file",
+            "civicdesk-signing-certificate.pem");
     }
 
     /// <summary>"Ion Popescu" → "I. P.": confirms the person to whoever holds the paper, reveals little to a guesser.</summary>

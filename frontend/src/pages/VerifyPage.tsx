@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/http'
 import { sha256Hex, verifyCertificate } from '../api/publicApi'
+import { config } from '../config'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { PageSkeleton } from '../components/Skeleton'
@@ -79,7 +80,26 @@ function VerificationResult({ code }: { code: string }) {
         <dd>{c.holderInitials}</dd>
         <dt className="font-medium">{t('verify.issuedAt')}</dt>
         <dd>{dateTime(c.issuedAt)}</dd>
+        {c.signerSubject && c.signerFingerprint && (
+          <>
+            <dt className="font-medium">{t('verify.signedBy')}</dt>
+            <dd>
+              {c.signerSubject}
+              <span className="block font-mono text-xs break-all text-slate-600">
+                {t('verify.fingerprint')}: {c.signerFingerprint}
+              </span>
+            </dd>
+          </>
+        )}
       </dl>
+      {c.signerSubject && (
+        <p className="text-sm text-slate-700">
+          {t('verify.signatureHint')}{' '}
+          <a className="text-brand-900 underline" href={`${config.documentApiUrl}/api/public/certificates/signing-certificate`}>
+            {t('verify.signingCertificate')}
+          </a>
+        </p>
+      )}
 
       <div className="border-t border-slate-200 pt-3">
         <label htmlFor="verify-file" className="mb-1 block font-medium">

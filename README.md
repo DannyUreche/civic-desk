@@ -34,6 +34,8 @@ certificate that anyone can verify by its QR code.
   match) and drafts the request for information; an AI model only words it, the clerk edits and sends.
 - **Counter appointments**: book a half-hour visit at a department's desk; the database makes double booking
   impossible even under simultaneous clicks, public holidays (Orthodox Easter included) are closed, clerks see their day.
+- **Signed certificates**: every certificate PDF carries a digital signature that any PDF reader checks offline;
+  the verification page names the signer and publishes its certificate.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -69,7 +71,7 @@ flowchart LR
 | Component | Stack |
 |---|---|
 | case-service | Java 21, Spring Boot 4, Spring Security (resource server), Flowable 8 (BPMN), JPA, Flyway |
-| document-service | .NET 10 minimal APIs, EF Core, MinIO (S3), Tesseract OCR, PdfPig, Claude API, QuestPDF, QRCoder |
+| document-service | .NET 10 minimal APIs, EF Core, MinIO (S3), Tesseract OCR, PdfPig, Claude API, QuestPDF, QRCoder, PDFsharp (signatures) |
 | notification-service | .NET 10, RabbitMQ consumer (idempotent, dead-letter queue), MailKit |
 | frontend | React 19, TypeScript (strict), Vite, Tailwind, react-oidc-context, i18next (ro/en) |
 | platform | PostgreSQL, Keycloak, RabbitMQ, MinIO, Mailpit; Docker, Helm, Terraform, k3d; OpenTelemetry + Jaeger |
@@ -103,6 +105,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0027](docs/adr/0027-form-auto-fill-from-an-identity-card.md) | Form auto-fill: document-service reads the identity card (OCR + rules, nothing stored), forms opt in by field names |
 | [0028](docs/adr/0028-a-copilot-for-clerks.md) | Copilot for clerks: rules find the points to check, Claude only writes the summary and the draft message |
 | [0029](docs/adr/0029-counter-appointments.md) | Counter appointments: computed slots, a partial unique index rules out double booking |
+| [0030](docs/adr/0030-signed-certificates.md) | Signed certificates: CMS PDF signature with PDFsharp 6.2 (MIT), key from the environment or temporary |
 
 ## Running it
 
