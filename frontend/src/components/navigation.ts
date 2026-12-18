@@ -22,6 +22,7 @@ export function navItems(roles: readonly Role[], authenticated: boolean): NavIte
     roles.includes('CITIZEN') && { key: 'appointments', to: '/appointments' },
     isStaff && { key: 'backOffice', to: '/back-office' },
     isStaff && { key: 'counter', to: '/counter' },
+    roles.includes('HEAD_OF_DEPARTMENT') && { key: 'analytics', to: '/analytics' },
     roles.includes('EMPLOYER') && { key: 'employer', to: '/employer' },
     roles.includes('ADMIN') && { key: 'admin', to: '/admin' },
     authenticated && { key: 'account', to: '/account' },

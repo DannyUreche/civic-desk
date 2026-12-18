@@ -20,7 +20,8 @@
     "issues": "Reported issues",
     "appointments": "Appointments",
     "counter": "Counter",
-    "transparency": "Transparency"
+    "transparency": "Transparency",
+    "analytics": "Analytics"
   },
   "language": {
     "label": "Language",
@@ -271,7 +272,8 @@
     "TOO_MANY_APPOINTMENTS": "You can have at most 3 upcoming appointments.",
     "APPOINTMENT_PAST": "The appointment has already started and can no longer be cancelled.",
     "SLOT_UNAVAILABLE": "The chosen slot is no longer available.",
-    "UNKNOWN_CASE": "The chosen request was not found."
+    "UNKNOWN_CASE": "The chosen request was not found.",
+    "INVALID_VALUE": "The chosen value is not allowed."
   },
   "status": {
     "DRAFT": "Draft",
@@ -891,5 +893,43 @@
     "entries": "Entries",
     "hash": "Fingerprint (SHA-256)",
     "downloadAnchors": "Download the anchors (JSON)"
+  },
+  "analytics": {
+    "title": "Where requests wait",
+    "intro": "The time requests spend in each phase, computed from their history: the automatic check, the department queue, the clerk, the citizen and the head’s approval.",
+    "period": "Period",
+    "lastDays_one": "Last day",
+    "lastDays_other": "Last {{count}} days",
+    "submitted": "Requests submitted",
+    "decided": "Requests decided",
+    "medianToDecision": "Median time to a decision",
+    "daysShort": "{{value}} days",
+    "hours": "{{value}} h",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "phases": "Median time per phase",
+    "bottleneck": "Slowest phase: {{phase}} ({{time}} median).",
+    "slowest": "slowest",
+    "empty": "No requests in this period.",
+    "phaseColumn": "Phase",
+    "median": "Median",
+    "p90": "9 in 10 under",
+    "finished": "Finished",
+    "current": "Now",
+    "oldest": "Oldest now",
+    "stuck": "Requests waiting the longest",
+    "nothingStuck": "No open requests.",
+    "byType": "By request type",
+    "type": "Type",
+    "medianDays": "Days (median)",
+    "phase": {
+      "PRE_CHECK": "Automatic check",
+      "QUEUE": "In the department queue",
+      "CLERK": "With the clerk",
+      "CITIZEN": "Waiting for the citizen",
+      "APPROVAL": "Waiting for the head’s approval"
+    },
+    "underHour": "under 1 h",
+    "underDay": "under a day"
   }
 }

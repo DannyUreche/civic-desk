@@ -208,6 +208,8 @@ cd services\case-service
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
   `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
   4 decimals, solved or not, date, citizens it stands for); never the description, address, number or reporter.
+- Process analytics (ADR 0032, `analytics/ProcessAnalytics`): `GET /api/back-office/analytics?days=30|90|365` (heads only,
+  SecurityConfig); phases (PRE_CHECK, QUEUE, CLERK, CITIZEN, APPROVAL) derived from `case_event` with `lead()`. Page `/analytics`.
 - Transparency (ADR 0031, package `transparency`): `GET /api/public/open-data/requests.{csv,json}` (per month, department
   and service; counts and durations only), `GET /api/public/audit-anchors` (`AuditAnchors`, hourly, one row per finished
   day in append-only `audit_anchor`); `/api/admin/audit/verify` also reports `firstBrokenAnchor`. Page `/transparency`.

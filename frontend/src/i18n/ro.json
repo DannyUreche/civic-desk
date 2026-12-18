@@ -20,7 +20,8 @@
     "issues": "Sesizări",
     "appointments": "Programări",
     "counter": "Ghișeu",
-    "transparency": "Transparență"
+    "transparency": "Transparență",
+    "analytics": "Analiză"
   },
   "language": {
     "label": "Limba",
@@ -274,7 +275,8 @@
     "TOO_MANY_APPOINTMENTS": "Puteți avea cel mult 3 programări viitoare.",
     "APPOINTMENT_PAST": "Programarea a început deja și nu mai poate fi anulată.",
     "SLOT_UNAVAILABLE": "Intervalul ales nu mai este disponibil.",
-    "UNKNOWN_CASE": "Cererea aleasă nu a fost găsită."
+    "UNKNOWN_CASE": "Cererea aleasă nu a fost găsită.",
+    "INVALID_VALUE": "Valoarea aleasă nu este permisă."
   },
   "status": {
     "DRAFT": "Ciornă",
@@ -908,5 +910,45 @@
     "entries": "Înregistrări",
     "hash": "Amprenta (SHA-256)",
     "downloadAnchors": "Descarcă ancorele (JSON)"
+  },
+  "analytics": {
+    "title": "Unde stau cererile",
+    "intro": "Timpul petrecut de cereri în fiecare etapă, calculat din istoricul lor: verificarea automată, coada departamentului, funcționarul, cetățeanul și aprobarea șefului.",
+    "period": "Perioada",
+    "lastDays_one": "Ultima zi",
+    "lastDays_few": "Ultimele {{count}} zile",
+    "lastDays_other": "Ultimele {{count}} de zile",
+    "submitted": "Cereri depuse",
+    "decided": "Cereri soluționate",
+    "medianToDecision": "Timp median până la decizie",
+    "daysShort": "{{value}} zile",
+    "hours": "{{value}} h",
+    "days_one": "{{count}} zi",
+    "days_few": "{{count}} zile",
+    "days_other": "{{count}} de zile",
+    "phases": "Timp median pe etape",
+    "bottleneck": "Cel mai lent pas: {{phase}} ({{time}} median).",
+    "slowest": "cel mai lent",
+    "empty": "Nicio cerere în această perioadă.",
+    "phaseColumn": "Etapa",
+    "median": "Median",
+    "p90": "9 din 10 sub",
+    "finished": "Încheiate",
+    "current": "Acum",
+    "oldest": "Cea mai veche acum",
+    "stuck": "Cereri blocate de cel mai mult timp",
+    "nothingStuck": "Nicio cerere deschisă.",
+    "byType": "Pe tipuri de cereri",
+    "type": "Tip",
+    "medianDays": "Zile (median)",
+    "phase": {
+      "PRE_CHECK": "Verificare automată",
+      "QUEUE": "În coada departamentului",
+      "CLERK": "La funcționar",
+      "CITIZEN": "Așteaptă cetățeanul",
+      "APPROVAL": "Așteaptă aprobarea șefului"
+    },
+    "underHour": "sub 1 h",
+    "underDay": "sub o zi"
   }
 }

@@ -36,6 +36,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/public/cases/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/cases/**", "/api/appointments/**").hasRole("CITIZEN")
+                        .requestMatchers("/api/back-office/analytics").hasRole("HEAD_OF_DEPARTMENT")
                         .requestMatchers("/api/back-office/**").hasAnyRole("CLERK", "HEAD_OF_DEPARTMENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2

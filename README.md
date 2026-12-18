@@ -38,6 +38,8 @@ certificate that anyone can verify by its QR code.
   the verification page names the signer and publishes its certificate.
 - **Transparency**: open data on requests (CSV/JSON, no personal data) and daily public anchors of the audit chain,
   so a rewritten history is detectable even by someone outside the city hall.
+- **Process analytics**: heads of department see where requests wait (queue, clerk, citizen, approval), the slowest
+  phase and the requests waiting longest, all derived from the case history.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -109,6 +111,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0029](docs/adr/0029-counter-appointments.md) | Counter appointments: computed slots, a partial unique index rules out double booking |
 | [0030](docs/adr/0030-signed-certificates.md) | Signed certificates: CMS PDF signature with PDFsharp 6.2 (MIT), key from the environment or temporary |
 | [0031](docs/adr/0031-transparency-open-data-and-audit-anchors.md) | Transparency: open data and daily anchors of the audit chain, checked by the audit verification |
+| [0032](docs/adr/0032-process-analytics.md) | Process analytics: phases derived from case events, medians per phase for heads |
 
 ## Running it
 

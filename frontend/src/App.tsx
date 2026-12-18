@@ -5,6 +5,7 @@ import { AccountPage } from './pages/AccountPage'
 import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminRequestTypesPage } from './pages/AdminRequestTypesPage'
 import { ApplicationPage } from './pages/ApplicationPage'
+import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AppointmentsPage } from './pages/AppointmentsPage'
 import { BackOfficeCasePage } from './pages/BackOfficeCasePage'
 import { BackOfficeQueuePage } from './pages/BackOfficeQueuePage'
@@ -108,6 +109,14 @@ export function App() {
           element={
             <RequireRole anyOf={['CITIZEN']}>
               <AppointmentsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="analytics"
+          element={
+            <RequireRole anyOf={['HEAD_OF_DEPARTMENT']}>
+              <AnalyticsPage />
             </RequireRole>
           }
         />
