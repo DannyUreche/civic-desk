@@ -208,6 +208,9 @@ cd services\case-service
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
   `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
   4 decimals, solved or not, date, citizens it stands for); never the description, address, number or reporter.
+- Transparency (ADR 0031, package `transparency`): `GET /api/public/open-data/requests.{csv,json}` (per month, department
+  and service; counts and durations only), `GET /api/public/audit-anchors` (`AuditAnchors`, hourly, one row per finished
+  day in append-only `audit_anchor`); `/api/admin/audit/verify` also reports `firstBrokenAnchor`. Page `/transparency`.
 - Duplicate issue reports (ADR 0024, `IssueReportService`): `GET /api/cases/nearby-issues?lat&lng&category` lists open
   reports of the same category within 30 m (haversine in SQL); `POST /api/cases/{id}/support` adds the citizen to
   `issue_support` instead of a new report (409 `OWN_REPORT`); `GET /api/back-office/cases/{id}/nearby-issues` gives the

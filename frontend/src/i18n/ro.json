@@ -19,7 +19,8 @@
     "employer": "Dosarele firmei",
     "issues": "Sesizări",
     "appointments": "Programări",
-    "counter": "Ghișeu"
+    "counter": "Ghișeu",
+    "transparency": "Transparență"
   },
   "language": {
     "label": "Limba",
@@ -382,7 +383,8 @@
     "who": "Cine",
     "action": "Acțiune",
     "entity": "Obiect și detalii",
-    "hash": "Hash"
+    "hash": "Hash",
+    "brokenAnchor": "Lanțul nu mai corespunde ancorei publicate pentru ziua {{day}}: istoria de dinainte a fost rescrisă."
   },
   "notifications": {
     "title": "Notificări",
@@ -883,5 +885,28 @@
     "citizen": "Cetățean",
     "topic": "Motiv",
     "reference": "Cod"
+  },
+  "transparency": {
+    "eyebrow": "Date deschise",
+    "title": "Transparență",
+    "intro": "Cifrele cererilor, lună de lună, și amprentele zilnice ale jurnalului de audit. Fără date personale: doar numere, pe care le puteți descărca și refolosi.",
+    "requests": "Cereri pe luni",
+    "allDepartments": "Toate departamentele",
+    "month": "Luna",
+    "submitted": "Depuse",
+    "approved": "Aprobate",
+    "rejected": "Respinse",
+    "open": "În lucru",
+    "onTime": "Rezolvate la termen",
+    "downloadCsv": "Descarcă CSV",
+    "downloadJson": "Descarcă JSON",
+    "licence": "Datele pot fi refolosite liber, cu menționarea sursei. Fișierul are un rând pe lună, departament și serviciu.",
+    "anchors": "Ancorele jurnalului de audit",
+    "anchorsIntro": "Fiecare acțiune din CivicDesk intră într-un jurnal în care fiecare rând depinde de cel dinainte. După fiecare zi publicăm amprenta ultimului rând. Dacă vă păstrați o copie, puteți dovedi oricând că istoria de până atunci nu a fost rescrisă, nici de cineva cu acces la baza de date.",
+    "noAnchors": "Nicio zi încheiată încă.",
+    "day": "Ziua",
+    "entries": "Înregistrări",
+    "hash": "Amprenta (SHA-256)",
+    "downloadAnchors": "Descarcă ancorele (JSON)"
   }
 }

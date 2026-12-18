@@ -22,6 +22,7 @@ import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { TrackPage } from './pages/TrackPage'
+import { TransparencyPage } from './pages/TransparencyPage'
 import { VerifyPage } from './pages/VerifyPage'
 import { ServicesCatalogPage } from './pages/ServicesCatalogPage'
 
@@ -34,6 +35,7 @@ export function App() {
         <Route path="issues" element={<IssueMapPage />} />
         <Route path="track" element={<TrackPage />} />
         <Route path="verify" element={<VerifyPage />} />
+        <Route path="transparency" element={<TransparencyPage />} />
         <Route path="verify/:code" element={<VerifyPage />} />
         <Route path="dossiers" element={<DossiersPage />} />
         <Route path="dossiers/:code" element={<DossierPage />} />

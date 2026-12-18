@@ -36,6 +36,8 @@ certificate that anyone can verify by its QR code.
   impossible even under simultaneous clicks, public holidays (Orthodox Easter included) are closed, clerks see their day.
 - **Signed certificates**: every certificate PDF carries a digital signature that any PDF reader checks offline;
   the verification page names the signer and publishes its certificate.
+- **Transparency**: open data on requests (CSV/JSON, no personal data) and daily public anchors of the audit chain,
+  so a rewritten history is detectable even by someone outside the city hall.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -106,6 +108,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0028](docs/adr/0028-a-copilot-for-clerks.md) | Copilot for clerks: rules find the points to check, Claude only writes the summary and the draft message |
 | [0029](docs/adr/0029-counter-appointments.md) | Counter appointments: computed slots, a partial unique index rules out double booking |
 | [0030](docs/adr/0030-signed-certificates.md) | Signed certificates: CMS PDF signature with PDFsharp 6.2 (MIT), key from the environment or temporary |
+| [0031](docs/adr/0031-transparency-open-data-and-audit-anchors.md) | Transparency: open data and daily anchors of the audit chain, checked by the audit verification |
 
 ## Running it
 

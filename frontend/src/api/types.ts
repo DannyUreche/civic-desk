@@ -171,6 +171,8 @@ export interface AuditVerification {
   valid: boolean
   checkedEntries: number
   firstBrokenId: number | null
+  /** First published daily anchor that no longer matches the chain (ADR 0031). */
+  firstBrokenAnchor: string | null
 }
 
 export interface SubmitResult {

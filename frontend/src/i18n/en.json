@@ -19,7 +19,8 @@
     "employer": "Our dossiers",
     "issues": "Reported issues",
     "appointments": "Appointments",
-    "counter": "Counter"
+    "counter": "Counter",
+    "transparency": "Transparency"
   },
   "language": {
     "label": "Language",
@@ -378,7 +379,8 @@
     "who": "Who",
     "action": "Action",
     "entity": "Object and details",
-    "hash": "Hash"
+    "hash": "Hash",
+    "brokenAnchor": "The chain no longer matches the anchor published for {{day}}: the history before it was rewritten."
   },
   "notifications": {
     "title": "Notifications",
@@ -866,5 +868,28 @@
     "citizen": "Citizen",
     "topic": "Reason",
     "reference": "Code"
+  },
+  "transparency": {
+    "eyebrow": "Open data",
+    "title": "Transparency",
+    "intro": "Request figures, month by month, and the daily fingerprints of the audit log. No personal data: just numbers, which you can download and reuse.",
+    "requests": "Requests by month",
+    "allDepartments": "All departments",
+    "month": "Month",
+    "submitted": "Submitted",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "open": "In progress",
+    "onTime": "Resolved on time",
+    "downloadCsv": "Download CSV",
+    "downloadJson": "Download JSON",
+    "licence": "The data may be reused freely with attribution. The file has one row per month, department and service.",
+    "anchors": "Audit log anchors",
+    "anchorsIntro": "Every action in CivicDesk goes into a log where each row depends on the one before. After each day we publish the fingerprint of its last row. Keep a copy and you can always prove that the history up to then was not rewritten, even by someone with access to the database.",
+    "noAnchors": "No finished day yet.",
+    "day": "Day",
+    "entries": "Entries",
+    "hash": "Fingerprint (SHA-256)",
+    "downloadAnchors": "Download the anchors (JSON)"
   }
 }

@@ -91,3 +91,37 @@ export interface IssuePin {
 export function fetchIssueMap(signal?: AbortSignal): Promise<IssuePin[]> {
   return request<IssuePin[]>(config.caseApiUrl, '/api/public/issue-map', { signal })
 }
+
+/** Requests of one month, department and service (ADR 0031): counts and durations only. */
+export interface MonthlyRequests {
+  month: string
+  department: string
+  requestType: string
+  submitted: number
+  approved: number
+  rejected: number
+  open: number
+  medianDays: number | null
+  onTimePercent: number | null
+}
+
+/** The hash of the last audit entry of a finished day, published so anyone can keep it (ADR 0031). */
+export interface AuditAnchor {
+  day: string
+  lastEntryId: number
+  lastHash: string
+  entries: number
+  anchoredAt: string
+}
+
+export const OPEN_DATA_CSV = '/api/public/open-data/requests.csv'
+export const OPEN_DATA_JSON = '/api/public/open-data/requests.json'
+export const AUDIT_ANCHORS = '/api/public/audit-anchors'
+
+export function fetchOpenData(signal?: AbortSignal): Promise<MonthlyRequests[]> {
+  return request<MonthlyRequests[]>(config.caseApiUrl, OPEN_DATA_JSON, { signal })
+}
+
+export function fetchAuditAnchors(signal?: AbortSignal): Promise<AuditAnchor[]> {
+  return request<AuditAnchor[]>(config.caseApiUrl, AUDIT_ANCHORS, { signal })
+}

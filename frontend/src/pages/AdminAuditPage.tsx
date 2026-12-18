@@ -45,7 +45,11 @@ export function AdminAuditPage() {
             (verification.valid ? (
               <p className="font-medium text-green-900">{t('audit.valid', { count: verification.checkedEntries })}</p>
             ) : (
-              <p className="font-medium text-red-800">{t('audit.broken', { id: verification.firstBrokenId })}</p>
+              <p className="font-medium text-red-800">
+                {verification.firstBrokenId !== null
+                  ? t('audit.broken', { id: verification.firstBrokenId })
+                  : t('audit.brokenAnchor', { day: verification.firstBrokenAnchor })}
+              </p>
             ))}
           {verifyError && <p className="text-red-800">{t('errors.GENERIC')}</p>}
         </div>
