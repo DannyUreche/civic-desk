@@ -13,6 +13,7 @@ vi.mock('../api/backOfficeApi')
 vi.mock('../api/documentApi', () => ({
   fetchStaffDocuments: vi.fn(() => Promise.resolve([])),
   fetchPreCheck: vi.fn(() => new Promise(() => {})),
+  fetchCopilot: vi.fn(() => new Promise(() => {})), // the copilot panel stays loading here
   downloadDocument: vi.fn(),
 }))
 vi.mock('../api/caseApi', () => ({
