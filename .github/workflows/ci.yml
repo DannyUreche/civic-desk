@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly, so vulnerabilities published since the last change are found too (ADR 0034).
+  schedule:
+    - cron: '0 5 * * 1'
 
 permissions:
   contents: read
@@ -51,7 +54,7 @@ jobs:
           check dotnet       '^(services/(document|notification)-service/|contracts/|\.github/workflows/)'
           check frontend     '^(frontend/|\.github/workflows/)'
           check infra        '^(docker-compose(\.demo)?\.yml|\.env\.example|infra/|\.zap/|\.github/workflows/)'
-          check images       '^(services/|frontend/|\.editorconfig|\.github/workflows/)'
+          check images       '^(services/|frontend/|\.editorconfig|\.trivyignore|\.github/workflows/)'
 
   case-service:
     needs: changes
@@ -140,7 +143,7 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
 
-  # The container images build (they are not pushed anywhere: ADR 0016).
+  # The container images build (they are not pushed anywhere: ADR 0016), each with an SBOM and a vulnerability scan.
   images:
     needs: changes
     if: needs.changes.outputs.images == 'true'
@@ -169,9 +172,36 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: false
+          load: true
           tags: civicdesk/${{ matrix.image }}:ci
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      # Supply chain (ADR 0034): what is inside each image, and no known fixable HIGH/CRITICAL vulnerability in it.
+      - name: Software bill of materials (CycloneDX)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: civicdesk/${{ matrix.image }}:ci
+          format: cyclonedx
+          output: sbom-${{ matrix.image }}.cdx.json
+          version: v0.77.0
+      - name: Vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: civicdesk/${{ matrix.image }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore
+          skip-setup-trivy: true
+          version: v0.77.0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sbom-${{ matrix.image }}
+          path: sbom-${{ matrix.image }}.cdx.json
+          if-no-files-found: ignore
 
   # The whole application from its images (docker compose profile `app`), driven by Playwright:
   # the citizen -> clerk -> certificate journey plus automated WCAG 2.2 AA checks (ADR 0017).

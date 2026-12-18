@@ -42,6 +42,8 @@ certificate that anyone can verify by its QR code.
   phase and the requests waiting longest, all derived from the case history.
 - **Installable and offline**: CivicDesk installs like an app on a phone; the catalogue and public pages open offline,
   and nothing personal is ever cached.
+- **Supply-chain checks**: every image ships with an SBOM, and CI fails on known fixable HIGH/CRITICAL
+  vulnerabilities, also weekly without a commit.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -115,6 +117,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0031](docs/adr/0031-transparency-open-data-and-audit-anchors.md) | Transparency: open data and daily anchors of the audit chain, checked by the audit verification |
 | [0032](docs/adr/0032-process-analytics.md) | Process analytics: phases derived from case events, medians per phase for heads |
 | [0033](docs/adr/0033-installable-web-app.md) | Installable web app: manifest and a service worker that caches only the shell and public data |
+| [0034](docs/adr/0034-supply-chain-checks.md) | Supply-chain checks: CycloneDX SBOM and Trivy scan per image, weekly CI run |
 
 ## Running it
 

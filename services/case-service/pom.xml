@@ -35,6 +35,8 @@
         <!-- Compile for Java 21 even when a newer JDK runs Maven. -->
         <maven.compiler.release>21</maven.compiler.release>
         <flowable.version>8.0.0</flowable.version>
+        <!-- Spring Boot 4.0.10 manages 5.27.1, which has known HIGH vulnerabilities (CI image scan, ADR 0034). -->
+        <rabbit-amqp-client.version>5.39.0</rabbit-amqp-client.version>
     </properties>
 
     <dependencies>

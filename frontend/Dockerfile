@@ -7,6 +7,10 @@ COPY . .
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine
+# Security fixes of Alpine packages published after the base image was built (the CI scan fails on them, ADR 0034).
+USER root
+RUN apk upgrade --no-cache
+USER 101
 # Defaults for a local run; Kubernetes overrides them (infra/helm/civicdesk).
 ENV OIDC_AUTHORITY=http://localhost:8180/realms/civicdesk \
     OIDC_CLIENT_ID=civicdesk-frontend \

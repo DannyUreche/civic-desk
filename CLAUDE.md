@@ -151,6 +151,9 @@ kubectl -n civicdesk get pods
   (`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI`, .NET `Auth__MetadataAddress`).
 - Credentials: Terraform creates the `civicdesk-secrets` Secret from `TF_VAR_*` that the script reads
   from `.env`; the chart only references it. Terraform state is local and git-ignored (it holds secrets).
+- Supply chain (ADR 0034): CI writes a CycloneDX SBOM per image and fails on fixable HIGH/CRITICAL vulnerabilities (Trivy;
+  accepted ones in `.trivyignore`); CI also runs weekly. Runtime stages upgrade OS packages; case-service pins
+  `rabbit-amqp-client.version`. Local scan: `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy image <image>`.
 - Images: multi-stage Dockerfiles, non-root numeric users (namespace enforces Pod Security `restricted`).
   The .NET images build from the repository root (`docker build -f services/<svc>/Dockerfile .`) for the
   shared `.editorconfig`; document-service links Ubuntu's Tesseract/Leptonica for OCR.

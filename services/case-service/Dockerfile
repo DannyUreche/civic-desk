@@ -10,6 +10,8 @@ RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/case-service-*.jar extract --layers --launcher --destination /layers
 
 FROM eclipse-temurin:21-jre-noble
+# Security fixes of Ubuntu packages published after the base image was built (CI image scan, ADR 0034).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 WORKDIR /app
 # Spring Boot layers, least to most often changed, so a code change ships only the last one.
