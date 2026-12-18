@@ -94,6 +94,31 @@ public sealed class PreCheckApiTests(DocumentServiceFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
     }
 
+    [Fact]
+    public async Task CopilotListsWhatTheClerkShouldCheck()
+    {
+        var (caseId, clerk) = await SubmittedCaseWithIdCardAsync("citizen-pc-copilot", "clerk-pc-copilot", new { cnp = "1960101330019" });
+
+        var copilot = await clerk.GetFromJsonAsync<DocumentService.Api.Copilot.CopilotResponse>(
+            new Uri($"/api/staff/copilot?caseId={caseId}&language=en", UriKind.Relative));
+
+        // Without an API key the points come alone, for the UI to word; the expired card is the only problem.
+        Assert.Equal("rules", copilot!.Source);
+        Assert.Null(copilot.Draft);
+        Assert.Equal(new DocumentService.Api.Copilot.CopilotPoint("EXPIRED", "ID_CARD", null, "buletin.png"), Assert.Single(copilot.Points));
+    }
+
+    [Fact]
+    public async Task CopilotIsNotFoundForAnotherDepartment()
+    {
+        var (caseId, _) = await SubmittedCaseWithIdCardAsync("citizen-pc-copilot-2", "clerk-pc-copilot-2", new { cnp = "1960101330019" });
+        using var outsider = factory.ClientFor("clerk-elsewhere", "CLERK");
+
+        using var response = await outsider.GetAsync(new Uri($"/api/staff/copilot?caseId={caseId}", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private static Uri Report(Guid caseId) => new($"/api/staff/documents/pre-check?caseId={caseId}", UriKind.Relative);
 
     private async Task<(Guid CaseId, HttpClient Clerk)> SubmittedCaseWithIdCardAsync(string citizen, string clerk, object form)

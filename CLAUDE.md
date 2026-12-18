@@ -280,6 +280,10 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   `TextExtractor` + `IdCardReader` (names, CNP with checksum, birth date from the CNP, address, expiry) and stores
   nothing. The wizard offers it when the form has a field named `cnp`, `address`, `firstName`, `lastName` or `fullName`
   (`forms/idCardFields.ts`); only empty fields are filled.
+- Copilot (ADR 0028, `Copilot/`): `GET /api/staff/copilot?caseId=&language=` (staff) lists what to check, found by rules
+  (missing required documents, pending pre-check, pre-check warnings); `ClaudeCopilotWriter` adds a summary and a draft
+  message (form digits masked) when a key is set, else `RulesCopilotWriter` returns none and `CopilotPanel` words them.
+  The draft only fills the request-information box.
 - Citizen assistant (ADR 0020, document-service, `Assistant/`): `POST /api/public/assistant` {question (max 500),
   language} -> {answer, services, source}; anonymous, 10/min per client. Grounded in the catalog read from case-service
   on each call. `ClaudeAssistant` (JSON schema, codes filtered against the catalog) when a key is set, else and on

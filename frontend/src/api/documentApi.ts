@@ -73,3 +73,23 @@ export async function readIdCard(token: string, file: File): Promise<IdCardData>
   body.append('file', file)
   return (await request<{ data: IdCardData }>(api, '/api/documents/read-id', { method: 'POST', token, body })).data
 }
+
+/** One point the clerk should check (ADR 0028); codes are MISSING_DOCUMENT, PRECHECK_PENDING or a pre-check finding. */
+export interface CopilotPoint {
+  code: string
+  document: string | null
+  field: string | null
+  fileName: string | null
+}
+
+/** The clerk's copilot: points found by rules; summary and draft only when the model wrote them. */
+export interface CopilotResponse {
+  summary: string | null
+  draft: string | null
+  points: CopilotPoint[]
+  source: 'model' | 'rules'
+}
+
+export function fetchCopilot(token: string, caseId: string, language: string, signal?: AbortSignal): Promise<CopilotResponse> {
+  return request<CopilotResponse>(api, `/api/staff/copilot?caseId=${caseId}&language=${language}`, { token, signal })
+}

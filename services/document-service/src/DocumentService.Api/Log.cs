@@ -9,6 +9,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "AI assistant unavailable ({Reason}); using the keyword rules")]
     public static partial void AssistantUnavailable(this ILogger logger, Exception? exception, string reason);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Copilot unavailable ({Reason}); the clerk sees the rule-based points only")]
+    public static partial void CopilotUnavailable(this ILogger logger, Exception? exception, string reason);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Pre-check of case {CaseId}: {Count} document(s) analyzed")]
     public static partial void CaseAnalyzed(this ILogger logger, Guid caseId, int count);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { approveCase, claimCase, decideCase, fetchBackOfficeCase, releaseCase, requestInfo } from '../api/backOfficeApi'
@@ -7,6 +7,7 @@ import { downloadDocument, fetchStaffDocuments } from '../api/documentApi'
 import { ApiError } from '../api/http'
 import type { BackOfficeCase, Decision } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
+import { CopilotPanel } from '../components/CopilotPanel'
 import { FormDataList } from '../components/FormDataList'
 import { PreCheckPanel } from '../components/PreCheckPanel'
 import { SimilarIssuesPanel } from '../components/SimilarIssuesPanel'
@@ -24,6 +25,7 @@ export function BackOfficeCasePage() {
   const { t } = useTranslation()
   const { text, date, money } = useLocalized()
   const token = useAccessToken()
+  const [draft, setDraft] = useState<{ text: string } | null>(null)
 
   const { state, reload } = useAsync(async (signal) => {
     const detail = await fetchBackOfficeCase(token, id, signal)
@@ -55,7 +57,15 @@ export function BackOfficeCasePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <ActionPanel token={token} detail={detail} onDone={reload} />
+          <ActionPanel token={token} detail={detail} onDone={reload} draft={draft} />
+
+          {(['SUBMITTED', 'PRE_CHECK', 'IN_REVIEW'] as const).some((s) => s === detail.status) && (
+            <CopilotPanel
+              caseId={detail.id}
+              type={type}
+              onUseDraft={detail.allowedActions.includes('REQUEST_INFO') ? (text) => setDraft({ text }) : undefined}
+            />
+          )}
 
           <div className="card">
             <h2 className="mb-3 text-lg font-semibold">{t('case.summary')}</h2>
@@ -136,13 +146,34 @@ export function BackOfficeCasePage() {
 }
 
 /** Shows only the actions the API lists for this user; the API enforces them again. */
-function ActionPanel({ token, detail, onDone }: { token: string; detail: BackOfficeCase; onDone: () => void }) {
+function ActionPanel({
+  token,
+  detail,
+  onDone,
+  draft,
+}: {
+  token: string
+  detail: BackOfficeCase
+  onDone: () => void
+  /** A message proposed by the copilot; a new object each time the clerk asks for it. */
+  draft: { text: string } | null
+}) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [decision, setDecision] = useState<Decision>('APPROVE')
+  const messageRef = useRef<HTMLTextAreaElement>(null)
+  // A new draft from the copilot replaces the message (adjusted during render, not in an effect).
+  const [shownDraft, setShownDraft] = useState(draft)
+  if (draft !== shownDraft) {
+    setShownDraft(draft)
+    if (draft) setMessage(draft.text)
+  }
+  useEffect(() => {
+    if (draft) messageRef.current?.focus()
+  }, [draft])
   const can = (action: BackOfficeCase['allowedActions'][number]) => detail.allowedActions.includes(action)
 
   if (detail.allowedActions.length === 0) {
@@ -182,6 +213,7 @@ function ActionPanel({ token, detail, onDone }: { token: string; detail: BackOff
       </label>
       <textarea
         id="action-message"
+        ref={messageRef}
         className="input h-28"
         maxLength={2000}
         value={message}

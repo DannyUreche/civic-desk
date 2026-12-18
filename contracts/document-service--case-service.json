@@ -6,7 +6,11 @@
       "id": "own-case",
       "description": "Before an upload, the owner's token reads the case",
       "state": "citizen.ion owns a draft TAX_CERTIFICATE case",
-      "request": { "method": "GET", "path": "/api/cases/{caseId}", "user": "citizen.ion" },
+      "request": {
+        "method": "GET",
+        "path": "/api/cases/{caseId}",
+        "user": "citizen.ion"
+      },
       "response": {
         "status": 200,
         "body": {
@@ -20,23 +24,38 @@
       "id": "someone-elses-case",
       "description": "Another citizen's case is not found, so the upload is refused",
       "state": "citizen.maria owns a draft TAX_CERTIFICATE case",
-      "request": { "method": "GET", "path": "/api/cases/{caseId}", "user": "citizen.ion" },
-      "response": { "status": 404 }
+      "request": {
+        "method": "GET",
+        "path": "/api/cases/{caseId}",
+        "user": "citizen.ion"
+      },
+      "response": {
+        "status": 404
+      }
     },
     {
       "id": "document-rules",
       "description": "Upload rules of a request type, read anonymously",
       "state": "the seeded request types",
-      "request": { "method": "GET", "path": "/api/public/request-types/TAX_CERTIFICATE" },
+      "request": {
+        "method": "GET",
+        "path": "/api/public/request-types/TAX_CERTIFICATE"
+      },
       "response": {
         "status": 200,
         "body": {
           "requiredDocuments": [
             {
               "code": "ID_CARD",
-              "label": { "ro": "Act de identitate", "en": "Identity card" },
+              "label": {
+                "ro": "Act de identitate",
+                "en": "Identity card"
+              },
               "required": true,
-              "acceptedTypes": ["application/pdf", "image/jpeg"],
+              "acceptedTypes": [
+                "application/pdf",
+                "image/jpeg"
+              ],
               "maxSizeMb": 5
             }
           ]
@@ -47,13 +66,19 @@
       "id": "catalog",
       "description": "The public catalog that grounds the citizen assistant",
       "state": "the seeded request types",
-      "request": { "method": "GET", "path": "/api/public/request-types" },
+      "request": {
+        "method": "GET",
+        "path": "/api/public/request-types"
+      },
       "response": {
         "status": 200,
         "body": [
           {
             "code": "TAX_CERTIFICATE",
-            "name": { "ro": "Certificat fiscal", "en": "Tax certificate" },
+            "name": {
+              "ro": "Certificat fiscal",
+              "en": "Tax certificate"
+            },
             "department": "TAX",
             "slaDays": 5,
             "fee": 0,
@@ -61,9 +86,14 @@
             "requiredDocuments": [
               {
                 "code": "ID_CARD",
-                "label": { "ro": "Act de identitate", "en": "Identity card" },
+                "label": {
+                  "ro": "Act de identitate",
+                  "en": "Identity card"
+                },
                 "required": true,
-                "acceptedTypes": ["application/pdf"],
+                "acceptedTypes": [
+                  "application/pdf"
+                ],
                 "maxSizeMb": 5
               }
             ]
@@ -73,14 +103,21 @@
     },
     {
       "id": "staff-case",
-      "description": "A clerk of the case's department reads the form for the pre-check",
+      "description": "A clerk of the case's department reads the form for the pre-check and the copilot",
       "state": "citizen.ion submitted a TAX_CERTIFICATE case",
-      "request": { "method": "GET", "path": "/api/back-office/cases/{caseId}", "user": "clerk.taxe" },
+      "request": {
+        "method": "GET",
+        "path": "/api/back-office/cases/{caseId}",
+        "user": "clerk.taxe"
+      },
       "response": {
         "status": 200,
         "body": {
           "id": "0f6a1c52-6d7e-4f43-9a51-0f2a3b4c5d6e",
-          "formData": { "cnp": "1960101330011" },
+          "requestTypeCode": "TAX_CERTIFICATE",
+          "formData": {
+            "cnp": "1960101330011"
+          },
           "submittedAt": "2026-12-01T10:00:00Z"
         }
       }
@@ -89,8 +126,14 @@
       "id": "staff-case-other-department",
       "description": "A clerk of another department does not see the case",
       "state": "citizen.ion submitted a TAX_CERTIFICATE case",
-      "request": { "method": "GET", "path": "/api/back-office/cases/{caseId}", "user": "clerk.urbanism" },
-      "response": { "status": 404 }
+      "request": {
+        "method": "GET",
+        "path": "/api/back-office/cases/{caseId}",
+        "user": "clerk.urbanism"
+      },
+      "response": {
+        "status": 404
+      }
     }
   ]
 }

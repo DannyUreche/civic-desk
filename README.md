@@ -30,6 +30,8 @@ certificate that anyone can verify by its QR code.
   seconds, and new requests appear in the clerks' queue, without a refresh (Server-Sent Events).
 - **Forms that fill themselves**: upload your identity card and the CNP and address are read for you (OCR,
   checksum-validated, nothing stored), with a warning if the card has expired or is someone else's.
+- **A copilot for clerks**: each case lists what to check (missing documents, expired cards, numbers that do not
+  match) and drafts the request for information; an AI model only words it, the clerk edits and sends.
 - **Operations**: Prometheus metrics from every service (requests, errors, latency, queue depth, overdue
   cases, outbox backlog), a Grafana dashboard, and alerts e-mailed by Alertmanager when citizens would notice.
 
@@ -97,6 +99,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0025](docs/adr/0025-metrics-and-alerts.md) | Prometheus metrics on a separate port per service, business gauges, alert rules e-mailed by Alertmanager, a Grafana dashboard |
 | [0026](docs/adr/0026-live-updates-with-server-sent-events.md) | Live updates: notification-service pushes new notifications over SSE (fetch + bearer token), pages reload what changed |
 | [0027](docs/adr/0027-form-auto-fill-from-an-identity-card.md) | Form auto-fill: document-service reads the identity card (OCR + rules, nothing stored), forms opt in by field names |
+| [0028](docs/adr/0028-a-copilot-for-clerks.md) | Copilot for clerks: rules find the points to check, Claude only writes the summary and the draft message |
 
 ## Running it
 

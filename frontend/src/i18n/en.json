@@ -798,5 +798,23 @@
     "nothing": "We could not read any field from this file. Try a sharper photo or fill in the form yourself.",
     "expired": "This identity card expired on {{date}}. The city hall may ask for a valid one.",
     "otherName": "The name on the card is not the name of your account. Requests are made in your own name."
+  },
+  "copilot": {
+    "title": "Copilot",
+    "advisory": "Suggestions to check, found automatically. The decision stays yours; nothing is sent unless you act.",
+    "toCheck": "To check",
+    "nothing": "Nothing else to check was found.",
+    "useDraft": "Put the message in the request-information box",
+    "sourceModel": "Summary and message written by an AI model from the facts above.",
+    "sourceRules": "Points found by rules; the message is built from them.",
+    "points": {
+      "MISSING_DOCUMENT": "the required document is missing.",
+      "PRECHECK_PENDING": "the automatic analysis has not finished yet."
+    },
+    "draft": {
+      "greeting": "Hello,",
+      "intro": "To process your request, please check and complete the following:",
+      "closing": "Thank you!"
+    }
   }
 }

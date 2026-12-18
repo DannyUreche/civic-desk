@@ -11,7 +11,8 @@ public sealed record CaseInfo(Guid Id, string Status, string RequestTypeCode);
 public sealed record LocalizedText(string Ro, string En);
 
 /// <summary>What an employee sees of a case and the pre-check needs: the form and when it was submitted.</summary>
-public sealed record StaffCase(Guid Id, Dictionary<string, JsonElement>? FormData, DateTimeOffset? SubmittedAt);
+public sealed record StaffCase(
+    Guid Id, Dictionary<string, JsonElement>? FormData, DateTimeOffset? SubmittedAt, string? RequestTypeCode = null);
 
 /// <summary>Upload rules of one document type, defined as data in case-service (ADR 0004).</summary>
 public sealed record RequiredDocumentRule(

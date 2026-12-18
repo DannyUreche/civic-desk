@@ -814,5 +814,23 @@
     "nothing": "Nu am putut citi niciun câmp din acest fișier. Încercați o fotografie mai clară sau completați manual.",
     "expired": "Această carte de identitate a expirat pe {{date}}. Primăria poate cere un act valabil.",
     "otherName": "Numele de pe carte nu este numele contului dumneavoastră. Cererile se depun în nume propriu."
+  },
+  "copilot": {
+    "title": "Copilot",
+    "advisory": "Sugestii pentru verificare, găsite automat. Decizia rămâne a dumneavoastră; nu se trimite nimic fără acțiunea dumneavoastră.",
+    "toCheck": "De verificat",
+    "nothing": "Nu am găsit nimic de verificat în plus.",
+    "useDraft": "Pune mesajul în caseta de solicitare informații",
+    "sourceModel": "Rezumat și mesaj scrise de un model AI din faptele de mai sus.",
+    "sourceRules": "Puncte găsite prin reguli; mesajul este construit din ele.",
+    "points": {
+      "MISSING_DOCUMENT": "documentul obligatoriu lipsește.",
+      "PRECHECK_PENDING": "analiza automată nu s-a încheiat încă."
+    },
+    "draft": {
+      "greeting": "Bună ziua,",
+      "intro": "Pentru a putea soluționa cererea, vă rugăm să verificați și să completați următoarele:",
+      "closing": "Vă mulțumim!"
+    }
   }
 }

@@ -61,17 +61,24 @@ public static class PreCheckEndpoints
             return TypedResults.NotFound();
         }
 
+        return TypedResults.Ok(await BuildReportAsync(staffCase, db, options.Value, time, ct));
+    }
+
+    /// <summary>The report of a case the caller may read (checked by the caller); also feeds the copilot.</summary>
+    public static async Task<PreCheckReport> BuildReportAsync(
+        StaffCase staffCase, DocumentsDbContext db, PreCheckOptions options, TimeProvider time, CancellationToken ct)
+    {
+        var caseId = staffCase.Id;
         var documents = await db.Documents.Where(d => d.CaseId == caseId).OrderBy(d => d.UploadedAt).ToListAsync(ct);
         var analyses = await db.Analyses.Where(a => a.CaseId == caseId).ToDictionaryAsync(a => a.DocumentId, ct);
         var referenceDate = DateOnly.FromDateTime((staffCase.SubmittedAt ?? time.GetUtcNow()).UtcDateTime);
 
         var results = documents
-            .Select(d => Evaluate(d, analyses.GetValueOrDefault(d.Id), staffCase.FormData, referenceDate, options.Value.HashKey))
+            .Select(d => Evaluate(d, analyses.GetValueOrDefault(d.Id), staffCase.FormData, referenceDate, options.HashKey))
             .ToList();
         var pending = results.Any(r => r.Status == "PENDING");
         var warnings = results.Sum(r => r.Findings.Count(f => f.Severity == Warning));
-        return TypedResults.Ok(new PreCheckReport(
-            pending ? "PENDING" : warnings > 0 ? "NEEDS_ATTENTION" : "OK", warnings, results));
+        return new PreCheckReport(pending ? "PENDING" : warnings > 0 ? "NEEDS_ATTENTION" : "OK", warnings, results);
     }
 
     internal static DocumentPreCheck Evaluate(

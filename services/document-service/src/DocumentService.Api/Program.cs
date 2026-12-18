@@ -9,6 +9,7 @@ using DocumentService.Api.Auth;
 using DocumentService.Api.Autofill;
 using DocumentService.Api.Cases;
 using DocumentService.Api.Certificates;
+using DocumentService.Api.Copilot;
 using DocumentService.Api.Messaging;
 using DocumentService.Api.Configuration;
 using DocumentService.Api.Observability;
@@ -138,6 +139,16 @@ else
 }
 
 builder.Services.AddAssistantRateLimit();
+
+// --- Clerk copilot (ADR 0028): points by rules, summary and draft by Claude when a key is set ---
+if (useClaude)
+{
+    builder.Services.AddSingleton<ICopilotWriter, ClaudeCopilotWriter>();
+}
+else
+{
+    builder.Services.AddSingleton<ICopilotWriter, RulesCopilotWriter>();
+}
 builder.Services.AddAutofillRateLimit();
 
 // --- case-service client ---
@@ -222,6 +233,7 @@ app.MapCertificateEndpoints();
 app.MapDossierEndpoints();
 app.MapAssistantEndpoints();
 app.MapAutofillEndpoints();
+app.MapCopilotEndpoints();
 app.MapAccountDataEndpoints();
 
 await app.RunAsync();

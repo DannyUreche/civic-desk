@@ -55,6 +55,6 @@ public sealed class FakeCaseServiceClient : ICaseServiceClient
 
     public Task<StaffCase?> GetStaffCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
         Task.FromResult(_staffAccess.ContainsKey((caseId, accessToken))
-            ? new StaffCase(caseId, _forms.GetValueOrDefault(caseId), new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero))
+            ? new StaffCase(caseId, _forms.GetValueOrDefault(caseId), new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero), "TEST_TYPE")
             : null);
 }
