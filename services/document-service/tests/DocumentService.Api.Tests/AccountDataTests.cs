@@ -13,7 +13,7 @@ namespace DocumentService.Api.Tests;
 [Collection(DocumentServiceFixtureGroup.Name)]
 public sealed class AccountDataTests(DocumentServiceFactory factory)
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+    private static readonly byte[] Png = TestImages.Png;
 
     [Fact]
     public async Task ErasureKeepsTheDocumentsOfSubmittedRequestsOnly()

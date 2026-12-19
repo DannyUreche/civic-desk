@@ -28,4 +28,16 @@ public sealed class OcrTests
         Assert.Equal(("Popescu", "Ion", "1960101330019"), (card.LastName, card.FirstName, card.Cnp));
         Assert.Equal("Str. Marasti 5, Suceava", card.Address);
     }
+
+    [WindowsOnlyFact]
+    public async Task ACorruptImageIsUnreadableInsteadOfAnError()
+    {
+        using var engine = new TesseractOcrEngine(Options.Create(new PreCheckOptions()));
+        var image = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "fictional-id-card.png"));
+
+        // The PNG signature and header are intact; the image data is cut off.
+        var result = await engine.RecognizeAsync(image[..200], CancellationToken.None);
+
+        Assert.Equal(ExtractedText.UnreadableImage, result);
+    }
 }

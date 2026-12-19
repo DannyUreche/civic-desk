@@ -11,7 +11,7 @@ namespace DocumentService.Api.Tests;
 public sealed class DocumentApiTests(DocumentServiceFactory factory)
 {
     private static readonly byte[] PdfBytes = "%PDF-1.7\n%test document\n"u8.ToArray();
-    private static readonly byte[] PngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01];
+    private static readonly byte[] PngBytes = TestImages.Png;
     private static readonly byte[] ExeBytes = [0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00];
 
     private static MultipartFormDataContent Form(Guid caseId, string documentType, byte[] bytes, string fileName, string declaredType)

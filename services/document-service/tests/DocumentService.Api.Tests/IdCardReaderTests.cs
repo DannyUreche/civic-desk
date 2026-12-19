@@ -60,7 +60,7 @@ public sealed class IdCardReaderTests
 [Collection(DocumentServiceFixtureGroup.Name)]
 public sealed class IdCardEndpointTests(DocumentServiceFactory factory)
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+    private static readonly byte[] Png = TestImages.Png;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
