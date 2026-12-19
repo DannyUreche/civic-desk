@@ -202,6 +202,7 @@
   },
   "errors": {
     "GENERIC": "Something went wrong. Please try again.",
+    "MALFORMED_REQUEST": "The request could not be read.",
     "LOAD_FAILED": "The data could not be loaded.",
     "UPLOAD_FAILED": "The file could not be uploaded.",
     "DOCUMENT_SERVICE_UNAVAILABLE": "The document service is currently unavailable.",

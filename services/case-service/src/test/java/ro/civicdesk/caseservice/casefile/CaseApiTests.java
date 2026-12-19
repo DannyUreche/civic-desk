@@ -159,6 +159,24 @@ class CaseApiTests extends IntegrationTest {
     }
 
     @Test
+    void aMissingRequestTypeOrAnUnreadableBodyIsTheClientsError() throws Exception {
+        mockMvc.perform(post("/api/cases").with(user("citizen.ion", "CITIZEN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"requestTypeCode\": null, \"formData\": {}}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("requestTypeCode"))
+                .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
+
+        mockMvc.perform(post("/api/cases").with(user("citizen.ion", "CITIZEN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+        mockMvc.perform(get("/api/cases/{id}", "not-a-uuid").with(user("citizen.ion", "CITIZEN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
     void submissionStaysADraftWhenDocumentsCannotBeLocked() throws Exception {
         UUID id = createDraft("citizen.lock", "TAX_CERTIFICATE",
                 "{\"cnp\": \"1960101330019\", \"address\": \"Str. Mărăști 5, Suceava\", \"purpose\": \"BANK\"}");

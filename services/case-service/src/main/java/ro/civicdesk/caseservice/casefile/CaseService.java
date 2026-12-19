@@ -81,6 +81,9 @@ public class CaseService {
 
     @Transactional
     public CaseDetail createDraft(CurrentUser user, String requestTypeCode, JsonNode formData) {
+        if (requestTypeCode == null || requestTypeCode.isBlank()) {
+            throw new ValidationException(List.of(new FieldError("requestTypeCode", "REQUIRED")));
+        }
         RequestType type = requestTypeService.getActiveEntity(requestTypeCode);
         Instant now = clock.instant();
         CaseFile draft = CaseFile.draft(type.getCode(), type.getDepartment(), type.getFeeAmount(),

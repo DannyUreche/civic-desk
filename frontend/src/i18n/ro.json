@@ -204,6 +204,7 @@
   },
   "errors": {
     "GENERIC": "A apărut o eroare. Încercați din nou.",
+    "MALFORMED_REQUEST": "Cererea nu a putut fi citită.",
     "LOAD_FAILED": "Datele nu au putut fi încărcate.",
     "UPLOAD_FAILED": "Fișierul nu a putut fi încărcat.",
     "DOCUMENT_SERVICE_UNAVAILABLE": "Serviciul de documente nu este disponibil momentan.",

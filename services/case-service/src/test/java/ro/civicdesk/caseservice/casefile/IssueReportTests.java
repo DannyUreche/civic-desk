@@ -55,6 +55,21 @@ class IssueReportTests extends CaseTestSupport {
     }
 
     @Test
+    void coordinatesOutsideTheGlobeAreRejected() throws Exception {
+        RequestPostProcessor citizen = user("citizen.dup9", "CITIZEN");
+        for (String lat : new String[] {"1e309", "NaN", "-Infinity", "90.5"}) {
+            mockMvc.perform(get("/api/cases/nearby-issues").with(citizen)
+                            .param("lat", lat).param("lng", "26.25").param("category", "LIGHTING"))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.errors[0].code").value("INVALID_LOCATION"));
+        }
+        mockMvc.perform(get("/api/cases/nearby-issues").with(citizen)
+                        .param("lat", "47.65").param("lng", "east").param("category", "LIGHTING"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
     void supportCountsOncePerCitizenAndNotForTheReporter() throws Exception {
         RequestPostProcessor reporter = user("citizen.dup3", "CITIZEN");
         RequestPostProcessor neighbour = user("citizen.dup4", "CITIZEN");

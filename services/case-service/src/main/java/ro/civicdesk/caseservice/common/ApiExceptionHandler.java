@@ -2,9 +2,12 @@ package ro.civicdesk.caseservice.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import ro.civicdesk.caseservice.common.ApiExceptions.ConflictException;
 import ro.civicdesk.caseservice.common.ApiExceptions.NotFoundException;
@@ -49,6 +52,15 @@ public class ApiExceptionHandler {
     ProblemDetail tooManyRequests(ApiExceptions.TooManyRequestsException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
         problem.setProperty("code", "TOO_MANY_ATTEMPTS");
+        return problem;
+    }
+
+    /** Unreadable JSON or a missing or mistyped parameter: the same problem format as every other error. */
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class})
+    ProblemDetail malformed(Exception ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The request could not be read.");
+        problem.setProperty("code", "MALFORMED_REQUEST");
         return problem;
     }
 

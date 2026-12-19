@@ -16,7 +16,9 @@ import ro.civicdesk.caseservice.audit.Actor;
 import ro.civicdesk.caseservice.audit.AuditLog;
 import ro.civicdesk.caseservice.common.ApiExceptions.ConflictException;
 import ro.civicdesk.caseservice.common.ApiExceptions.NotFoundException;
+import ro.civicdesk.caseservice.common.ApiExceptions.ValidationException;
 import ro.civicdesk.caseservice.common.CurrentUser;
+import ro.civicdesk.caseservice.common.FieldError;
 
 /**
  * Duplicate public issue reports (ADR 0024). Before filing, a citizen sees the open reports of the same category
@@ -95,6 +97,10 @@ public class IssueReportService {
 
     @Transactional(readOnly = true)
     public List<NearbyIssue> nearby(CurrentUser user, double lat, double lng, String category) {
+        // NaN and infinities parse as doubles too; the distance formula would fail on them in SQL.
+        if (!Double.isFinite(lat) || Math.abs(lat) > 90 || !Double.isFinite(lng) || Math.abs(lng) > 180) {
+            throw new ValidationException(List.of(new FieldError("location", "INVALID_LOCATION")));
+        }
         return measured(lat, lng, category, NONE, user.id())
                 .query((rs, row) -> new NearbyIssue(
                         rs.getObject("id", UUID.class),
