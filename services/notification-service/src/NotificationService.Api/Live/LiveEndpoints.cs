@@ -21,14 +21,30 @@ public static class LiveEndpoints
     private static async Task Stream(HttpContext http, LiveFeed feed, TimeProvider time, CancellationToken aborted)
     {
         var user = http.User;
-        using var subscription = feed.Subscribe(user.UserId(), user.Departments().ToList(), user.Roles().ToList());
-
         var expiresAt = long.TryParse(user.FindFirst("exp")?.Value, out var exp)
             ? DateTimeOffset.FromUnixTimeSeconds(exp)
             : time.GetUtcNow().AddMinutes(5);
         var untilExpiry = expiresAt - time.GetUtcNow();
+        if (untilExpiry <= TimeSpan.Zero)
+        {
+            // Accepted within the clock skew but already expired: the client retries with its renewed token.
+            await TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized).ExecuteAsync(http);
+            return;
+        }
+
+        using var subscription = feed.TrySubscribe(user.UserId(), user.Departments().ToList(), user.Roles().ToList());
+        if (subscription is null)
+        {
+            await TypedResults.Problem(
+                    detail: "Too many open live streams for this user.",
+                    statusCode: StatusCodes.Status429TooManyRequests,
+                    extensions: new Dictionary<string, object?> { ["code"] = "TOO_MANY_REQUESTS" })
+                .ExecuteAsync(http);
+            return;
+        }
+
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-        lifetime.CancelAfter(untilExpiry > TimeSpan.Zero ? untilExpiry : TimeSpan.Zero);
+        lifetime.CancelAfter(untilExpiry);
 
         http.Response.ContentType = "text/event-stream";
         http.Response.Headers.CacheControl = "no-cache";

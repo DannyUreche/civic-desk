@@ -18,6 +18,8 @@ public sealed class TestAuthHandler(
     public const string UserHeader = "X-Test-User";
     public const string RolesHeader = "X-Test-Roles";
     public const string DepartmentsHeader = "X-Test-Departments";
+    /// <summary>Optional "exp" claim (Unix seconds), as a Keycloak token carries.</summary>
+    public const string ExpiresHeader = "X-Test-Expires";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -29,6 +31,10 @@ public sealed class TestAuthHandler(
         var claims = new List<Claim> { new("sub", user.ToString()) };
         claims.AddRange(Split(RolesHeader).Select(r => new Claim(ClaimTypes.Role, r)));
         claims.AddRange(Split(DepartmentsHeader).Select(d => new Claim("departments", d)));
+        if (Request.Headers.TryGetValue(ExpiresHeader, out var expires) && !string.IsNullOrEmpty(expires))
+        {
+            claims.Add(new Claim("exp", expires.ToString()));
+        }
 
         var ticket = new AuthenticationTicket(
             new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName)), SchemeName);

@@ -7,6 +7,8 @@ import { useAccessToken } from '../auth/useAccessToken'
 
 const FIRST_RETRY_MS = 2_000
 const MAX_RETRY_MS = 30_000
+/** A stream that ends sooner was refused or cut (a proxy, a token about to expire): wait as after an error. */
+const MIN_STREAM_MS = 5_000
 const TOAST_MS = 8_000
 
 /**
@@ -38,7 +40,9 @@ export function LiveUpdates() {
       while (!controller.signal.aborted) {
         try {
           // The latest token: the server ends the stream when the one it was opened with expires.
+          const opened = Date.now()
           await readLiveStream(tokenRef.current, onEvent, controller.signal)
+          if (Date.now() - opened < MIN_STREAM_MS) throw new Error('Live stream ended at once')
           retry = FIRST_RETRY_MS
         } catch {
           if (controller.signal.aborted) return

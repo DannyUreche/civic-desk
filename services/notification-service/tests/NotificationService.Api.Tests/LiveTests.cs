@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NotificationService.Api.Events;
@@ -59,6 +61,61 @@ public sealed class LiveTests(NotificationServiceFactory factory)
         }
 
         Assert.Equal(before, feed.Count);
+    }
+
+    [Fact]
+    public async Task AUserHoldsAtMostTenStreams()
+    {
+        var feed = factory.Services.GetRequiredService<LiveFeed>();
+        using var client = factory.ClientFor("citizen-many-tabs", ["CITIZEN"]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var open = new List<Connection>();
+        try
+        {
+            for (var i = 0; i < LiveFeed.MaxStreamsPerUser; i++)
+            {
+                open.Add(await OpenAsync(client, timeout.Token));
+            }
+
+            using (var refused = await client.GetAsync("/api/live", HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+            {
+                Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+                using var problem = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(timeout.Token));
+                Assert.Equal("TOO_MANY_REQUESTS", problem.RootElement.GetProperty("code").GetString());
+            }
+
+            // Another user is not affected.
+            using var other = factory.ClientFor("citizen-one-tab", ["CITIZEN"]);
+            open.Add(await OpenAsync(other, timeout.Token));
+
+            // A closed tab frees its place.
+            var before = feed.Count;
+            open[0].Dispose();
+            open.RemoveAt(0);
+            while (feed.Count >= before)
+            {
+                await Task.Delay(50, timeout.Token);
+            }
+
+            open.Add(await OpenAsync(client, timeout.Token));
+        }
+        finally
+        {
+            open.ForEach(c => c.Dispose());
+        }
+    }
+
+    [Fact]
+    public async Task AnExpiredTokenIsRefusedInsteadOfFailing()
+    {
+        // JwtBearer accepts a token a little past its expiry (clock skew); the stream must not open, or fail, for it.
+        using var client = factory.ClientFor("citizen-expired", ["CITIZEN"]);
+        client.DefaultRequestHeaders.Add(
+            TestAuthHandler.ExpiresHeader, DateTimeOffset.UtcNow.AddSeconds(-10).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+
+        using var response = await client.GetAsync("/api/live", HttpCompletionOption.ResponseHeadersRead);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     private static async Task<Connection> OpenAsync(HttpClient client, CancellationToken ct)

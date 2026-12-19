@@ -65,6 +65,29 @@ describe('LiveUpdates', () => {
     window.removeEventListener(LIVE_EVENT, listener)
   })
 
+  it('waits before reconnecting when a stream ends at once, instead of looping', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(new Response('retry: 5000\n: connected\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const { unmount } = render(
+        <MemoryRouter>
+          <LiveUpdates />
+        </MemoryRouter>,
+      )
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(1_500)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('reloads a page only for its own case', () => {
     const reload = vi.fn()
     function Page() {
