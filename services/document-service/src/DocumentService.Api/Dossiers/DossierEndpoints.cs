@@ -39,7 +39,9 @@ public static class DossierEndpoints
         candidate.MapGet("/", ListMine);
         candidate.MapPost("/", StartApplication);
         candidate.MapGet("/{id:guid}", GetMine);
-        candidate.MapPost("/{id:guid}/files", UploadFile).DisableAntiforgery(); // bearer tokens: no CSRF risk
+        candidate.MapPost("/{id:guid}/files", UploadFile)
+            .RequireRateLimiting(DocumentEndpoints.UploadRateLimit) // each file is read (OCR) and classified
+            .DisableAntiforgery(); // bearer tokens: no CSRF risk
         candidate.MapDelete("/{id:guid}/files/{fileId:guid}", DeleteFile);
         candidate.MapGet("/{id:guid}/files/{fileId:guid}/content", DownloadOwnFile);
         candidate.MapPost("/{id:guid}/submit", Submit);

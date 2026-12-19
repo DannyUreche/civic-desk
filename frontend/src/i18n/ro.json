@@ -259,6 +259,8 @@
     "NO_ACTIVE_TASK": "Cererea nu mai așteaptă acest pas. Reîncărcați pagina.",
     "UNKNOWN_PROCESS": "Procesul nu există.",
     "TOO_MANY_ATTEMPTS": "Prea multe încercări. Încercați din nou peste 15 minute.",
+    "TOO_MANY_DOCUMENTS": "O cerere poate avea cel mult 20 de documente. Ștergeți unul înainte de a adăuga altul.",
+    "TOO_MANY_REQUESTS": "Prea multe cereri. Așteptați un minut și încercați din nou.",
     "DOSSIER_CLOSED": "Dosarul nu mai primește aplicații.",
     "DOSSIER_INCOMPLETE": "Lipsesc documente obligatorii.",
     "APPLICATION_SUBMITTED": "Dosarul a fost deja trimis și nu mai poate fi modificat.",

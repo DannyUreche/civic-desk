@@ -33,6 +33,41 @@ public sealed class DocumentApiTests(DocumentServiceFactory factory)
     }
 
     [Fact]
+    public async Task ACaseHoldsAtMostTwentyFilesAndUploadsAreRateLimited()
+    {
+        var caseId = factory.Cases.NewCase("citizen-many-files");
+        using var client = factory.ClientFor("citizen-many-files", "CITIZEN");
+        var statuses = new List<HttpStatusCode>();
+        string? overCap = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var i = 0; i < DocumentEndpoints.UploadsPerMinute; i++)
+        {
+            using var upload = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+                Form(caseId, "ID_CARD", PdfBytes, $"file{i}.pdf", "application/pdf"));
+            statuses.Add(upload.StatusCode);
+            if (i == DocumentEndpoints.MaxDocumentsPerCase)
+            {
+                overCap = await ErrorCode(upload);
+            }
+        }
+
+        using var tooFast = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+            Form(caseId, "ID_CARD", PdfBytes, "again.pdf", "application/pdf"));
+
+        Assert.Equal(DocumentEndpoints.MaxDocumentsPerCase, statuses.Count(s => s == HttpStatusCode.Created));
+        Assert.All(statuses.Skip(DocumentEndpoints.MaxDocumentsPerCase), s => Assert.Equal(HttpStatusCode.UnprocessableEntity, s));
+        Assert.Equal("TOO_MANY_DOCUMENTS", overCap);
+        if (clock.Elapsed < TimeSpan.FromSeconds(50))
+        {
+            // Same one-minute window (a very slow run may have started a new one).
+            Assert.Equal(HttpStatusCode.TooManyRequests, tooFast.StatusCode);
+            using var problem = JsonDocument.Parse(await tooFast.Content.ReadAsStringAsync());
+            Assert.Equal("TOO_MANY_REQUESTS", problem.RootElement.GetProperty("code").GetString());
+        }
+    }
+
+    [Fact]
     public async Task CitizenUploadsListsDownloadsAndDeletesADocument()
     {
         var caseId = factory.Cases.NewCase("citizen-1");

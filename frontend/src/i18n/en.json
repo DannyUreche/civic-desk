@@ -256,6 +256,8 @@
     "NO_ACTIVE_TASK": "The case is no longer waiting for this step. Reload the page.",
     "UNKNOWN_PROCESS": "The process does not exist.",
     "TOO_MANY_ATTEMPTS": "Too many attempts. Please try again in 15 minutes.",
+    "TOO_MANY_DOCUMENTS": "A request can have at most 20 documents. Delete one before adding another.",
+    "TOO_MANY_REQUESTS": "Too many requests. Wait a minute and try again.",
     "DOSSIER_CLOSED": "The dossier no longer accepts applications.",
     "DOSSIER_INCOMPLETE": "Some required documents are missing.",
     "APPLICATION_SUBMITTED": "The dossier was already sent and can no longer change.",

@@ -157,6 +157,14 @@ else
     builder.Services.AddSingleton<ICopilotWriter, RulesCopilotWriter>();
 }
 builder.Services.AddAutofillRateLimit();
+builder.Services.AddUploadRateLimit();
+// Every limit answers like the other errors: a problem with a stable code that the web app translates.
+builder.Services.AddRateLimiter(o => o.OnRejected = (context, _) => new ValueTask(
+    TypedResults.Problem(
+        detail: "Too many requests. Please try again in a minute.",
+        statusCode: StatusCodes.Status429TooManyRequests,
+        extensions: new Dictionary<string, object?> { ["code"] = "TOO_MANY_REQUESTS" })
+    .ExecuteAsync(context.HttpContext)));
 
 // --- case-service client ---
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>

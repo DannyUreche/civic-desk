@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Threading.RateLimiting;
 using DocumentService.Api.Auth;
 using DocumentService.Api.Cases;
 using Microsoft.AspNetCore.Authentication;
@@ -29,14 +30,32 @@ public static class DocumentEndpoints
     /// <summary>Upper bound for any upload; each document type may allow less (maxSizeMb).</summary>
     public const long MaxUploadBytes = 25L * 1024 * 1024;
 
+    /// <summary>
+    /// Files one case may hold. Every file is stored and later read by the pre-check (OCR): without a cap one
+    /// draft could fill the storage.
+    /// </summary>
+    public const int MaxDocumentsPerCase = 20;
+
+    /// <summary>Uploads per user and minute, case documents and dossier files together.</summary>
+    public const string UploadRateLimit = "uploads";
+
+    public const int UploadsPerMinute = 30;
+
     /// <summary>Case states in which the citizen may add documents.</summary>
     private static readonly HashSet<string> EditableStatuses = ["DRAFT", "NEEDS_INFO"];
+
+    public static void AddUploadRateLimit(this IServiceCollection services) =>
+        services.AddRateLimiter(o => o.AddPolicy(UploadRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+            http.User.Identity?.IsAuthenticated == true ? http.User.UserId() : "anonymous",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = UploadsPerMinute, Window = TimeSpan.FromMinutes(1) })));
 
     public static void MapDocumentEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/documents").RequireAuthorization(KeycloakRoles.Citizen);
 
-        group.MapPost("/", Upload).DisableAntiforgery(); // bearer tokens, no cookies: no CSRF risk
+        group.MapPost("/", Upload)
+            .RequireRateLimiting(UploadRateLimit)
+            .DisableAntiforgery(); // bearer tokens, no cookies: no CSRF risk
         group.MapGet("/", ListForCase);
         group.MapGet("/{id:guid}/content", Download);
         group.MapDelete("/{id:guid}", Delete);
@@ -81,6 +100,11 @@ public static class DocumentEndpoints
         if (file.Length > rule.MaxSizeMb * 1024L * 1024L)
         {
             return Invalid("file", "FILE_TOO_LARGE");
+        }
+
+        if (await db.Documents.CountAsync(d => d.CaseId == caseId, ct) >= MaxDocumentsPerCase)
+        {
+            return Invalid("file", "TOO_MANY_DOCUMENTS");
         }
 
         await using var buffer = new MemoryStream((int)file.Length);
