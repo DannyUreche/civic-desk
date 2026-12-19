@@ -60,6 +60,8 @@ already exists: to re-import, `docker compose down -v` or delete the realm in th
 - Access tokens carry `aud: case-service`, `document-service` and `notification-service` (audience mappers).
 - Clients: `civicdesk-frontend` (public, Authorization Code + PKCE S256),
   `civicdesk-dev-cli` (public, password grant – local testing only).
+- Registration is open, with a password policy (8 to 128 characters, not the username or e-mail). It is
+  checked on import too: `DEMO_USER_PASSWORD` and `DEMO_ADMIN_PASSWORD` need at least 8 characters.
 - Demo users (password = `DEMO_USER_PASSWORD` from `.env`, never committed):
 
 | Username | Roles | Department |
@@ -176,7 +178,8 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app --
 - The frontend shows the demo accounts panel and banner only when `DEMO_PUBLIC_PASSWORD` is set
   (`config.demoPassword`, runtime only). `ANTHROPIC_API_KEY` is forced empty.
 - `seed-demo.ps1` is portable (Windows PowerShell 5.1 and pwsh on Linux); in the demo it runs in the
-  `demo-seed` container against the internal URLs.
+  `demo-seed` container against the internal URLs. There `-SharedDemoAccounts` switches off the Keycloak
+  actions a visitor could start with `kc_action` on a shared account (password, OTP, passkeys, profile).
 - Server: `infra/demo/install.sh [host]` (default `civicdesk.<ip>.sslip.io`) writes `.env` with random secrets
   and installs a cron job running `infra/demo/reset.sh` at 03:00 (wipes data volumes, keeps Caddy's certificates).
 

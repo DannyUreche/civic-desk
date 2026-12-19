@@ -14,6 +14,7 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "bruteForceProtected": true,
+  "passwordPolicy": "length(8) and maxLength(128) and notUsername and notEmail",
   "roles": {
     "realm": [
       {

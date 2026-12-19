@@ -25,7 +25,10 @@ param(
     # Only the hiring dossiers (ADR 0018), e.g. on a database that already has the demo requests.
     [switch]$DossiersOnly,
     # The public demo shares its accounts: switch off Keycloak's delete-account action there (ADR 0023).
-    [switch]$DisableAccountDeletion
+    [switch]$DisableAccountDeletion,
+    # The public demo shares its accounts: switch off the actions that let one visitor change or lock them for
+    # everyone else (password, one-time codes, passkeys, profile), which kc_action starts from the login page.
+    [switch]$SharedDemoAccounts
 )
 
 $ErrorActionPreference = 'Stop'
@@ -86,10 +89,22 @@ New-TextPdf (Join-Path $work 'act-proprietate.pdf') @('CONTRACT DE VANZARE-CUMPA
 New-TextPdf (Join-Path $work 'extras-cf.pdf') @('EXTRAS DE CARTE FUNCIARA PENTRU INFORMARE', 'Oficiul de Cadastru si Publicitate Imobiliara', 'Carte funciara nr. 67890', 'Nr. cadastral 12345', '(document fictiv)')
 New-TextPdf (Join-Path $work 'plan-situatie.pdf') @('PLAN DE SITUATIE', 'Scara 1:500', 'Sistem de proiectie Stereo 70', '(document fictiv)')
 
+# Uploads are limited per user and minute (document-service): wait for the next window instead of failing.
+function Invoke-Upload([scriptblock]$upload) {
+    for ($attempt = 1; ; $attempt++) {
+        $status = & $upload
+        if ($status -ne '429' -or $attempt -ge 4) { return $status }
+        Write-Host 'Upload limit reached; waiting 30 seconds...'
+        Start-Sleep -Seconds 30
+    }
+}
+
 function Send-Document([string]$token, [string]$caseId, [string]$type, [string]$file, [string]$contentType) {
     # curl.exe ships with Windows 10+; Windows PowerShell 5.1 has no multipart support.
-    $out = & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/documents" -H "Authorization: Bearer $token" `
-        -F "caseId=$caseId" -F "documentType=$type" -F "file=@$file;type=$contentType"
+    $out = Invoke-Upload {
+        & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/documents" -H "Authorization: Bearer $token" `
+            -F "caseId=$caseId" -F "documentType=$type" -F "file=@$file;type=$contentType"
+    }
     if ($out -ne '201') { throw "Upload of $type failed (HTTP $out)" }
 }
 
@@ -132,6 +147,35 @@ function Initialize-AccountDeletion([bool]$enabled) {
         $account = (Invoke-Api Get "$api/clients?clientId=account" $admin)[0]
         $role = Invoke-Api Get "$api/clients/$($account.id)/roles/delete-account" $admin
         Invoke-Api Post "$api/roles/CITIZEN/composites" $admin @(, $role) | Out-Null
+    }
+}
+
+# Same policy as civicdesk-realm.json: registration is open, so passwords need a floor; the realm file gained it
+# after the first imports, which Keycloak never repeats.
+function Initialize-PasswordPolicy {
+    $admin = Get-AdminToken
+    $api = "$($KeycloakUrl -replace '/realms/.*$', '')/admin/realms/civicdesk"
+    $realm = Invoke-Api Get $api $admin
+    if (-not $realm.passwordPolicy) {
+        Write-Host 'Adding the password policy to the realm...'
+        Invoke-Api Put $api $admin @{ passwordPolicy = 'length(8) and maxLength(128) and notUsername and notEmail' } | Out-Null
+    }
+}
+
+# Actions a signed-in user starts on their own account from the login page (kc_action=...), even with the account
+# console blocked by the proxy. On shared demo accounts a visitor could change the password or require a one-time
+# code and lock every other visitor out until the nightly reset.
+function Disable-SelfServiceActions {
+    $admin = Get-AdminToken
+    $api = "$($KeycloakUrl -replace '/realms/.*$', '')/admin/realms/civicdesk"
+    foreach ($alias in @('UPDATE_PASSWORD', 'CONFIGURE_TOTP', 'UPDATE_PROFILE', 'UPDATE_EMAIL', 'webauthn-register',
+            'webauthn-register-passwordless', 'CONFIGURE_RECOVERY_AUTHN_CODES', 'delete_credential')) {
+        $action = Invoke-Api Get "$api/authentication/required-actions/$alias" $admin
+        if ($action.enabled) {
+            Write-Host "Switching off Keycloak's $alias action (shared demo accounts)..."
+            $action.enabled = $false
+            Invoke-Api Put "$api/authentication/required-actions/$alias" $admin $action | Out-Null
+        }
     }
 }
 
@@ -214,6 +258,8 @@ function New-Photo([string]$path, [string]$caption, [string]$color) {
 Initialize-DemoUser 'clerk.lucrari' 'Andrei' 'Munteanu' 'andrei.munteanu@primaria.example.ro' 'CLERK' '/departments/PUBLIC_WORKS'
 Initialize-DemoUser 'employer.nordic' 'Radu' 'Stan' 'radu.stan@nordic-services.example.ro' 'EMPLOYER' ''
 Initialize-AccountDeletion (-not $DisableAccountDeletion)
+Initialize-PasswordPolicy
+if ($SharedDemoAccounts) { Disable-SelfServiceActions }
 
 Write-Host 'Signing in the demo users...'
 $ion = Get-Token 'citizen.ion'
@@ -382,8 +428,10 @@ function New-Dossier($body, [switch]$Draft) {
     $d
 }
 function Send-DossierFile([string]$token, [string]$applicationId, [string]$requirementId, [string]$file, [string]$contentType) {
-    $out = & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/dossier-applications/$applicationId/files" `
-        -H "Authorization: Bearer $token" -F "requirementId=$requirementId" -F "file=@$file;type=$contentType"
+    $out = Invoke-Upload {
+        & $curl -s -o $nullDevice -w '%{http_code}' -X POST "$DocumentApi/api/dossier-applications/$applicationId/files" `
+            -H "Authorization: Bearer $token" -F "requirementId=$requirementId" -F "file=@$file;type=$contentType"
+    }
     if ($out -ne '200') { throw "Upload to application $applicationId failed (HTTP $out)" }
 }
 function Requirement($dossier, [string]$kind) { ($dossier.requirements | Where-Object { $_.kind -eq $kind } | Select-Object -First 1).id }

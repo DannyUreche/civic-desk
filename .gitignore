@@ -4,6 +4,9 @@
 !.env.example
 *.local.json
 *.pfx
+*.p12
+*.jks
+*.keystore
 *.pem
 *.key
 appsettings.*.local.json

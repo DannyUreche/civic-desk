@@ -29,6 +29,9 @@ if [ ! -f .env ]; then
     host="civicdesk.${ip//./-}.sslip.io"
   fi
   echo "Writing .env for https://${host} (random secrets)..."
+  # Readable by root only from the first byte: it holds every secret of the demo.
+  previous_umask=$(umask)
+  umask 077
   while IFS= read -r line; do
     if [[ $line =~ ^DEMO_USER_PASSWORD= ]]; then
       # Shown on the home page: short and readable. Only the shared demo accounts use it.
@@ -49,6 +52,7 @@ DEMO_HTTP_PORT=80
 DEMO_HTTPS_PORT=443
 EOF
   chmod 600 .env
+  umask "$previous_umask"
 fi
 
 echo "Building the images (first time: about 10 minutes)..."
