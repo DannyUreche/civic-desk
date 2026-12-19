@@ -52,6 +52,30 @@ certificate that anyone can verify by its QR code.
 The issuing authority is fictional, and every certificate says it has no legal value. This is a portfolio
 project.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="Home page with service figures"><br><sub>Home page</sub></td>
+    <td width="50%"><img src="docs/screenshots/back-office-case.png" alt="A request under review with the copilot panel"><br><sub>Clerk: a request with the copilot</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/citizen.png" alt="A citizen's list of requests in every state"><br><sub>Citizen: my requests</sub></td>
+    <td width="50%"><img src="docs/screenshots/back-office.png" alt="Clerk dashboard with a chart of submissions"><br><sub>Clerk: dashboard</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/issue-map.png" alt="Map of reported issues"><br><sub>Public map of reported issues</sub></td>
+    <td width="50%"><img src="docs/screenshots/appointments.png" alt="Booking a counter visit"><br><sub>Counter appointments</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/transparency.png" alt="Open data and audit anchors"><br><sub>Transparency: open data</sub></td>
+    <td width="50%"><img src="docs/screenshots/home-dark.png" alt="Home page in the dark theme"><br><sub>Dark theme</sub></td>
+  </tr>
+</table>
+
+Seeded demo data, refreshed with `E2E_SCREENSHOTS=1 E2E_BASE_URL=http://localhost:8088 npx playwright test e2e/screenshots.spec.ts`
+against the demo stack.
+
 ## Architecture
 
 ```mermaid
