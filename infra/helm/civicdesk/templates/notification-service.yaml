@@ -62,6 +62,10 @@ spec:
               value: {{ printf "%s/.well-known/openid-configuration" .Values.keycloak.internalUri | quote }}
             - name: Cors__AllowedOrigins__0
               value: {{ include "civicdesk.url" (list . .Values.ingress.hosts.frontend) | quote }}
+            # Behind the ingress: rate limits count the client from X-Forwarded-For, not the ingress pod. The
+            # service is reachable only through the ingress and from other pods.
+            - name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+              value: "true"
             {{- include "civicdesk.tracingEnv" . | nindent 12 }}
           resources:
             {{- toYaml $v.resources | nindent 12 }}
