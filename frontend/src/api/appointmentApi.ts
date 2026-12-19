@@ -43,6 +43,11 @@ export interface BookingRequest {
   topic: string | null
 }
 
+/** The days with a bookable slot, from today: the server leaves out weekends and public holidays. */
+export function fetchOpenDays(signal?: AbortSignal): Promise<string[]> {
+  return request<string[]>(api, '/api/public/appointments/days', { signal })
+}
+
 export function fetchSlots(department: Department, date: string, signal?: AbortSignal): Promise<Slot[]> {
   return request<Slot[]>(api, `/api/public/appointments/slots?department=${department}&date=${date}`, { signal })
 }

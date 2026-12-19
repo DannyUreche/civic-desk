@@ -2,7 +2,9 @@ package ro.civicdesk.caseservice.casefile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -137,6 +139,9 @@ class AppointmentTests extends CaseTestSupport {
         book(staff("clerk.appt", "TAX", "CLERK"), "TAX", at(thursday, 10, 0), "").andExpect(status().isForbidden());
         mockMvc.perform(get("/api/public/appointments/slots").param("department", "TAX").param("date", saturday.toString()))
                 .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(get("/api/public/appointments/days")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasItem(thursday.toString())))
+                .andExpect(jsonPath("$", not(hasItem(saturday.toString()))));
 
         for (int hour = 9; hour < 12; hour++) {
             book(citizen, "PUBLIC_WORKS", at(thursday, hour, 30), "").andExpect(status().isCreated());

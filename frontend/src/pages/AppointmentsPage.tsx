@@ -8,11 +8,12 @@ import {
   DEPARTMENTS,
   type Department,
   fetchMyAppointments,
+  fetchOpenDays,
   fetchSlots,
 } from '../api/appointmentApi'
 import { fetchMyCases } from '../api/caseApi'
 import { ApiError } from '../api/http'
-import { cityToday, formatDateTime, formatDay, formatTime, workingDays } from '../appointments/time'
+import { formatDateTime, formatDay, formatTime } from '../appointments/time'
 import { useAccessToken } from '../auth/useAccessToken'
 import { LinesSkeleton } from '../components/Skeleton'
 import { useAsync } from '../hooks/useAsync'
@@ -31,13 +32,15 @@ export function AppointmentsPage() {
   const locale = language === 'en' ? 'en-GB' : 'ro-RO'
   const token = useAccessToken()
   const [params] = useSearchParams()
-  const days = workingDays(cityToday(), DAYS_SHOWN)
 
   const [department, setDepartment] = useState<Department>(() => {
     const fromLink = params.get('department')
     return isDepartment(fromLink) ? fromLink : 'TAX'
   })
-  const [day, setDay] = useState(days[0] ?? cityToday())
+  const openDays = useAsync((signal) => fetchOpenDays(signal), [])
+  const days = openDays.state.status === 'success' ? openDays.state.data.slice(0, DAYS_SHOWN) : []
+  const [chosenDay, setDay] = useState<string | null>(null)
+  const day = chosenDay ?? days[0] ?? null
   const [startsAt, setStartsAt] = useState<string | null>(null)
   const [caseId, setCaseId] = useState(params.get('case') ?? '')
   const [topic, setTopic] = useState('')
@@ -45,7 +48,10 @@ export function AppointmentsPage() {
   const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<Appointment | null>(null)
 
-  const slots = useAsync((signal) => fetchSlots(department, day, signal), [department, day])
+  const slots = useAsync(
+    (signal) => (day === null ? Promise.resolve([]) : fetchSlots(department, day, signal)),
+    [department, day],
+  )
   const mine = useAsync((signal) => fetchMyAppointments(token, signal), [token])
   const cases = useAsync(
     async (signal) => (await fetchMyCases(token, 0, signal)).items.filter((c) => c.registrationNumber !== null),

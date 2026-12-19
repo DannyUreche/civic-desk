@@ -74,6 +74,10 @@ public class AppointmentService {
 
     /** Free desks per bookable slot of a day; nothing about who booked. */
     @Transactional(readOnly = true)
+    public List<LocalDate> openDays() {
+        return schedule.openDays();
+    }
+
     public List<Slot> slots(String department, LocalDate day) {
         requireDepartment(department);
         List<Instant> starts = schedule.slots(day);

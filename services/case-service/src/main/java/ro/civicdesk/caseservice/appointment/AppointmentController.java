@@ -31,6 +31,12 @@ class AppointmentController {
         this.appointments = appointments;
     }
 
+    /** The days with a bookable slot, so the page never offers a holiday (the rules live only here). */
+    @GetMapping("/api/public/appointments/days")
+    List<LocalDate> days() {
+        return appointments.openDays();
+    }
+
     @GetMapping("/api/public/appointments/slots")
     List<Slot> slots(@RequestParam String department,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {

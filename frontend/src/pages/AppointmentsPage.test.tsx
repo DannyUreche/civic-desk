@@ -10,6 +10,7 @@ vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: '
 vi.mock('../api/caseApi', () => ({ fetchMyCases: vi.fn(() => Promise.resolve({ items: [] })) }))
 vi.mock('../api/appointmentApi', async (original) => ({
   ...(await original<typeof import('../api/appointmentApi')>()),
+  fetchOpenDays: vi.fn(),
   fetchSlots: vi.fn(),
   fetchMyAppointments: vi.fn(),
   bookAppointment: vi.fn(),
@@ -28,6 +29,16 @@ describe('AppointmentsPage', () => {
       { startsAt: halfPast, free: 0 },
     ])
     vi.mocked(appointmentApi.fetchMyAppointments).mockResolvedValue([])
+    vi.mocked(appointmentApi.fetchOpenDays).mockResolvedValue(['2026-12-21', '2026-12-22', '2026-12-28'])
+  })
+
+  it('offers only the days the server opens, so a public holiday is never shown', async () => {
+    render(<MemoryRouter><AppointmentsPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('button', { name: 'Mon 21 Dec' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Mon 28 Dec' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /25 Dec/ })).not.toBeInTheDocument()
+    expect(appointmentApi.fetchSlots).toHaveBeenCalledWith('TAX', '2026-12-21', expect.anything())
   })
 
   it('books a free slot in Romanian time and shows the code', async () => {

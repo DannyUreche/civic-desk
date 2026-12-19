@@ -227,7 +227,8 @@ cd services\case-service
   delete their part. Migration V8 lets `case_event` rows of DRAFT cases be deleted, nothing else. The frontend
   then sends the user to Keycloak with `kc_action=delete_account` (realm action enabled, CITIZEN includes
   `account/delete-account`; `seed-demo.ps1` adds both to older imports, `-DisableAccountDeletion` in the demo).
-- Counter appointments (ADR 0029, package `appointment`): `GET /api/public/appointments/slots?department&date`,
+- Counter appointments (ADR 0029, package `appointment`): `GET /api/public/appointments/days` (open days; the page never
+  computes holidays itself), `GET /api/public/appointments/slots?department&date`,
   `/api/appointments` (CITIZEN: book, list, `POST /{id}/cancel`; max 3 upcoming), `GET /api/back-office/appointments?date`.
   Slots are computed (`AppointmentSchedule`: working days minus `PublicHolidays`, 09:00-16:00 Romanian time, 1 h to
   30 days ahead, `civicdesk.appointments.desks` per department); a partial unique index makes double booking impossible

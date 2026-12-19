@@ -43,6 +43,18 @@ public class AppointmentSchedule {
         return desks;
     }
 
+    /** The days, from today in Romania, that still have a bookable slot: weekends and public holidays left out. */
+    public List<LocalDate> openDays() {
+        List<LocalDate> days = new ArrayList<>();
+        LocalDate today = LocalDate.now(clock.withZone(TimeConfig.ROMANIA));
+        for (LocalDate day = today; !day.isAfter(today.plusDays(HORIZON_DAYS)); day = day.plusDays(1)) {
+            if (!slots(day).isEmpty()) {
+                days.add(day);
+            }
+        }
+        return days;
+    }
+
     /** The slot starts of a day that can still be booked; empty on weekends and outside the horizon. */
     public List<Instant> slots(LocalDate day) {
         List<Instant> slots = new ArrayList<>();
