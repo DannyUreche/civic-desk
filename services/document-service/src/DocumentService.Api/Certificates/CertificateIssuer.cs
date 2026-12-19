@@ -42,7 +42,9 @@ public sealed class CertificateIssuer(
             $"{settings.WebAppUrl.TrimEnd('/')}/verify/{code}");
 
         var pdf = signer.Sign(CertificatePdf.Render(content), $"Certificate {content.CertificateNumber}");
-        var key = $"certificates/{approved.CaseId}/{content.CertificateNumber}.pdf";
+        // Its own key: a parallel delivery of the same event must not overwrite (or later delete) this PDF.
+        var id = Guid.NewGuid();
+        var key = $"certificates/{approved.CaseId}/{id}.pdf";
         using (var stream = new MemoryStream(pdf))
         {
             await storage.PutAsync(key, stream, "application/pdf", ct);
@@ -50,7 +52,7 @@ public sealed class CertificateIssuer(
 
         var certificate = new Certificate
         {
-            Id = Guid.NewGuid(),
+            Id = id,
             CaseId = approved.CaseId,
             CertificateNumber = content.CertificateNumber,
             VerificationCode = code,
@@ -75,7 +77,7 @@ public sealed class CertificateIssuer(
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // A parallel delivery issued it first; its PDF is the one recorded, this one is removed.
+            // A parallel delivery issued it first: its PDF, under its own key, is the one recorded; this one goes.
             await storage.DeleteAsync(key, ct);
             return null;
         }

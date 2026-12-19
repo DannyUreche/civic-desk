@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using DocumentService.Api.Certificates;
+using DocumentService.Api.Documents;
 using DocumentService.Api.Messaging;
 using DocumentService.Api.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,47 @@ public sealed class CertificateTests(DocumentServiceFactory factory)
         Assert.Contains("Ștefan", text, StringComparison.Ordinal);
         Assert.Contains(info.VerificationCode, text, StringComparison.Ordinal);
         Assert.Contains("DEMONSTRATIV", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Lets another delivery of the same event issue the certificate while this one uploads its PDF.</summary>
+    private sealed class RacingStorage(IDocumentStorage inner, Func<Task> competitor) : IDocumentStorage
+    {
+        private bool _raced;
+
+        public async Task PutAsync(string key, Stream content, string contentType, CancellationToken ct)
+        {
+            if (!_raced)
+            {
+                _raced = true;
+                await competitor();
+            }
+
+            await inner.PutAsync(key, content, contentType, ct);
+        }
+
+        public Task<Stream> GetAsync(string key, CancellationToken ct) => inner.GetAsync(key, ct);
+
+        public Task DeleteAsync(string key, CancellationToken ct) => inner.DeleteAsync(key, ct);
+    }
+
+    [Fact]
+    public async Task AParallelDeliveryNeitherOverwritesNorDeletesTheIssuedPdf()
+    {
+        var caseId = factory.Cases.NewCase("citizen-cert-race", "APPROVED");
+        var approved = Approved(caseId, "citizen-cert-race", "CD-2026-000199");
+        Certificate? winner = null;
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var storage = new RacingStorage(
+            scope.ServiceProvider.GetRequiredService<IDocumentStorage>(),
+            async () => winner = await IssueAsync(approved));
+        var loser = ActivatorUtilities.CreateInstance<CertificateIssuer>(scope.ServiceProvider, storage);
+
+        Assert.Null(await loser.IssueAsync(approved, CancellationToken.None));
+        Assert.NotNull(winner);
+        using var citizen = factory.ClientFor("citizen-cert-race", "CITIZEN");
+        var pdf = await citizen.GetByteArrayAsync(new Uri($"/api/certificates/{winner.Id}/content", UriKind.Relative));
+        Assert.Equal(winner.Sha256, Convert.ToHexStringLower(SHA256.HashData(pdf)));
     }
 
     [Fact]
