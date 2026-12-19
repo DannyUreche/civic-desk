@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as appointmentApi from '../api/appointmentApi'
@@ -38,7 +38,8 @@ describe('AppointmentsPage', () => {
     expect(await screen.findByRole('button', { name: 'Mon 21 Dec' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Mon 28 Dec' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /25 Dec/ })).not.toBeInTheDocument()
-    expect(appointmentApi.fetchSlots).toHaveBeenCalledWith('TAX', '2026-12-21', expect.anything())
+    // The slots are requested by an effect of the render that shows the days: wait for it.
+    await waitFor(() => expect(appointmentApi.fetchSlots).toHaveBeenCalledWith('TAX', '2026-12-21', expect.anything()))
   })
 
   it('books a free slot in Romanian time and shows the code', async () => {
@@ -85,6 +86,6 @@ describe('AppointmentsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Book me at 10:00' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Every desk is booked at this time')
-    expect(appointmentApi.fetchSlots).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(appointmentApi.fetchSlots).toHaveBeenCalledTimes(2))
   })
 })
