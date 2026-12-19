@@ -11,6 +11,7 @@ import { navItems, openCommandPalette } from './navigation'
 import { LiveUpdates } from './LiveUpdates'
 import { NotificationBell } from './NotificationBell'
 import { OfflineBanner } from './OfflineBanner'
+import { PageFrame } from './PageFrame'
 import { ThemeToggle } from './ThemeToggle'
 import { currentPath } from '../auth/returnPath'
 
@@ -148,7 +149,9 @@ export function Layout() {
         )}
         {/* Keyed by path: each page fades in after a navigation (no motion with reduced-motion). */}
         <div key={pathname} className="page-enter">
-          <Outlet />
+          <PageFrame>
+            <Outlet />
+          </PageFrame>
         </div>
       </main>
       <CommandPalette />

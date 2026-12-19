@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AuthContextProps } from 'react-oidc-context'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import i18n from './i18n'
 
@@ -48,6 +48,16 @@ function renderAt(path: string) {
 }
 
 describe('App', () => {
+  // Pages are loaded lazily (App.tsx). Load the ones opened here up front: their first transform, slow on a
+  // busy machine, must not count against findBy's one-second wait.
+  beforeAll(async () => {
+    await Promise.all([
+      import('./pages/BackOfficeQueuePage'),
+      import('./pages/ServicesCatalogPage'),
+      import('./pages/TrackPage'),
+    ])
+  }, 30_000)
+
   beforeEach(async () => {
     await i18n.changeLanguage('ro')
     Object.assign(authState, {
@@ -84,10 +94,10 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Acces interzis' })).toBeInTheDocument()
   })
 
-  it('shows the back office and its menu entry to a clerk', () => {
+  it('shows the back office and its menu entry to a clerk', async () => {
     Object.assign(authState, { isAuthenticated: true, user: { access_token: fakeToken(['CLERK']) } })
     renderAt('/back-office')
-    expect(screen.getByRole('heading', { level: 1, name: 'Back office' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Back office' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administrare' })).not.toBeInTheDocument()
   })
 

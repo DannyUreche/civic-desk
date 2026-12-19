@@ -363,6 +363,10 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
 - PWA (ADR 0033): `public/manifest.webmanifest`, icons in `public/icons/`, hand-written `public/sw.js` registered in
   production builds only (`src/pwa.ts`); it never caches requests with a token or non-GET; bump `VERSION` when changing it.
   `OfflineBanner` (`useOnline`) shows when offline.
+- Loading: every page but the home page is a lazy chunk (`App.tsx`); `PageFrame` (in `Layout`) shows `PageSkeleton`
+  while it loads and a reload message if it fails (offline, or a deploy renamed the chunks). Tests that open a lazy page
+  use `findBy`. React, the router, i18next and the OIDC client form the `framework` chunk (`vite.config.ts`), cached
+  across deploys. The image stores a `.gz` copy of each text file, served by nginx `gzip_static`.
 - Security headers (`nginx/default.conf.template`): CSP built from the `/config.js` URLs (`script-src 'self'`,
   `style-src 'self'`: never add inline `<script>` or `style` attributes; React `style={{}}` is fine), Permissions-Policy,
   COOP. `e2e/support.ts` exports a `test` that fails on CSP violations: specs import `test`/`expect` from there.

@@ -40,7 +40,8 @@
     "saving": "Saving...",
     "yes": "Yes",
     "no": "No",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "reload": "Reload the page"
   },
   "home": {
     "title": "Welcome to CivicDesk",
@@ -204,6 +205,7 @@
     "GENERIC": "Something went wrong. Please try again.",
     "MALFORMED_REQUEST": "The request could not be read.",
     "LOAD_FAILED": "The data could not be loaded.",
+    "PAGE_LOAD_FAILED": "This page could not be loaded. Check your connection and reload the page.",
     "UPLOAD_FAILED": "The file could not be uploaded.",
     "DOCUMENT_SERVICE_UNAVAILABLE": "The document service is currently unavailable.",
     "summaryTitle_one": "The form has {{count}} error",

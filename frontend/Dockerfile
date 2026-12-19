@@ -5,6 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
+# A compressed copy next to every text file, served as is by nginx (gzip_static in nginx/default.conf.template).
+RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' -o -name '*.webmanifest' -o -name '*.html' \) \
+      -size +1k -exec gzip -9 -k {} +
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Security fixes of Alpine packages published after the base image was built (the CI scan fails on them, ADR 0034).

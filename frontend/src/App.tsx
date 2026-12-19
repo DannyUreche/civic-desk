@@ -1,31 +1,41 @@
+import { lazy, type ComponentType } from 'react'
 import { Route, Routes } from 'react-router'
 import { RequireRole } from './auth/RequireRole'
 import { Layout } from './components/Layout'
-import { AccountPage } from './pages/AccountPage'
-import { AdminAuditPage } from './pages/AdminAuditPage'
-import { AdminRequestTypesPage } from './pages/AdminRequestTypesPage'
-import { ApplicationPage } from './pages/ApplicationPage'
-import { AnalyticsPage } from './pages/AnalyticsPage'
-import { AppointmentsPage } from './pages/AppointmentsPage'
-import { BackOfficeCasePage } from './pages/BackOfficeCasePage'
-import { BackOfficeQueuePage } from './pages/BackOfficeQueuePage'
-import { CaseDetailPage } from './pages/CaseDetailPage'
-import { CounterPage } from './pages/CounterPage'
-import { DossierPage } from './pages/DossierPage'
-import { DossiersPage } from './pages/DossiersPage'
-import { EmployerApplicationPage } from './pages/EmployerApplicationPage'
-import { EmployerDossierPage } from './pages/EmployerDossierPage'
-import { EmployerDossiersPage } from './pages/EmployerDossiersPage'
 import { HomePage } from './pages/HomePage'
-import { IssueMapPage } from './pages/IssueMapPage'
-import { MyRequestsPage } from './pages/MyRequestsPage'
-import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { NotificationsPage } from './pages/NotificationsPage'
-import { TrackPage } from './pages/TrackPage'
-import { TransparencyPage } from './pages/TransparencyPage'
-import { VerifyPage } from './pages/VerifyPage'
-import { ServicesCatalogPage } from './pages/ServicesCatalogPage'
+
+/**
+ * Every page but the home page is its own chunk, loaded on the first visit: the first load carries only the
+ * shell and the home page (the map library, the admin editor and the back office come when needed).
+ */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((module) => ({ default: module[name] })))
+}
+
+const AccountPage = page(() => import('./pages/AccountPage'), 'AccountPage')
+const AdminAuditPage = page(() => import('./pages/AdminAuditPage'), 'AdminAuditPage')
+const AdminRequestTypesPage = page(() => import('./pages/AdminRequestTypesPage'), 'AdminRequestTypesPage')
+const ApplicationPage = page(() => import('./pages/ApplicationPage'), 'ApplicationPage')
+const AnalyticsPage = page(() => import('./pages/AnalyticsPage'), 'AnalyticsPage')
+const AppointmentsPage = page(() => import('./pages/AppointmentsPage'), 'AppointmentsPage')
+const BackOfficeCasePage = page(() => import('./pages/BackOfficeCasePage'), 'BackOfficeCasePage')
+const BackOfficeQueuePage = page(() => import('./pages/BackOfficeQueuePage'), 'BackOfficeQueuePage')
+const CaseDetailPage = page(() => import('./pages/CaseDetailPage'), 'CaseDetailPage')
+const CounterPage = page(() => import('./pages/CounterPage'), 'CounterPage')
+const DossierPage = page(() => import('./pages/DossierPage'), 'DossierPage')
+const DossiersPage = page(() => import('./pages/DossiersPage'), 'DossiersPage')
+const EmployerApplicationPage = page(() => import('./pages/EmployerApplicationPage'), 'EmployerApplicationPage')
+const EmployerDossierPage = page(() => import('./pages/EmployerDossierPage'), 'EmployerDossierPage')
+const EmployerDossiersPage = page(() => import('./pages/EmployerDossiersPage'), 'EmployerDossiersPage')
+const IssueMapPage = page(() => import('./pages/IssueMapPage'), 'IssueMapPage')
+const MyRequestsPage = page(() => import('./pages/MyRequestsPage'), 'MyRequestsPage')
+const NewRequestPage = page(() => import('./pages/NewRequestPage'), 'NewRequestPage')
+const NotificationsPage = page(() => import('./pages/NotificationsPage'), 'NotificationsPage')
+const TrackPage = page(() => import('./pages/TrackPage'), 'TrackPage')
+const TransparencyPage = page(() => import('./pages/TransparencyPage'), 'TransparencyPage')
+const VerifyPage = page(() => import('./pages/VerifyPage'), 'VerifyPage')
+const ServicesCatalogPage = page(() => import('./pages/ServicesCatalogPage'), 'ServicesCatalogPage')
 
 export function App() {
   return (
