@@ -7,6 +7,8 @@ import type { FieldDefinition, FormData, FormSchema, FormValue, GeoPoint } from 
  */
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const PHONE = /^\+?[0-9 ]{9,15}$/
+/** Longest address SMTP allows; checked first, as on the server (the e-mail pattern slows down on long near-misses). */
+const MAX_EMAIL_LENGTH = 254
 
 export function isGeoPoint(value: unknown): value is GeoPoint {
   return (
@@ -33,6 +35,7 @@ function validateField(field: FieldDefinition, value: FormValue | undefined): st
     case 'PHONE': {
       if (typeof value !== 'string') return 'NOT_A_STRING'
       const text = value.trim()
+      if (field.type === 'EMAIL' && text.length > MAX_EMAIL_LENGTH) return 'TOO_LONG'
       if (field.type === 'EMAIL' && !EMAIL.test(text)) return 'INVALID_EMAIL'
       if (field.type === 'PHONE' && !PHONE.test(text)) return 'INVALID_PHONE'
       if (field.minLength != null && text.length < field.minLength) return 'TOO_SHORT'

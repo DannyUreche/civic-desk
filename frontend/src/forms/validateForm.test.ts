@@ -31,6 +31,7 @@ describe('validateForm', () => {
   it('checks email, phone, number, date and option values', () => {
     expect(codeFor({ type: 'EMAIL' }, 'not-an-email')).toBe('INVALID_EMAIL')
     expect(codeFor({ type: 'EMAIL' }, 'ion@example.ro')).toBeUndefined()
+    expect(codeFor({ type: 'EMAIL' }, `${'a'.repeat(250)}@example.ro`)).toBe('TOO_LONG')
     expect(codeFor({ type: 'PHONE' }, '12')).toBe('INVALID_PHONE')
     expect(codeFor({ type: 'NUMBER', min: 1, max: 5 }, 9)).toBe('OUT_OF_RANGE')
     expect(codeFor({ type: 'NUMBER' }, 'abc')).toBe('NOT_A_NUMBER')

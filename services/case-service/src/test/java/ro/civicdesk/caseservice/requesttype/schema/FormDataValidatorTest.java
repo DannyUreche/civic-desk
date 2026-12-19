@@ -1,8 +1,10 @@
 package ro.civicdesk.caseservice.requesttype.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -98,6 +100,45 @@ class FormDataValidatorTest {
                 """)).containsExactlyInAnyOrder(
                         new FieldError("name", "NOT_A_STRING"),
                         new FieldError("count", "NOT_A_NUMBER"));
+    }
+
+    @Test
+    void anOverlongEmailIsRejectedBeforeTheSlowFormatCheck() {
+        FormSchema schema = new FormSchema(List.of(field("email", FieldType.EMAIL, true)));
+        // A near-miss for the e-mail pattern: its time grows with the square of the length.
+        String nearMiss = "a@" + ".".repeat(50_000) + " x";
+
+        List<FieldError> errors = assertTimeoutPreemptively(Duration.ofSeconds(2),
+                () -> validate(schema, "{\"email\": \"" + nearMiss + "\"}"));
+
+        assertThat(errors).containsExactly(new FieldError("email", "TOO_LONG"));
+        String longest = "a".repeat(FormDataValidator.MAX_EMAIL_LENGTH - "@example.ro".length()) + "@example.ro";
+        assertThat(validate(schema, "{\"email\": \"" + longest + "\"}")).isEmpty();
+        assertThat(validate(schema, "{\"email\": \"a" + longest + "\"}"))
+                .containsExactly(new FieldError("email", "TOO_LONG"));
+    }
+
+    @Test
+    void aBacktrackingPatternGivesUpInsteadOfHoldingTheThread() {
+        FormSchema schema = new FormSchema(List.of(
+                new FormSchema.Field("code", FieldType.TEXT, LABEL, null, true, null, null, "(a+)+b", null, null, null)));
+
+        List<FieldError> errors = assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> validate(schema, "{\"code\": \"" + "a".repeat(40) + "c\"}"));
+
+        assertThat(errors).containsExactly(new FieldError("code", "PATTERN"));
+        assertThat(validate(schema, "{\"code\": \"aaab\"}")).isEmpty();
+    }
+
+    @Test
+    void lengthLimitsAreCheckedBeforeThePattern() {
+        FormSchema schema = new FormSchema(List.of(
+                new FormSchema.Field("code", FieldType.TEXT, LABEL, null, true, 2, 10, "(a+)+b", null, null, null)));
+
+        assertThat(validate(schema, "{\"code\": \"" + "a".repeat(5_000) + "\"}"))
+                .containsExactly(new FieldError("code", "TOO_LONG"));
+        assertThat(validate(schema, "{\"code\": \"a\"}"))
+                .containsExactly(new FieldError("code", "TOO_SHORT"));
     }
 
     @Test
