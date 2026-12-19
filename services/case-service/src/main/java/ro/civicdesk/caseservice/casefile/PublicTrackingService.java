@@ -1,9 +1,13 @@
 package ro.civicdesk.caseservice.casefile;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,6 +25,12 @@ import ro.civicdesk.caseservice.requesttype.RequestTypeRepository;
 @Service
 public class PublicTrackingService {
 
+    /** Format of {@link RegistrationNumberGenerator}: anything else cannot exist and is not remembered. */
+    private static final Pattern REGISTRATION_NUMBER = Pattern.compile("CD-\\d{4}-\\d{6}");
+    /** {@link AccessCodeGenerator} codes: a code that cannot exist costs no BCrypt comparison. */
+    private static final Pattern ACCESS_CODE = Pattern.compile("[A-Z0-9]{8}");
+    private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
+    private static final Pattern IPV6 = Pattern.compile("[0-9A-F:][0-9A-F:.]{1,44}", Pattern.CASE_INSENSITIVE);
 
     private final CaseFileRepository cases;
     private final CaseEventRepository events;
@@ -60,18 +70,24 @@ public class PublicTrackingService {
     public PublicCaseStatus track(TrackRequest request, String clientAddress) {
         String number = normalize(request.registrationNumber());
         String code = normalize(request.accessCode());
-        if (!limiter.tryAcquire("client:" + clientAddress, AttemptLimiter.MAX_PER_CLIENT)
-                || limiter.isBlocked("case:" + number, AttemptLimiter.MAX_FAILURES_PER_CASE)) {
-            throw new TooManyRequestsException("Too many attempts. Please try again later.");
+        if (!limiter.tryAcquire(clientKey(clientAddress), AttemptLimiter.MAX_PER_CLIENT)) {
+            throw tooManyAttempts();
+        }
+        // Same answer for a malformed or unknown number and a wrong code: nothing can be learned by probing.
+        if (!REGISTRATION_NUMBER.matcher(number).matches()) {
+            throw noMatch();
+        }
+        String caseKey = "case:" + number;
+        if (limiter.isBlocked(caseKey, AttemptLimiter.MAX_FAILURES_PER_CASE)) {
+            throw tooManyAttempts();
         }
 
-        Optional<CaseFile> found = number.isEmpty() ? Optional.empty() : cases.findByRegistrationNumber(number);
+        Optional<CaseFile> found = cases.findByRegistrationNumber(number);
         String hash = found.map(CaseFile::getAccessCodeHash).orElse(dummyHash);
-        boolean matches = !code.isEmpty() && passwordEncoder.matches(code, hash);
+        boolean matches = ACCESS_CODE.matcher(code).matches() && passwordEncoder.matches(code, hash);
         if (found.isEmpty() || !matches) {
-            limiter.record("case:" + number);
-            // Same answer for an unknown number and a wrong code: nothing can be learned by probing.
-            throw new NotFoundException("No request matches this registration number and access code");
+            limiter.record(caseKey);
+            throw noMatch();
         }
 
         CaseFile c = found.get();
@@ -83,6 +99,39 @@ public class PublicTrackingService {
                 .toList();
         return new PublicCaseStatus(c.getRegistrationNumber(), new LocalizedText(type.getNameRo(), type.getNameEn()),
                 c.getStatus(), c.getSubmittedAt(), c.getSlaDueAt(), c.getClosedAt(), steps);
+    }
+
+    /**
+     * Key of the per-client limit. IPv6 clients are counted per /64, the block one subscriber usually holds,
+     * so rotating addresses inside it gives no fresh attempts. Anything that is not an address literal
+     * (only a misconfigured proxy could send one) shares a single key.
+     */
+    static String clientKey(String address) {
+        String value = address == null ? "" : address.strip();
+        if (IPV4.matcher(value).matches()) {
+            return "client:" + value;
+        }
+        if (value.indexOf(':') >= 0 && IPV6.matcher(value).matches()) {
+            try {
+                // Starts with a hex digit or ':' and holds a ':': parsed as a literal, never looked up in DNS.
+                InetAddress parsed = InetAddress.getByName(value);
+                byte[] bytes = parsed.getAddress();
+                return bytes.length == 16
+                        ? "client:" + HexFormat.of().formatHex(bytes, 0, 8) + "::/64"
+                        : "client:" + parsed.getHostAddress();
+            } catch (UnknownHostException e) {
+                // Not a valid literal: falls through to the shared key.
+            }
+        }
+        return "client:other";
+    }
+
+    private static TooManyRequestsException tooManyAttempts() {
+        return new TooManyRequestsException("Too many attempts. Please try again later.");
+    }
+
+    private static NotFoundException noMatch() {
+        return new NotFoundException("No request matches this registration number and access code");
     }
 
     private static String normalize(String value) {

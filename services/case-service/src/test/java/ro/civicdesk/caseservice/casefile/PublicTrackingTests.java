@@ -1,5 +1,6 @@
 package ro.civicdesk.caseservice.casefile;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +17,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -25,6 +27,9 @@ import ro.civicdesk.caseservice.document.DocumentClient.DocumentInfo;
 
 /** The public status page: registration number + access code, no account. */
 class PublicTrackingTests extends CaseTestSupport {
+
+    @Autowired
+    private AttemptLimiter limiter;
 
     private record Submitted(UUID id, String registrationNumber, String accessCode) {
     }
@@ -104,6 +109,33 @@ class PublicTrackingTests extends CaseTestSupport {
         }
 
         track("CD-1998-999999", "ABCDEFGH", "10.2.0.1").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void malformedNumbersAndCodesAreAnsweredLikeWrongOnesAndNotRemembered() throws Exception {
+        Submitted c = submitTaxWithCode(user("citizen.track4", "CITIZEN"));
+        String hugeNumber = "CD-2026-" + "9".repeat(20_000);
+
+        track(hugeNumber, "ABCDEFGH", "10.3.0.1")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        track(c.registrationNumber(), c.accessCode() + "X".repeat(200), "10.3.0.1")
+                .andExpect(status().isNotFound());
+
+        assertThat(limiter.tracks("case:" + hugeNumber)).isFalse();
+        // The oversized code still counts as a failure for that case.
+        assertThat(limiter.tracks("case:" + c.registrationNumber())).isTrue();
+    }
+
+    @Test
+    void addressesOfOneIpv6NetworkShareTheClientLimit() throws Exception {
+        for (int i = 0; i < AttemptLimiter.MAX_PER_CLIENT; i++) {
+            track("CD-1997-%06d".formatted(i), "ABCDEFGH", "2001:db8:7:7::" + Integer.toHexString(i + 1))
+                    .andExpect(status().isNotFound());
+        }
+
+        track("CD-1997-999999", "ABCDEFGH", "2001:db8:7:7:ffff::1").andExpect(status().isTooManyRequests());
+        track("CD-1997-999999", "ABCDEFGH", "2001:db8:7:8::1").andExpect(status().isNotFound());
     }
 
     @Test

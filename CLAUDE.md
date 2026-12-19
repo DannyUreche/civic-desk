@@ -234,8 +234,9 @@ cd services\case-service
   30 days ahead, `civicdesk.appointments.desks` per department); a partial unique index makes double booking impossible
   (`SLOT_FULL`, `ALREADY_BOOKED`). Frontend: `/appointments` (citizen), `/counter` (clerks).
 - Public tracking (ADR 0014): `POST /api/public/cases/track` {registrationNumber, accessCode}, no token;
-  same 404 for unknown number and wrong code, attempts limited per client and per number (`AttemptLimiter`,
-  in memory), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.
+  same 404 for unknown number and wrong code, attempts limited per client (IPv6 per /64) and per number
+  (`AttemptLimiter`, in memory and bounded: expired keys dropped, at most 100 000 keys; malformed numbers are
+  answered 404 without a key), 429 `TOO_MANY_ATTEMPTS`. Shows status and citizen-visible steps only.
 - SLA (ADR 0010): `SlaMonitor` runs every `SLA_CHECK_INTERVAL` (default `PT1M`); the clock pauses in
   NEEDS_INFO. Tests disable scheduling (`civicdesk.scheduling.enabled=false`) and call it directly.
 - Events (ADR 0011): `CaseHistory` writes each case event to `outbox_event` in the business
