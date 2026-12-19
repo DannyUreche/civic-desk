@@ -18,6 +18,7 @@ using DocumentService.Api.Dossiers;
 using DocumentService.Api.PreCheck;
 using DocumentService.Api.Privacy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -189,6 +190,9 @@ builder.Services
         }
 
         options.SaveToken = true; // needed to call case-service on the user's behalf
+        // As case-service (Spring's default): a token stops working a minute after it expires, not five
+        // (JwtBearer's default), so a disabled account loses access sooner.
+        options.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(1);
         options.MapInboundClaims = false; // keep Keycloak claim names (sub, realm_access, ...)
         options.Events = new JwtBearerEvents
         {
@@ -199,7 +203,9 @@ builder.Services
             },
         };
     });
+// Deny by default: an endpoint without its own rule needs a signed-in user; public ones say AllowAnonymous.
 builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(KeycloakRoles.Citizen, policy => policy.RequireRole(KeycloakRoles.Citizen))
     .AddPolicy(KeycloakRoles.Staff, policy => policy.RequireRole(KeycloakRoles.Clerk, KeycloakRoles.HeadOfDepartment))
     .AddPolicy(KeycloakRoles.Employer, policy => policy.RequireRole(KeycloakRoles.Employer));
@@ -240,7 +246,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDocumentEndpoints();
 app.MapStaffDocumentEndpoints();
 app.MapPreCheckEndpoints();

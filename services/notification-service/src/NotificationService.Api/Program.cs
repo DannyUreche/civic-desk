@@ -2,6 +2,7 @@
 // notifications and sends emails.
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using NotificationService.Api.Auth;
 using NotificationService.Api.Configuration;
@@ -70,6 +71,9 @@ builder.Services
         }
 
         options.MapInboundClaims = false; // keep Keycloak claim names (sub, realm_access, departments)
+        // As case-service (Spring's default): a token stops working a minute after it expires, not five
+        // (JwtBearer's default), so a disabled account loses access sooner.
+        options.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(1);
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = context =>
@@ -79,7 +83,9 @@ builder.Services
             },
         };
     });
-builder.Services.AddAuthorization();
+// Deny by default: an endpoint without its own rule needs a signed-in user; public ones say AllowAnonymous.
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -108,7 +114,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapNotificationEndpoints();
 app.MapLiveEndpoints();
 app.MapAccountDataEndpoints();

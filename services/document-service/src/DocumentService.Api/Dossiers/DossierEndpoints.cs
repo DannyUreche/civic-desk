@@ -20,7 +20,7 @@ public static class DossierEndpoints
 
     public static void MapDossierEndpoints(this IEndpointRouteBuilder app)
     {
-        var open = app.MapGroup("/api/public/dossiers");
+        var open = app.MapGroup("/api/public/dossiers").AllowAnonymous();
         open.MapGet("/", ListPublished);
         open.MapGet("/{code}", GetPublished);
 
