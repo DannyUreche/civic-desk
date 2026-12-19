@@ -39,6 +39,8 @@ pre-check, approved requests produce a verifiable PDF certificate with a QR code
 
 ## Local infrastructure ports
 
+Published on `127.0.0.1` only (`BIND_ADDRESS` in `.env`): the development passwords stay off the local network.
+
 | Service | URL / port | Notes |
 |---|---|---|
 | PostgreSQL | `localhost:5442` | one DB + owner per service (`case_db`/`case_user`, ...) + `keycloak`; host port via `POSTGRES_HOST_PORT` |
@@ -146,7 +148,8 @@ kubectl -n civicdesk get pods
 ```
 
 - Only the application runs in the cluster; Postgres, RabbitMQ, MinIO, Keycloak and Mailpit stay in
-  docker compose and are reached at `host.k3d.internal`. Web app: http://civicdesk.localhost:8090, APIs on
+  docker compose and are reached at `host.k3d.internal` (Docker Desktop's host address, which also reaches ports
+  bound to 127.0.0.1; with Docker on Linux it is the network gateway: set `BIND_ADDRESS=0.0.0.0`). Web app: http://civicdesk.localhost:8090, APIs on
   `case.`, `documents.`, `notifications.civicdesk.localhost:8090` (one Traefik host each). Browsers and
   curl resolve `*.localhost`; Windows PowerShell 5.1 does not (hosts-file entries needed for scripts).
 - Tokens keep the issuer `http://localhost:8180/...`; pods read keys from `host.k3d.internal:8180`

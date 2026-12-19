@@ -1,5 +1,6 @@
 # CivicDesk local infrastructure.
 # Usage (PowerShell):  Copy-Item .env.example .env ; docker compose up -d
+# Ports are published on ${BIND_ADDRESS:-127.0.0.1} only: nothing here is meant for the local network.
 name: civicdesk
 
 services:
@@ -13,7 +14,7 @@ services:
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
     ports:
-      - "${POSTGRES_HOST_PORT:-5442}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${POSTGRES_HOST_PORT:-5442}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
@@ -29,8 +30,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "${BIND_ADDRESS:-127.0.0.1}:5672:5672"
+      - "${BIND_ADDRESS:-127.0.0.1}:15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
@@ -51,8 +52,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${BIND_ADDRESS:-127.0.0.1}:9000:9000"
+      - "${BIND_ADDRESS:-127.0.0.1}:9001:9001"
     volumes:
       - minio-data:/data
     healthcheck:
@@ -105,7 +106,7 @@ services:
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-${DEMO_USER_PASSWORD}}
       DEMO_PUBLIC_URL: ${DEMO_PUBLIC_URL:-http://localhost:5180}
     ports:
-      - "8180:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:8180:8080"
     volumes:
       - ./infra/docker/keycloak:/opt/keycloak/data/import:ro
     mem_limit: 900m
@@ -125,8 +126,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "${BIND_ADDRESS:-127.0.0.1}:1025:1025"
+      - "${BIND_ADDRESS:-127.0.0.1}:8025:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 10s
@@ -139,8 +140,8 @@ services:
     image: jaegertracing/jaeger:2.23.0
     profiles: [observability]
     ports:
-      - "16686:16686"   # UI
-      - "4318:4318"     # OTLP over HTTP
+      - "${BIND_ADDRESS:-127.0.0.1}:16686:16686"   # UI
+      - "${BIND_ADDRESS:-127.0.0.1}:4318:4318"     # OTLP over HTTP
     # Traces live in memory only (lost on restart): enough for local debugging.
     mem_limit: 300m
     healthcheck:
@@ -173,7 +174,7 @@ services:
       TRACING_ENABLED: ${TRACING_ENABLED:-false}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
-      - "8081:8081"
+      - "${BIND_ADDRESS:-127.0.0.1}:8081:8081"
     mem_limit: 768m
     healthcheck:
       # No curl in the image: a plain HTTP request through bash, to the management port (ADR 0025).
@@ -211,7 +212,7 @@ services:
       TRACING_ENABLED: ${TRACING_ENABLED:-false}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
-      - "8082:8082"
+      - "${BIND_ADDRESS:-127.0.0.1}:8082:8082"
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
@@ -239,7 +240,7 @@ services:
       TRACING_ENABLED: ${TRACING_ENABLED:-false}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
-      - "8083:8083"
+      - "${BIND_ADDRESS:-127.0.0.1}:8083:8083"
     mem_limit: 256m
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
@@ -252,7 +253,7 @@ services:
     profiles: [app]
     build: frontend
     ports:
-      - "5180:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:5180:8080"
     mem_limit: 64m
 
   # --- Monitoring (ADR 0025): Prometheus scrapes the services, alerts go to Alertmanager -> Mailpit ---
@@ -268,7 +269,7 @@ services:
       - --web.enable-remote-write-receiver
       - --storage.tsdb.retention.time=7d
     ports:
-      - "9090:9090"
+      - "${BIND_ADDRESS:-127.0.0.1}:9090:9090"
     volumes:
       - ./infra/docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/docker/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
@@ -283,7 +284,7 @@ services:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
     ports:
-      - "9093:9093"
+      - "${BIND_ADDRESS:-127.0.0.1}:9093:9093"
     volumes:
       - ./infra/docker/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     mem_limit: 64m
@@ -300,7 +301,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     ports:
-      - "3000:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     volumes:
       - ./infra/docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
