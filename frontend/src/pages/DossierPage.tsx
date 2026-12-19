@@ -9,6 +9,7 @@ import { RequirementRules } from '../components/dossier/DossierParts'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { PageSkeleton } from '../components/Skeleton'
+import { currentPath } from '../auth/returnPath'
 
 /** One dossier as anyone sees it; a citizen starts (or resumes) an application from here. */
 export function DossierPage() {
@@ -89,7 +90,7 @@ export function DossierPage() {
             {dossier.open && !auth.isAuthenticated && (
               <>
                 <p>{t('dossiers.loginToApply')}</p>
-                <button type="button" className="btn-primary w-full" onClick={() => void auth.signinRedirect({ state: window.location.pathname })}>
+                <button type="button" className="btn-primary w-full" onClick={() => void auth.signinRedirect({ state: currentPath() })}>
                   {t('auth.login')}
                 </button>
               </>

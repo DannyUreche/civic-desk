@@ -9,6 +9,7 @@ import { CityHallIllustration } from '../components/CityHallIllustration'
 import { DemoAccountsPanel } from '../components/DemoAccess'
 import { useAsync } from '../hooks/useAsync'
 import { useCountUp } from '../hooks/useCountUp'
+import { currentPath } from '../auth/returnPath'
 
 const TILES = [
   { key: 'services', to: '/services', icon: 'M4 5h16v14H4zM8 9h8M8 13h5' },
@@ -43,7 +44,7 @@ export function HomePage() {
                   {t('home.ctaContinue')}
                 </Link>
               ) : (
-                <button type="button" className="btn-accent" onClick={() => void auth.signinRedirect()}>
+                <button type="button" className="btn-accent" onClick={() => void auth.signinRedirect({ state: currentPath() })}>
                   {t('home.ctaLogin')}
                 </button>
               )}

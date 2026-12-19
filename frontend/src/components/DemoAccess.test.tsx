@@ -33,7 +33,8 @@ describe('public demo access', () => {
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in as a clerk' }))
-    expect(demo.auth.signinRedirect).toHaveBeenCalledWith({ login_hint: 'clerk.taxe' })
+    // Back to this page after the login.
+    expect(demo.auth.signinRedirect).toHaveBeenCalledWith({ login_hint: 'clerk.taxe', state: '/' })
   })
 
   it('keeps the banner but hides the accounts once signed in', () => {

@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import type { Role } from './roles'
 import { useRoles } from './useRoles'
 import { PageSkeleton } from '../components/Skeleton'
+import { currentPath } from './returnPath'
 
 interface Props {
   anyOf: readonly Role[]
@@ -27,7 +28,7 @@ export function RequireRole({ anyOf, children }: Props) {
         <button
           type="button"
           className="btn-primary"
-          onClick={() => void auth.signinRedirect({ state: window.location.pathname })}
+          onClick={() => void auth.signinRedirect({ state: currentPath() })}
         >
           {t('auth.login')}
         </button>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from 'react-oidc-context'
 import { config } from '../config'
+import { currentPath } from '../auth/returnPath'
 
 /** Demo accounts offered on the public demo (ADR 0019). `admin` is left out: it has its own password there. */
 const DEMO_ACCOUNTS = [
@@ -62,7 +63,7 @@ export function DemoAccountsPanel() {
             <button
               type="button"
               className="btn-primary"
-              onClick={() => void auth.signinRedirect({ login_hint: account.username })}
+              onClick={() => void auth.signinRedirect({ login_hint: account.username, state: currentPath() })}
             >
               {t(`demo.accounts.${account.key}.login`)}
             </button>

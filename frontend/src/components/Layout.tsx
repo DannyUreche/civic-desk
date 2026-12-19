@@ -12,6 +12,7 @@ import { LiveUpdates } from './LiveUpdates'
 import { NotificationBell } from './NotificationBell'
 import { OfflineBanner } from './OfflineBanner'
 import { ThemeToggle } from './ThemeToggle'
+import { currentPath } from '../auth/returnPath'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 ${
@@ -116,7 +117,7 @@ export function Layout() {
                 <button
                   type="button"
                   className="btn-accent"
-                  onClick={() => void auth.signinRedirect()}
+                  onClick={() => void auth.signinRedirect({ state: currentPath() })}
                 >
                   {t('auth.login')}
                 </button>

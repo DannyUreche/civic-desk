@@ -1,6 +1,7 @@
 import { WebStorageStateStore } from 'oidc-client-ts'
 import type { AuthProviderProps } from 'react-oidc-context'
 import { config } from '../config'
+import { returnPath } from './returnPath'
 
 /**
  * Authorization Code flow with PKCE against Keycloak.
@@ -16,8 +17,10 @@ export const oidcConfig: AuthProviderProps = {
   // sessionStorage: tokens are dropped when the tab closes (smaller exposure than localStorage).
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   automaticSilentRenew: true,
-  // Remove ?code=...&state=... from the URL after a successful login.
-  onSigninCallback: () => {
-    window.history.replaceState({}, document.title, window.location.pathname)
+  // Back to the page that started the login (its path travels in the OIDC state), without ?code=...&state=...
+  onSigninCallback: (user) => {
+    window.history.replaceState({}, document.title, returnPath(user?.state))
+    // The router follows popstate only: without it the page would not change with the URL.
+    window.dispatchEvent(new PopStateEvent('popstate'))
   },
 }
