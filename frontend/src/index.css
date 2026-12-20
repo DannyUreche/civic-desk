@@ -1,14 +1,21 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
+@import '@fontsource/barlow-semi-condensed/700.css';
 
 /*
- * Design tokens. Navy carries text and actions; amber is an accent for focus and highlights, never for
- * text on white (it fails contrast). Every text pair used below has >= 4.5:1 contrast (WCAG 1.4.3).
+ * Design tokens. The look is a city hall's signage: navy and amber as on street-name plates and the flag, headings
+ * in a DIN-descended semi-condensed grotesque (Barlow Semi Condensed, the lineage of road signs; long Romanian words
+ * fit on a phone), and everything people read or type in Atkinson Hyperlegible Next, drawn for low vision: O and 0,
+ * I, l and 1 differ, which matters in registration numbers and access codes.
+ *
+ * Navy carries text and actions; amber is an accent for focus and highlights, never for text on white (it fails
+ * contrast). Every text pair used below has >= 4.5:1 contrast (WCAG 1.4.3).
  */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-50: #f1f5fb;
   --color-brand-100: #dde6f3;
@@ -175,11 +182,11 @@
   }
 
   .page-title {
-    @apply font-display text-3xl leading-tight font-bold text-brand-900 sm:text-4xl;
+    @apply font-display text-4xl leading-[1.1] font-bold text-brand-900 sm:text-5xl;
   }
 
   .section-title {
-    @apply font-display text-xl font-semibold text-brand-900;
+    @apply font-display text-2xl leading-tight font-semibold text-brand-900;
   }
 
   /* Hidden until focused with the keyboard (WCAG 2.4.1 Bypass Blocks). */
