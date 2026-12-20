@@ -195,6 +195,16 @@
     @apply font-display text-2xl leading-tight font-semibold text-brand-900;
   }
 
+  /* A street-name plate (home page only): navy, with a white line inset from the edge as on Romanian street signs.
+     It keeps its colours in the dark theme (navy-panel). */
+  .plate {
+    @apply rounded-sm bg-brand-900 p-2 text-white sm:p-2.5;
+  }
+
+  .plate-inner {
+    @apply rounded-[2px] border-2 border-white/85 px-6 py-10 sm:px-12 sm:py-14;
+  }
+
   /* Hidden until focused with the keyboard (WCAG 2.4.1 Bypass Blocks). */
   .skip-link {
     @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50

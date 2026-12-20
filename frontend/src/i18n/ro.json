@@ -83,16 +83,16 @@
     "how": {
       "title": "Cum funcționează",
       "choose": {
-        "title": "Alegi serviciul",
-        "text": "Găsești cererea potrivită în catalog și completezi un formular scurt."
+        "title": "Alegeți serviciul",
+        "text": "Găsiți cererea potrivită în catalog și completați un formular scurt."
       },
       "upload": {
-        "title": "Încarci documentele",
-        "text": "Documentele sunt verificate automat, ca să știi din prima dacă lipsește ceva."
+        "title": "Încărcați documentele",
+        "text": "Documentele sunt verificate automat, ca să aflați de la început dacă lipsește ceva."
       },
       "receive": {
-        "title": "Primești răspunsul",
-        "text": "Urmărești cererea pas cu pas și primești certificatul cu cod QR, verificabil oricând."
+        "title": "Primiți răspunsul",
+        "text": "Urmăriți cererea pas cu pas și primiți certificatul cu cod QR, verificabil oricând."
       }
     }
   },

@@ -40,6 +40,24 @@ export function CardsSkeleton({ count = 3, grid = true }: { count?: number; grid
   )
 }
 
+/** Rows of a ruled list (the service catalogue) that are still loading. */
+export function RowsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div>
+      <LoadingStatus />
+      <div aria-hidden="true" className="divide-y divide-slate-300 border-y border-slate-300">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="space-y-3 py-6">
+            <div className="skeleton h-7 w-1/3" />
+            <div className="skeleton h-4 w-2/3" />
+            <div className="skeleton h-4 w-1/2" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** Table rows that are still loading. */
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
