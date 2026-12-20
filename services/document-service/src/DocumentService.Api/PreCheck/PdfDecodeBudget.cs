@@ -15,7 +15,8 @@ public sealed class PdfTooLargeException(long budget) : Exception($"The PDF deco
 /// a stream whole and without a limit: a few kilobytes of Flate, LZW or run-length data can stand for gigabytes, and a
 /// predictor allocates its rows from the /Columns it is given. Those filters first work out what they would produce
 /// (inflating into a small buffer, or adding up lengths) and throw <see cref="PdfTooLargeException"/> once the total
-/// passes the budget; only then does PdfPig's own filter decode. One instance per document.
+/// passes the budget; only then does PdfPig's own filter decode. The ASCII filters, which shrink their input, are
+/// counted afterwards; any other filter is refused. One instance per document.
 /// </summary>
 internal sealed class PdfDecodeBudget(long budget) : IFilterProvider
 {
@@ -39,12 +40,17 @@ internal sealed class PdfDecodeBudget(long budget) : IFilterProvider
     {
         if (bytes > Remaining)
         {
-            Exceeded = true;
-            Remaining = 0;
-            throw new PdfTooLargeException(_budget);
+            throw Refuse();
         }
 
         Remaining -= bytes;
+    }
+
+    private PdfTooLargeException Refuse()
+    {
+        Exceeded = true;
+        Remaining = 0;
+        return new PdfTooLargeException(_budget);
     }
 
     private sealed class BudgetedFilter(IFilter filter, PdfDecodeBudget budget) : IFilter
@@ -67,11 +73,15 @@ internal sealed class PdfDecodeBudget(long budget) : IFilterProvider
                 case RunLengthFilter:
                     budget.Spend(DecodedSize.RunLength(input.Span));
                     break;
-                default:
-                    // The ASCII filters shrink their input; image filters are not used to read text. Counted afterwards.
+                case AsciiHexDecodeFilter or Ascii85Filter:
+                    // They shrink their input: counted afterwards.
                     var output = filter.Decode(input, streamDictionary, filterProvider, filterIndex);
                     budget.Spend(output.Length);
                     return output;
+                default:
+                    // Image filters (DCT, JPX, CCITT, JBIG2) and any other: their size is only known once decoded,
+                    // and reading text never decodes an image.
+                    throw budget.Refuse();
             }
 
             return filter.Decode(input, streamDictionary, filterProvider, filterIndex);

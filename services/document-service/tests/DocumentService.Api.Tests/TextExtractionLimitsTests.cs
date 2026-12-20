@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.Standard14Fonts;
+using UglyToad.PdfPig.Tokens;
 using UglyToad.PdfPig.Writer;
 
 namespace DocumentService.Api.Tests;
@@ -237,6 +238,21 @@ public sealed class TextExtractionLimitsTests
         Assert.Equal("Ion", small.Text);
         Assert.Equal(ExtractedText.UnreadablePdf, large);
         Assert.True(allocated < 8 << 20, $"{allocated} bytes allocated");
+    }
+
+    [Fact]
+    public void FiltersThatCannotBeMeasuredBeforeDecodingAreRefused()
+    {
+        var budget = new PdfDecodeBudget(TextExtractor.MaxPdfDecodedBytes);
+        var parameters = new DictionaryToken(new Dictionary<NameToken, IToken>());
+        var hex = budget.GetNamedFilters([NameToken.Create("ASCIIHexDecode")])[0];
+        var image = budget.GetNamedFilters([NameToken.Create("CCITTFaxDecode")])[0];
+
+        Assert.Equal("Ion"u8.ToArray(), hex.Decode(Encoding.ASCII.GetBytes("496F6E>"), parameters, budget, 0).ToArray());
+        Assert.False(budget.Exceeded);
+        // Reading text never decodes an image, and an image's size is only known once it is decoded.
+        Assert.Throws<PdfTooLargeException>(() => image.Decode(new byte[4], parameters, budget, 0));
+        Assert.True(budget.Exceeded);
     }
 
     [Fact]
