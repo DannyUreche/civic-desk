@@ -39,6 +39,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Information, Message = "Account erased: {Documents} documents and {Applications} job applications deleted")]
     public static partial void AccountErased(this ILogger logger, int documents, int applications);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Certificate PDF {Key} was not recorded and could not be removed")]
+    public static partial void CertificatePdfNotRemoved(this ILogger logger, Exception exception, string key);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "No CERTIFICATE_SIGNING_KEY: certificates are signed with a temporary key {Fingerprint} that changes on restart")]
     public static partial void TemporarySigningKey(this ILogger logger, string fingerprint);
 }

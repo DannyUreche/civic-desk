@@ -14,7 +14,7 @@ namespace DocumentService.Api.Certificates;
 /// </summary>
 public sealed class CertificateIssuer(
     DocumentsDbContext db, IDocumentStorage storage, CertificateSigner signer, IOptions<CertificateOptions> options,
-    TimeProvider time)
+    TimeProvider time, ILogger<CertificateIssuer> log)
 {
     /// <summary>No 0/O, 1/I/L: easy to type from paper.</summary>
     private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -80,6 +80,26 @@ public sealed class CertificateIssuer(
             // A parallel delivery issued it first: its PDF, under its own key, is the one recorded; this one goes.
             await storage.DeleteAsync(key, ct);
             return null;
+        }
+        catch
+        {
+            // Not recorded (a database failure, or shutdown): the PDF would stay in storage with the holder's name and
+            // nothing pointing to it. The event is tried again and issues a new one.
+            await RemoveAsync(key);
+            throw;
+        }
+    }
+
+    private async Task RemoveAsync(string key)
+    {
+        try
+        {
+            await storage.DeleteAsync(key, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // The original failure matters more; this one is only logged.
+            log.CertificatePdfNotRemoved(ex, key);
         }
     }
 }

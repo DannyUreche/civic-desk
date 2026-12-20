@@ -5,6 +5,7 @@ using DocumentService.Api.Certificates;
 using DocumentService.Api.Documents;
 using DocumentService.Api.Messaging;
 using DocumentService.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using UglyToad.PdfPig;
 
@@ -87,6 +88,43 @@ public sealed class CertificateTests(DocumentServiceFactory factory)
         using var citizen = factory.ClientFor("citizen-cert-race", "CITIZEN");
         var pdf = await citizen.GetByteArrayAsync(new Uri($"/api/certificates/{winner.Id}/content", UriKind.Relative));
         Assert.Equal(winner.Sha256, Convert.ToHexStringLower(SHA256.HashData(pdf)));
+    }
+
+    private sealed class RecordingStorage(IDocumentStorage inner) : IDocumentStorage
+    {
+        public List<string> Stored { get; } = [];
+
+        public List<string> Deleted { get; } = [];
+
+        public async Task PutAsync(string key, Stream content, string contentType, CancellationToken ct)
+        {
+            Stored.Add(key);
+            await inner.PutAsync(key, content, contentType, ct);
+        }
+
+        public Task<Stream> GetAsync(string key, CancellationToken ct) => inner.GetAsync(key, ct);
+
+        public async Task DeleteAsync(string key, CancellationToken ct)
+        {
+            Deleted.Add(key);
+            await inner.DeleteAsync(key, ct);
+        }
+    }
+
+    [Fact]
+    public async Task AFailedSaveLeavesNoPdfBehind()
+    {
+        var caseId = factory.Cases.NewCase("citizen-cert-fail", "APPROVED");
+        // Longer than its column: the insert fails after the PDF is stored, as a database failure would.
+        var approved = Approved(caseId, "citizen-cert-fail", "CD-2026-000200-" + new string('9', 30));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var storage = new RecordingStorage(scope.ServiceProvider.GetRequiredService<IDocumentStorage>());
+        var issuer = ActivatorUtilities.CreateInstance<CertificateIssuer>(scope.ServiceProvider, storage);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => issuer.IssueAsync(approved, CancellationToken.None));
+
+        var stored = Assert.Single(storage.Stored);
+        Assert.Equal(stored, Assert.Single(storage.Deleted));
     }
 
     [Fact]
