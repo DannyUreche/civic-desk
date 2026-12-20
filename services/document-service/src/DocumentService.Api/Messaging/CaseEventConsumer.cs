@@ -130,9 +130,10 @@ public abstract class CaseEventConsumer(
             payload = JsonSerializer.Deserialize<CaseEventPayload>(delivery.Body.Span, Json)
                 ?? throw new JsonException("Empty message");
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            // An unreadable message never gets better: no retries.
+            // An unreadable message never gets better: no retries. (Not only JsonException: whatever the
+            // deserializer throws, the message must be settled, or it would hold a prefetch slot.)
             log.MessageDeadLettered(ex, messageId);
             return false;
         }
