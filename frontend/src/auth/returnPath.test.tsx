@@ -15,7 +15,9 @@ describe('returnPath', () => {
   })
 
   it('sends anything else to the home page', () => {
-    for (const state of ['//evil.example/login', '/\\evil.example', 'https://evil.example/', 'citizen', '', 42, null, undefined]) {
+    const otherSites = ['//evil.example/login', '/\\evil.example', 'https://evil.example/']
+    const resolvingToOtherSites = ['/.//evil.example', '/a/..//evil.example', '/./\\evil.example']
+    for (const state of [...otherSites, ...resolvingToOtherSites, 'citizen', '', 42, null, undefined]) {
       expect(returnPath(state, origin)).toBe('/')
     }
   })
