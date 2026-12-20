@@ -121,6 +121,62 @@ public sealed class PreCheckApiTests(DocumentServiceFactory factory)
 
     private static Uri Report(Guid caseId) => new($"/api/staff/documents/pre-check?caseId={caseId}", UriKind.Relative);
 
+    /// <summary>The object store, failing the first reads as when MinIO is restarting.</summary>
+    private sealed class FlakyStorage(IDocumentStorage storage, int failures) : IDocumentStorage
+    {
+        private int _failures = failures;
+
+        public Task PutAsync(string key, Stream content, string contentType, CancellationToken ct) =>
+            storage.PutAsync(key, content, contentType, ct);
+
+        public Task<Stream> GetAsync(string key, CancellationToken ct) =>
+            _failures-- > 0 ? throw new HttpRequestException("Connection refused") : storage.GetAsync(key, ct);
+
+        public Task DeleteAsync(string key, CancellationToken ct) => storage.DeleteAsync(key, ct);
+    }
+
+    [Fact]
+    public async Task AStorageOutageIsTriedAgainInsteadOfRecordedAsAFailedAnalysis()
+    {
+        var caseId = factory.Cases.NewCase("citizen-pc-outage");
+        await UploadIdCardAsync(caseId, "citizen-pc-outage");
+        factory.Ocr.Text = IdCardText;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var storage = new FlakyStorage(scope.ServiceProvider.GetRequiredService<IDocumentStorage>(), failures: 1);
+        var analyzer = ActivatorUtilities.CreateInstance<DocumentAnalyzer>(scope.ServiceProvider, storage);
+
+        // The consumer tries the handler again (Retry); the document must still be waiting for its analysis.
+        await Assert.ThrowsAsync<HttpRequestException>(() => analyzer.AnalyzeCaseAsync(caseId, "Ion Popescu", CancellationToken.None));
+        await analyzer.AnalyzeCaseAsync(caseId, "Ion Popescu", CancellationToken.None);
+
+        var db = scope.ServiceProvider.GetRequiredService<DocumentsDbContext>();
+        var analysis = await db.Analyses.AsNoTracking().SingleAsync(a => a.CaseId == caseId);
+        Assert.Equal(AnalysisStatus.Completed, analysis.Status);
+    }
+
+    [Fact]
+    public async Task AFileMissingFromStorageFailsItsAnalysisAndTheOthersGoOn()
+    {
+        var caseId = factory.Cases.NewCase("citizen-pc-missing");
+        await UploadIdCardAsync(caseId, "citizen-pc-missing");
+        await UploadIdCardAsync(caseId, "citizen-pc-missing");
+        factory.Ocr.Text = IdCardText;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DocumentsDbContext>();
+        var first = await db.Documents.AsNoTracking().Where(d => d.CaseId == caseId).OrderBy(d => d.UploadedAt).FirstAsync();
+        using (var s3 = factory.CreateS3Client())
+        {
+            await s3.DeleteObjectAsync(DocumentServiceFactory.Bucket, first.ObjectKey);
+        }
+
+        await scope.ServiceProvider.GetRequiredService<DocumentAnalyzer>()
+            .AnalyzeCaseAsync(caseId, "Ion Popescu", CancellationToken.None);
+
+        var analyses = await db.Analyses.AsNoTracking().Where(a => a.CaseId == caseId).ToListAsync();
+        Assert.Equal(AnalysisStatus.Failed, analyses.Single(a => a.DocumentId == first.Id).Status);
+        Assert.Equal(AnalysisStatus.Completed, analyses.Single(a => a.DocumentId != first.Id).Status);
+    }
+
     private async Task<(Guid CaseId, HttpClient Clerk)> SubmittedCaseWithIdCardAsync(string citizen, string clerk, object form)
     {
         var caseId = factory.Cases.NewCase(citizen);

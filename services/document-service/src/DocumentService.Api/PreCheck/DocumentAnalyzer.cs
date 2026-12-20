@@ -41,16 +41,20 @@ public sealed class DocumentAnalyzer(
     private async Task<DocumentAnalysis> AnalyzeAsync(StoredDocument document, string? applicantName, CancellationToken ct)
     {
         var settings = options.Value;
+        byte[] content;
         try
         {
-            byte[] content;
-            await using (var stream = await storage.GetAsync(document.ObjectKey, ct))
-            using (var buffer = new MemoryStream())
-            {
-                await stream.CopyToAsync(buffer, ct);
-                content = buffer.ToArray();
-            }
+            content = await ReadAsync(document, ct);
+        }
+        catch (FileNotFoundException ex)
+        {
+            return Failed(document, ex); // gone for good: nothing to analyze, and the other documents go on
+        }
 
+        // Any other storage error is let through: the consumer tries the handler again, the documents analyzed so far
+        // stay recorded, and this one still waits for its analysis instead of being marked failed for a blip.
+        try
+        {
             var text = await extractor.ExtractAsync(content, document.ContentType, ct);
             var fromImage = document.ContentType.StartsWith("image/", StringComparison.Ordinal);
             var classification = await classifier.ClassifyAsync(
@@ -85,18 +89,32 @@ public sealed class DocumentAnalyzer(
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            log.DocumentAnalysisFailed(ex, document.Id);
-            AppMetrics.DocumentsAnalyzed.WithLabels(HeuristicClassifier.Name, "failed").Inc();
-            return new DocumentAnalysis
-            {
-                Id = Guid.NewGuid(),
-                DocumentId = document.Id,
-                CaseId = document.CaseId,
-                Status = AnalysisStatus.Failed,
-                Classifier = HeuristicClassifier.Name,
-                Error = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message,
-                AnalyzedAt = time.GetUtcNow(),
-            };
+            // The file itself cannot be read or understood: trying again gives the same answer.
+            return Failed(document, ex);
         }
+    }
+
+    private async Task<byte[]> ReadAsync(StoredDocument document, CancellationToken ct)
+    {
+        await using var stream = await storage.GetAsync(document.ObjectKey, ct);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
+
+    private DocumentAnalysis Failed(StoredDocument document, Exception ex)
+    {
+        log.DocumentAnalysisFailed(ex, document.Id);
+        AppMetrics.DocumentsAnalyzed.WithLabels(HeuristicClassifier.Name, "failed").Inc();
+        return new DocumentAnalysis
+        {
+            Id = Guid.NewGuid(),
+            DocumentId = document.Id,
+            CaseId = document.CaseId,
+            Status = AnalysisStatus.Failed,
+            Classifier = HeuristicClassifier.Name,
+            Error = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message,
+            AnalyzedAt = time.GetUtcNow(),
+        };
     }
 }

@@ -1,3 +1,4 @@
+using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
 using DocumentService.Api.Configuration;
@@ -10,6 +11,7 @@ public interface IDocumentStorage
 {
     Task PutAsync(string key, Stream content, string contentType, CancellationToken ct);
 
+    /// <exception cref="FileNotFoundException">No object has this key.</exception>
     Task<Stream> GetAsync(string key, CancellationToken ct);
 
     Task DeleteAsync(string key, CancellationToken ct);
@@ -33,8 +35,15 @@ public sealed class S3DocumentStorage(IAmazonS3 s3, IOptions<StorageOptions> opt
 
     public async Task<Stream> GetAsync(string key, CancellationToken ct)
     {
-        var response = await s3.GetObjectAsync(_bucket, key, ct);
-        return response.ResponseStream;
+        try
+        {
+            var response = await s3.GetObjectAsync(_bucket, key, ct);
+            return response.ResponseStream;
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new FileNotFoundException($"No object {key} in the bucket.", key, ex);
+        }
     }
 
     public async Task DeleteAsync(string key, CancellationToken ct)
