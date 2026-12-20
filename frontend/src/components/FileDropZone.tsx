@@ -52,12 +52,12 @@ export function FileDropZone({ accept, disabled = false, label, srSuffix, descri
       />
       <label
         htmlFor={inputId}
-        className={`flex min-h-20 cursor-pointer flex-wrap items-center gap-4 rounded-xl border-2 border-dashed px-4 py-3 transition-colors
+        className={`flex min-h-20 cursor-pointer flex-wrap items-center gap-4 rounded-control border-2 border-dashed px-4 py-3 transition-colors
           peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500
           ${over ? 'border-brand-700 bg-brand-100' : 'border-slate-400 bg-white hover:border-brand-700 hover:bg-brand-50'}
           ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >
-        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-900">
+        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-100 text-brand-900">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
           </svg>

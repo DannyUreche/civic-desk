@@ -80,7 +80,7 @@ export function ServiceAssistant({ services }: { services: RequestType[] }) {
             {suggested.length > 0 && (
               <ul className="grid gap-3 md:grid-cols-3">
                 {suggested.map((s) => (
-                  <li key={s.code} className="flex flex-col gap-2 rounded-2xl border border-slate-200 p-4">
+                  <li key={s.code} className="flex flex-col gap-2 rounded-surface border border-slate-200 p-4">
                     <h3 className="font-semibold text-brand-900">{text(s.name)}</h3>
                     <Link to={`/citizen/new/${s.code}`} className="btn-secondary self-start">
                       {t('services.start')}

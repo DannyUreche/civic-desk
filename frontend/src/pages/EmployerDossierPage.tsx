@@ -235,7 +235,7 @@ function DossierEditor({ dossier, onSaved }: { dossier: EmployerDossier | null; 
             {input.requirements.map((r, index) => {
               const field = (name: string) => `requirements[${index}].${name}`
               return (
-                <li key={index} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <li key={index} className="rounded-surface border border-slate-200 bg-slate-50 p-4">
                   <fieldset className="grid gap-4 md:grid-cols-2">
                     <legend className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 font-semibold">
                       <span>{t('employer.document')} {index + 1}</span>
@@ -309,7 +309,7 @@ function DossierEditor({ dossier, onSaved }: { dossier: EmployerDossier | null; 
           </ol>
           <button
             type="button"
-            className="w-full rounded-xl border-2 border-dashed border-brand-200 bg-white px-4 py-3 font-semibold text-brand-900 hover:bg-brand-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+            className="w-full rounded-control border-2 border-dashed border-brand-200 bg-white px-4 py-3 font-semibold text-brand-900 hover:bg-brand-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
             onClick={() =>
               set({
                 requirements: [
@@ -385,7 +385,7 @@ function PublishedDossier({ dossier, onChanged }: { dossier: EmployerDossier; on
       </div>
 
       {dossier.status === 'PUBLISHED' && (
-        <div className="navy-panel rounded-2xl bg-brand-900 p-6 text-white">
+        <div className="navy-panel rounded-surface bg-brand-900 p-6 text-white">
           <p className="font-display text-lg font-semibold">{t('employer.shareTitle')}</p>
           <p className="mt-1 break-all text-brand-100">
             <Link to={`/dossiers/${dossier.code}`} className="text-white underline">{publicUrl}</Link>
@@ -406,7 +406,7 @@ function PublishedDossier({ dossier, onChanged }: { dossier: EmployerDossier; on
         {state.status === 'error' && <p role="alert">{t('errors.LOAD_FAILED')}</p>}
         {state.status === 'success' && state.data.length === 0 && <p className="card">{t('employer.noCandidates')}</p>}
         {state.status === 'success' && state.data.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-control border border-slate-200 bg-white">
             <table className="w-full min-w-[40rem] text-left">
               <caption className="sr-only">{t('employer.candidatesTitle')}</caption>
               <thead className="bg-slate-50 text-sm text-slate-700">
@@ -442,7 +442,7 @@ function PublishedDossier({ dossier, onChanged }: { dossier: EmployerDossier; on
         <h2 id="requested-title" className="section-title">{t('employer.requirementsTitle')}</h2>
         <ol className="space-y-3">
           {dossier.requirements.map((r) => (
-            <li key={r.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <li key={r.id} className="rounded-surface border border-slate-200 bg-slate-50 p-4">
               <p className="font-semibold">
                 {r.position}. {r.name}
                 {!r.required && <span className="font-normal text-slate-700"> ({t('form.optional')})</span>}

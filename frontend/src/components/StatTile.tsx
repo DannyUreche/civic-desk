@@ -13,7 +13,7 @@ export function StatTile({ label, value, icon, tone = 'neutral', suffix }: { lab
   const shown = useCountUp(value)
   return (
     <div className="card flex items-center gap-4">
-      <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${TONE[tone]}`}>
+      <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-control ${TONE[tone]}`}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={icon} />
         </svg>

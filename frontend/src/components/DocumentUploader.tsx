@@ -109,7 +109,7 @@ export function DocumentUploader({ token, caseId, requirement, documents, onChan
 
       <div className="mt-3">
         {busy ? (
-          <p role="status" className="flex min-h-20 items-center gap-3 rounded-xl border-2 border-dashed border-brand-200 px-4 text-sm">
+          <p role="status" className="flex min-h-20 items-center gap-3 rounded-control border-2 border-dashed border-brand-200 px-4 text-sm">
             <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-900" />
             {t('documents.uploading')}
           </p>

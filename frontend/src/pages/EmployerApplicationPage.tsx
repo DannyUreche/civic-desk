@@ -33,7 +33,7 @@ export function EmployerApplicationPage() {
           <h2 id="files-title" className="section-title">{t('employer.filesTitle')}</h2>
           <ol className="mt-4 space-y-3">
             {application.items.map(({ requirement, file, state: itemState }) => (
-              <li key={requirement.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <li key={requirement.id} className="rounded-surface border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-semibold">{requirement.name}</h3>
@@ -63,7 +63,7 @@ export function EmployerApplicationPage() {
             <h2 className="section-title">{t('application.progressTitle')}</h2>
             <CompletenessMeter summary={application.summary} />
           </section>
-          <p className="rounded-xl bg-brand-50 p-4 text-sm text-brand-900">{t('employer.advisory')}</p>
+          <p className="rounded-surface bg-brand-50 p-4 text-sm text-brand-900">{t('employer.advisory')}</p>
         </aside>
       </div>
     </section>

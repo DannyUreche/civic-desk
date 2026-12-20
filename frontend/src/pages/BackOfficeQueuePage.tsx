@@ -57,7 +57,7 @@ export function BackOfficeQueuePage() {
         (state.data.items.length === 0 ? (
           <p>{t('backOffice.empty')}</p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+          <div className="overflow-x-auto rounded-surface border border-slate-200 shadow-sm">
             <table className="w-full border-collapse bg-white text-left">
               <caption className="sr-only">{t(`backOffice.scope.${scope}`)}</caption>
               <thead>

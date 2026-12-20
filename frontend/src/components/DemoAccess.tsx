@@ -56,7 +56,7 @@ export function DemoAccountsPanel() {
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {DEMO_ACCOUNTS.map((account) => (
-          <li key={account.key} className="flex flex-col gap-2 rounded-2xl border border-slate-200 p-4">
+          <li key={account.key} className="flex flex-col gap-2 rounded-surface border border-slate-200 p-4">
             <h3 className="font-display text-lg font-semibold text-brand-900">{t(`demo.accounts.${account.key}.role`)}</h3>
             <code className="text-sm text-slate-700">{account.username}</code>
             <p className="grow text-sm text-slate-700">{t(`demo.accounts.${account.key}.text`)}</p>

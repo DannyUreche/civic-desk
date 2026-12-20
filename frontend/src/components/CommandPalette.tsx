@@ -136,7 +136,7 @@ export function CommandPalette() {
       onClick={(event) => {
         if (event.target === dialogRef.current) setOpen(false)
       }}
-      className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-brand-950/50"
+      className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-surface border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-brand-950/50"
     >
       <div className="border-b border-slate-200 p-3">
         <input
@@ -165,7 +165,7 @@ export function CommandPalette() {
             id={`${listId}-${command.id}`}
             role="option"
             aria-selected={index === active}
-            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 ${
+            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-2 ${
               index === active ? 'bg-brand-100 text-brand-900' : 'text-slate-900'
             }`}
             onMouseMove={() => setActive(index)}

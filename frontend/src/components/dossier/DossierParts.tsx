@@ -110,7 +110,7 @@ export function CompletenessMeter({ summary }: { summary: ApplicationSummary }) 
         />
       </div>
       {done && (
-        <p className="pop-in flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2 font-semibold text-green-900">
+        <p className="pop-in flex items-center gap-2 rounded-control bg-green-50 px-3 py-2 font-semibold text-green-900">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
             <path className="draw-check" d="M5 12l5 5L20 7" />
           </svg>

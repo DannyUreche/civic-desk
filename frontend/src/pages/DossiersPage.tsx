@@ -52,8 +52,8 @@ export function DossiersPage() {
 
 function HowItWorks({ step, title, text }: { step: number; title: string; text: string }) {
   return (
-    <li className="navy-panel flex gap-4 rounded-2xl bg-brand-900 p-5 text-white">
-      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-400 font-display text-lg font-bold text-brand-900">
+    <li className="navy-panel flex gap-4 rounded-surface bg-brand-900 p-5 text-white">
+      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-control bg-accent-400 font-display text-lg font-bold text-brand-900">
         {step}
       </span>
       <div>

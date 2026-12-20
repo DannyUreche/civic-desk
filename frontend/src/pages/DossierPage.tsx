@@ -63,7 +63,7 @@ export function DossierPage() {
           <h2 id="requirements-title" className="section-title">{t('dossiers.requirementsTitle')}</h2>
           <ol className="mt-4 space-y-3">
             {dossier.requirements.map((r) => (
-              <li key={r.id} className="flex gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <li key={r.id} className="flex gap-4 rounded-surface border border-slate-200 bg-slate-50 p-4">
                 <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 font-bold text-brand-900">
                   {r.position}
                 </span>
@@ -81,7 +81,7 @@ export function DossierPage() {
         </section>
 
         <aside className="flex flex-[1_1_20rem] flex-col gap-4">
-          <section className="navy-panel rounded-2xl bg-brand-900 p-6 text-white">
+          <section className="navy-panel rounded-surface bg-brand-900 p-6 text-white">
             <h2 className="font-display text-xl font-semibold">{t('dossiers.agentTitle')}</h2>
             <p className="mt-2 text-brand-100">{t('dossiers.agentText')}</p>
           </section>

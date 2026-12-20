@@ -172,7 +172,7 @@ function SubmittedPanel({ application }: { application: DossierApplication }) {
       </span>
       <h2 id="sent-title" className="section-title">{t('application.sentTitle')}</h2>
       <p className="text-slate-700">{t('application.sent')}</p>
-      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-left text-sm">
+      <dl className="grid grid-cols-2 gap-2 rounded-surface bg-slate-50 p-3 text-left text-sm">
         <div>
           <dt className="text-slate-700">{t('application.sentTo')}</dt>
           <dd className="font-semibold">{application.dossier.organization}</dd>
@@ -205,7 +205,7 @@ function AgentMessage({ application }: { application: DossierApplication }) {
   const anyFile = application.items.some((item) => item.file)
 
   return (
-    <section aria-labelledby="agent-title" aria-live="polite" className="navy-panel space-y-3 rounded-2xl bg-brand-900 p-6 text-white">
+    <section aria-labelledby="agent-title" aria-live="polite" className="navy-panel space-y-3 rounded-surface bg-brand-900 p-6 text-white">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-accent-400 text-brand-900">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -311,7 +311,7 @@ function RequirementRow({
   const shown: Preview | null = preview ?? (file ? { name: file.fileName, type: file.contentType } : null)
 
   return (
-    <li className={`rounded-xl border bg-slate-50 p-4 ${border}`}>
+    <li className={`rounded-surface border bg-slate-50 p-4 ${border}`}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-[1_1_16rem]">
           <h3 className="font-semibold">

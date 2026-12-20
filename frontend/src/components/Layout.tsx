@@ -16,7 +16,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { currentPath } from '../auth/returnPath'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded-xl px-3 py-2 font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 ${
+  `inline-flex min-h-11 items-center rounded-control px-3 py-2 font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-400 ${
     isActive ? 'bg-white text-brand-900' : 'text-white hover:bg-white/10'
   }`
 
@@ -76,8 +76,8 @@ export function Layout() {
       <header className="navy-panel bg-brand-900 text-white">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <NavLink to="/" className="flex items-center gap-3 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
-              <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-xl bg-accent-400 text-brand-900">
+            <NavLink to="/" className="flex items-center gap-3 rounded-control focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
+              <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-control bg-accent-400 text-brand-900">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 10h18M5 10v10M19 10v10M9 10v10M15 10v10M3 20h18M12 3l9 5H3z" />
                 </svg>

@@ -31,7 +31,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-14">
-      <section className="navy-panel relative overflow-hidden rounded-3xl bg-brand-900 px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="navy-panel relative overflow-hidden rounded-surface bg-brand-900 px-6 py-10 text-white sm:px-10 sm:py-14">
         <div aria-hidden="true" className="absolute -top-24 -right-24 size-72 rounded-full bg-brand-800 opacity-60" />
         <div className="relative flex flex-wrap items-center gap-8">
           <div className="max-w-2xl flex-[1_1_28rem] space-y-5">
@@ -68,7 +68,7 @@ export function HomePage() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TILES.map((tile) => (
             <li key={tile.key} className="card card-hover relative flex flex-col gap-3">
-              <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-xl bg-brand-100 text-brand-900">
+              <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-control bg-brand-100 text-brand-900">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d={tile.icon} />
                 </svg>
@@ -89,7 +89,7 @@ export function HomePage() {
         <ol className="grid gap-6 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step.key} className="flex gap-4">
-              <span aria-hidden="true" className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-400 text-brand-950">
+              <span aria-hidden="true" className="relative flex size-12 shrink-0 items-center justify-center rounded-control bg-accent-400 text-brand-950">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d={step.icon} />
                 </svg>
