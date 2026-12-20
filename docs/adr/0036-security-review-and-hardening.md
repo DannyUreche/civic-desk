@@ -50,6 +50,10 @@ Each finding was fixed with a test that failed before, in its own commit:
 - Every new public endpoint must say `AllowAnonymous`, and `AuthorizationTests` fails if a non-public path does.
 - With Docker on Linux, k3d needs `BIND_ADDRESS=0.0.0.0` to reach the compose services.
 - The forwarded headers are trusted from any address: the chart must keep the services behind the ingress.
+- The tracking limiter fails closed. Someone who fills it (100 000 keys, within reach of an attacker with thousands of
+  IPv6 /64 networks) makes public tracking answer 429 to new clients and registration numbers until the attempts
+  expire (15 minutes), but never gets guesses that go uncounted. A shared store (Redis) with coarser network keys is
+  the next step if that happens.
 - Not changed, and accepted for a portfolio demo: GitHub Actions are pinned by tag, not by commit; the chart has no
   NetworkPolicy; with failed logins, a visitor can make Keycloak's brute-force protection lock a shared demo account
   for up to 15 minutes (its temporary lockout).

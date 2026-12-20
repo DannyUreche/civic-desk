@@ -18,7 +18,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>Bounded, because the keys come from anonymous requests: a key whose attempts have all expired is
  * dropped (when it is next used, and by a sweep at most once per {@link #SWEEP_INTERVAL}), and while
- * {@link #MAX_KEYS} keys are tracked a new key is refused instead of stored.
+ * {@link #MAX_KEYS} keys are tracked a new key is refused instead of stored. It fails closed: a client or
+ * a registration number it cannot track gets no attempt, so filling it never makes guessing free (it does
+ * make tracking answer 429 to newcomers until old attempts expire).
  */
 @Component
 class AttemptLimiter {
@@ -66,9 +68,15 @@ class AttemptLimiter {
         return acquired[0];
     }
 
-    /** True while the key has reached the limit (without recording an attempt). */
+    /**
+     * True while the key has reached the limit, without recording an attempt. A key the limiter does not
+     * hold counts as blocked while it is full: its failures could not be counted.
+     */
     boolean isBlocked(String key, int limit) {
         Instant now = clock.instant();
+        if (!hasRoomFor(key, now)) {
+            return true;
+        }
         boolean[] blocked = {false};
         attempts.computeIfPresent(key, (k, window) -> {
             prune(window, now);
@@ -78,12 +86,12 @@ class AttemptLimiter {
         return blocked[0];
     }
 
-    /** Records a failure; skipped while the limiter is full (the per-client limit still holds). */
+    /**
+     * Records a failure, always: a failure that passed {@link #isBlocked} is counted even if the limiter
+     * filled up meanwhile, so it holds at most {@link #MAX_KEYS} plus the requests in flight.
+     */
     void record(String key) {
         Instant now = clock.instant();
-        if (!hasRoomFor(key, now)) {
-            return;
-        }
         attempts.compute(key, (k, window) -> {
             Deque<Instant> current = window != null ? window : new ArrayDeque<>();
             prune(current, now);

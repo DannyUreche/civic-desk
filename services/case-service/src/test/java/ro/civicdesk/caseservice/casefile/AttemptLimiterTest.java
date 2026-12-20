@@ -73,11 +73,37 @@ class AttemptLimiterTest {
         limiter.record("case:c");
 
         assertThat(limiter.tryAcquire("client:d", 2)).isFalse();
-        limiter.record("case:e");
+        assertThat(limiter.isBlocked("case:e", 5)).isTrue();
         assertThat(limiter.size()).isEqualTo(3);
 
         assertThat(limiter.tryAcquire("client:a", 2)).isTrue();
         assertThat(limiter.tryAcquire("client:a", 2)).isFalse();
+        assertThat(limiter.isBlocked("case:c", 5)).isFalse();
+    }
+
+    @Test
+    void aFullLimiterGivesNoAttemptOnANumberItCannotCount() {
+        AttemptLimiter limiter = new AttemptLimiter(clock, 2);
+        limiter.tryAcquire("client:a", 5);
+        limiter.tryAcquire("client:b", 5);
+
+        // Guessing on a number whose failures would not be stored would be unlimited.
+        assertThat(limiter.isBlocked("case:CD-2026-000001", AttemptLimiter.MAX_FAILURES_PER_CASE)).isTrue();
+
+        clock.advance(AttemptLimiter.WINDOW.plus(AttemptLimiter.SWEEP_INTERVAL));
+        assertThat(limiter.isBlocked("case:CD-2026-000001", AttemptLimiter.MAX_FAILURES_PER_CASE)).isFalse();
+    }
+
+    @Test
+    void aFailureIsCountedEvenIfTheLimiterFilledUpAfterTheCheck() {
+        AttemptLimiter limiter = new AttemptLimiter(clock, 2);
+        assertThat(limiter.isBlocked("case:CD-2026-000001", 1)).isFalse();
+        limiter.tryAcquire("client:a", 5);
+        limiter.tryAcquire("client:b", 5);
+
+        limiter.record("case:CD-2026-000001");
+
+        assertThat(limiter.isBlocked("case:CD-2026-000001", 1)).isTrue();
     }
 
     @Test
