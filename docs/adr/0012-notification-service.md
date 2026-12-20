@@ -18,7 +18,9 @@ must not block the queue.
   the notifications; a duplicate hits the primary key and is acknowledged without effect.
 - Emails are not sent while consuming. They are stored with the notification (`email_status`
   PENDING) and `EmailDispatcher` sends them via SMTP (Mailpit locally), retrying up to 5 times with
-  backoff. A slow or failing mail server never blocks the queue.
+  backoff. A slow or failing mail server never blocks the queue. Each email is claimed by locking its row
+  (`FOR UPDATE SKIP LOCKED`) until the outcome is saved, so several instances (replicas, the old pod during a
+  rolling update) never send the same email twice; a crash between sending and saving can still repeat one.
 - In-app notifications are addressed either to a user (`sub`) or to a department and role (staff);
   read state is kept per user. The API is `/api/notifications` (any authenticated user).
 - Texts are bilingual (Romanian and English): emails contain both, the UI shows the user's language.

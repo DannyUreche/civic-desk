@@ -56,6 +56,40 @@ public sealed class EmailDispatcherTests(NotificationServiceFactory factory)
         Assert.DoesNotContain(factory.Emails.Sent, m => m.To == address);
     }
 
+    [Fact]
+    public async Task TwoDispatchersRunningAtOnceSendEachEmailOnce()
+    {
+        // A second replica, or the old pod still running during a rolling update.
+        var addresses = Enumerable.Range(0, 5).Select(i => $"once-{i}@example.com").ToList();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+            foreach (var address in addresses)
+            {
+                // A day old, so these come first however many emails other tests of the collection left pending.
+                db.Notifications.AddRange(NotificationComposer.Compose(
+                    TestEvents.Case("CASE_APPROVED", applicantEmail: address), DateTimeOffset.UtcNow.AddDays(-1)));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        factory.Emails.Delay = TimeSpan.FromMilliseconds(200);
+        try
+        {
+            var dispatcher = factory.Services.GetRequiredService<EmailDispatcher>();
+            await Task.WhenAll(
+                dispatcher.DispatchPendingAsync(CancellationToken.None),
+                dispatcher.DispatchPendingAsync(CancellationToken.None));
+        }
+        finally
+        {
+            factory.Emails.Delay = TimeSpan.Zero;
+        }
+
+        Assert.All(addresses, address => Assert.Single(factory.Emails.Sent, m => m.To == address));
+    }
+
     private async Task<Notification> LoadAsync(Guid id)
     {
         await using var scope = factory.Services.CreateAsyncScope();

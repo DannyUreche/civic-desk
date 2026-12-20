@@ -8,7 +8,8 @@ namespace NotificationService.Api.Email;
 
 /// <summary>
 /// Sends pending emails outside the message consumer, so a slow or failing mail server never blocks
-/// the queue (ADR 0012). Retries with exponential backoff, then marks the email Failed.
+/// the queue (ADR 0012). Retries with exponential backoff, then marks the email Failed. Several instances may run
+/// (replicas, or the old pod during a rolling update): each email is claimed by locking its row while it is sent.
 /// </summary>
 public sealed class EmailDispatcher(
     IServiceScopeFactory scopes, IOptions<EmailOptions> options, TimeProvider time, ILogger<EmailDispatcher> log)
@@ -41,15 +42,27 @@ public sealed class EmailDispatcher(
         var settings = options.Value;
         var now = time.GetUtcNow();
 
-        var pending = await db.Notifications
-            .Where(n => n.EmailStatus == EmailStatus.Pending && n.EmailNextAttemptAt <= now)
-            .OrderBy(n => n.CreatedAt)
-            .Take(Batch)
-            .ToListAsync(ct);
-
         var sent = 0;
-        foreach (var notification in pending)
+        for (var i = 0; i < Batch; i++)
         {
+            // One email per transaction, its row locked until the outcome is saved: another instance skips it
+            // instead of sending it too, and a crash mid-send releases it for the next run (at least once).
+            await using var claim = await db.Database.BeginTransactionAsync(ct);
+            var notification = (await db.Notifications
+                .FromSql($"""
+                    SELECT * FROM notification
+                    WHERE "EmailStatus" = 'Pending' AND "EmailNextAttemptAt" <= {now}
+                    ORDER BY "CreatedAt"
+                    LIMIT 1
+                    FOR UPDATE SKIP LOCKED
+                    """)
+                .ToListAsync(ct))
+                .SingleOrDefault();
+            if (notification is null)
+            {
+                break;
+            }
+
             notification.EmailAttempts++;
             try
             {
@@ -79,6 +92,7 @@ public sealed class EmailDispatcher(
             }
 
             await db.SaveChangesAsync(ct);
+            await claim.CommitAsync(ct);
         }
 
         return sent;

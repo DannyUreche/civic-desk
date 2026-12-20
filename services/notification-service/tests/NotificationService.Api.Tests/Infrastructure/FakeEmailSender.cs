@@ -12,14 +12,21 @@ public sealed class FakeEmailSender : IEmailSender
 
     public string? FailFor { get; set; }
 
-    public Task SendAsync(string recipient, string subject, string body, CancellationToken ct)
+    /// <summary>How long a send takes, so that two dispatchers can overlap.</summary>
+    public TimeSpan Delay { get; set; }
+
+    public async Task SendAsync(string recipient, string subject, string body, CancellationToken ct)
     {
         if (recipient == FailFor)
         {
             throw new InvalidOperationException("SMTP down");
         }
 
+        if (Delay > TimeSpan.Zero)
+        {
+            await Task.Delay(Delay, ct);
+        }
+
         Sent.Enqueue(new SentEmail(recipient, subject, body));
-        return Task.CompletedTask;
     }
 }

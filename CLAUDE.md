@@ -333,7 +333,7 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   `notification-service.case-events` (manual ack; failures go to `notification-service.case-events.dlq`).
   `processed_event` makes redeliveries harmless. `NotificationComposer` decides recipients and the
   bilingual texts; `EmailDispatcher` sends pending emails over SMTP (Mailpit) with backoff, up to 5
-  attempts. API (any role): `GET /api/notifications[?unreadOnly=true]`, `GET /api/notifications/unread-count`,
+  attempts, each claimed with a row lock (`FOR UPDATE SKIP LOCKED`) so instances never send one twice. API (any role): `GET /api/notifications[?unreadOnly=true]`, `GET /api/notifications/unread-count`,
   `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. Live (ADR 0026): `GET /api/live` is a
   Server-Sent Events stream of the user's new notifications (ids only; `LiveFeed`, published after commit, per instance),
   read with fetch + Authorization header; it ends when the token expires (a token already past it gets 401), and a user
