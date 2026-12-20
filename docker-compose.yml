@@ -277,7 +277,7 @@ services:
     mem_limit: 300m
 
   alertmanager:
-    image: prom/alertmanager:v0.30.0
+    image: prom/alertmanager:v0.35.1
     profiles: [loadtest, monitoring]
     depends_on: [mailpit]
     command:
