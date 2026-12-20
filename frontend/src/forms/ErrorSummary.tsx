@@ -8,13 +8,15 @@ interface Props {
   labelOf: (field: string) => string
   /** Element id to jump to, by field name. */
   targetOf: (field: string) => string
+  /** Values for the messages' placeholders, such as {{max}} in TOO_LONG, by field name. */
+  paramsOf?: (field: string) => Record<string, unknown>
 }
 
 /**
  * List of all problems at the top of a form, focused when it appears, with links to each field
  * (WCAG 3.3.1 Error Identification, GOV.UK-style error summary).
  */
-export function ErrorSummary({ errors, labelOf, targetOf }: Props) {
+export function ErrorSummary({ errors, labelOf, targetOf, paramsOf }: Props) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -39,7 +41,8 @@ export function ErrorSummary({ errors, labelOf, targetOf }: Props) {
         {errors.map((error) => (
           <li key={`${error.field}-${error.code}`}>
             <a href={`#${targetOf(error.field)}`} className="text-red-800 underline">
-              {labelOf(error.field)}: {t(`errors.${error.code}`, { defaultValue: t('errors.GENERIC') })}
+              {labelOf(error.field)}:{' '}
+              {t(`errors.${error.code}`, { defaultValue: t('errors.GENERIC'), ...paramsOf?.(error.field) })}
             </a>
           </li>
         ))}

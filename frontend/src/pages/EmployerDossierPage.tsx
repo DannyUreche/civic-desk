@@ -22,6 +22,20 @@ import { useLocalized } from '../i18n/useLocalized'
 import { DossierStatusBadge } from './EmployerDossiersPage'
 import { PageSkeleton, TableSkeleton } from '../components/Skeleton'
 
+/**
+ * Limits that document-service checks (DossierEndpoints.Validate), by field name without the requirement prefix:
+ * they fill the {{min}} and {{max}} of its TOO_LONG and OUT_OF_RANGE messages.
+ */
+const LIMITS: Record<string, { min?: number; max: number }> = {
+  organization: { max: 200 },
+  title: { max: 200 },
+  description: { max: 4000 },
+  name: { max: 120 },
+  instructions: { max: 500 },
+  maxAgeMonths: { min: 1, max: 120 },
+  maxPages: { min: 1, max: 100 },
+}
+
 /** A hiring file to start from: the documents most employers in Romania ask for. */
 function template(t: (key: string) => string): DossierInput {
   const requirement = (kind: RequirementInput['kind'], extra: Partial<RequirementInput> = {}): RequirementInput => ({
@@ -136,6 +150,7 @@ function DossierEditor({ dossier, onSaved }: { dossier: EmployerDossier | null; 
     return t(`employer.field.${field}`, { defaultValue: field })
   }
   const targetOf = (field: string) => `dossier-${field.replace(/[[\].]/g, '-')}`
+  const paramsOf = (field: string) => LIMITS[field.replace(/^requirements\[\d+]\./, '')] ?? {}
   const errorFor = (field: string) => errors.find((e) => e.field === field)
 
   const fieldProps = (field: string) => {
@@ -150,7 +165,7 @@ function DossierEditor({ dossier, onSaved }: { dossier: EmployerDossier | null; 
     const error = errorFor(field)
     return error ? (
       <p id={`${targetOf(field)}-error`} className="text-sm font-medium text-red-800">
-        {t(`errors.${error.code}`, { defaultValue: t('errors.GENERIC') })}
+        {t(`errors.${error.code}`, { defaultValue: t('errors.GENERIC'), ...paramsOf(field) })}
       </p>
     ) : null
   }
@@ -172,7 +187,7 @@ function DossierEditor({ dossier, onSaved }: { dossier: EmployerDossier | null; 
         }}
         className="space-y-6"
       >
-        <ErrorSummary errors={errors} labelOf={labelOf} targetOf={targetOf} />
+        <ErrorSummary errors={errors} labelOf={labelOf} targetOf={targetOf} paramsOf={paramsOf} />
 
         <fieldset className="card grid gap-4 md:grid-cols-2">
           <legend className="section-title float-left mb-2 w-full">{t('employer.aboutTitle')}</legend>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FieldDefinition, FormSchema } from '../api/types'
-import { cleanFormData, validateForm } from './validateForm'
+import { cleanFormData, messageParams, validateForm } from './validateForm'
 
 const label = { ro: 'x', en: 'x' }
 
@@ -33,6 +33,7 @@ describe('validateForm', () => {
     expect(codeFor({ type: 'EMAIL' }, 'ion@example.ro')).toBeUndefined()
     expect(codeFor({ type: 'EMAIL' }, `${'a'.repeat(250)}@example.ro`)).toBe('TOO_LONG')
     expect(codeFor({ type: 'PHONE' }, '12')).toBe('INVALID_PHONE')
+    expect(codeFor({ type: 'PHONE' }, '0'.repeat(40))).toBe('TOO_LONG')
     expect(codeFor({ type: 'NUMBER', min: 1, max: 5 }, 9)).toBe('OUT_OF_RANGE')
     expect(codeFor({ type: 'NUMBER' }, 'abc')).toBe('NOT_A_NUMBER')
     expect(codeFor({ type: 'DATE' }, '2026-13-45')).toBe('INVALID_DATE')
@@ -44,6 +45,16 @@ describe('validateForm', () => {
     expect(codeFor({ type: 'LOCATION' }, { lat: 47.65, lng: 26.25 })).toBeUndefined()
     expect(codeFor({ type: 'LOCATION' }, { lat: 120, lng: 26 })).toBe('INVALID_LOCATION')
     expect(codeFor({ type: 'LOCATION' }, 'Suceava')).toBe('INVALID_LOCATION')
+  })
+
+  it('gives each field the limits its messages name', () => {
+    const field = (f: Partial<FieldDefinition>): FieldDefinition => ({ name: 'f', type: 'TEXT', label, required: false, ...f })
+    expect(messageParams(field({ type: 'EMAIL' }))).toEqual({ max: 254 })
+    expect(messageParams(field({ type: 'EMAIL', maxLength: 100 }))).toEqual({ max: 100 })
+    expect(messageParams(field({ type: 'PHONE', maxLength: 64 }))).toEqual({ max: 32 })
+    expect(messageParams(field({ minLength: 2, maxLength: 9 }))).toEqual({ min: 2, max: 9 })
+    expect(messageParams(field({ type: 'NUMBER', min: 1, max: 5 }))).toEqual({ min: 1, max: 5 })
+    expect(messageParams(undefined)).toEqual({})
   })
 })
 

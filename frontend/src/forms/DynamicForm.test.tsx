@@ -47,6 +47,16 @@ describe('DynamicForm', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAccessibleDescription('Câmpul este obligatoriu.')
   })
+
+  it('names the limit of an e-mail address that is too long', () => {
+    const email: FormSchema = {
+      fields: [{ name: 'email', type: 'EMAIL', required: true, label: { ro: 'E-mail', en: 'E-mail' } }],
+    }
+    render(<DynamicForm schema={email} values={{}} errors={[{ field: 'email', code: 'TOO_LONG' }]} onChange={vi.fn()} />)
+    const input = screen.getByRole('textbox', { name: /E-mail/ })
+    expect(input).toHaveAccessibleDescription('Introduceți cel mult 254 caractere.')
+    expect(input).toHaveAttribute('maxlength', '254')
+  })
 })
 
 describe('ErrorSummary', () => {
@@ -65,5 +75,17 @@ describe('ErrorSummary', () => {
       'href',
       '#field-address',
     )
+  })
+
+  it('fills the placeholders of each message', () => {
+    render(
+      <ErrorSummary
+        errors={[{ field: 'email', code: 'TOO_LONG' }]}
+        labelOf={() => 'E-mail'}
+        targetOf={fieldId}
+        paramsOf={() => ({ max: 254 })}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'E-mail: Introduceți cel mult 254 caractere.' })).toBeInTheDocument()
   })
 })

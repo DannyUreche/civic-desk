@@ -13,7 +13,7 @@ import { canAutofill } from '../forms/idCardFields'
 import { DynamicForm } from '../forms/DynamicForm'
 import { fieldId } from '../forms/fieldId'
 import { ErrorSummary } from '../forms/ErrorSummary'
-import { cleanFormData, isGeoPoint, validateForm } from '../forms/validateForm'
+import { cleanFormData, isGeoPoint, messageParams, validateForm } from '../forms/validateForm'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { PageSkeleton } from '../components/Skeleton'
@@ -164,6 +164,7 @@ function Wizard({ type }: { type: RequestType }) {
     return def ? text(def.label) : field
   }
   const targetOf = (field: string) => (field.startsWith('documents.') ? field : fieldId(field))
+  const paramsOf = (field: string) => messageParams(type.formSchema.fields.find((f) => f.name === field))
 
   if (result) {
     return (
@@ -222,7 +223,7 @@ function Wizard({ type }: { type: RequestType }) {
           {t(`wizard.steps.${step}`)}
         </h2>
 
-        <ErrorSummary errors={errors} labelOf={labelOf} targetOf={targetOf} />
+        <ErrorSummary errors={errors} labelOf={labelOf} targetOf={targetOf} paramsOf={paramsOf} />
         {message && (
           <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-red-800">
             {message}

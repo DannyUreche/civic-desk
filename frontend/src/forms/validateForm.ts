@@ -7,8 +7,23 @@ import type { FieldDefinition, FormData, FormSchema, FormValue, GeoPoint } from 
  */
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const PHONE = /^\+?[0-9 ]{9,15}$/
-/** Longest address SMTP allows; checked first, as on the server (the e-mail pattern slows down on long near-misses). */
-const MAX_EMAIL_LENGTH = 254
+/**
+ * Longest e-mail address SMTP allows and longest phone value, as on the server: checked before the patterns (the
+ * e-mail pattern slows down on long near-misses), whatever limit the field sets.
+ */
+const BUILT_IN_MAX_LENGTH: Partial<Record<FieldDefinition['type'], number>> = { EMAIL: 254, PHONE: 32 }
+
+/** The most characters a value of this field may have: its own limit, or the built-in one if that is smaller. */
+export function maxLengthOf(field: FieldDefinition): number | undefined {
+  const limits = [field.maxLength, BUILT_IN_MAX_LENGTH[field.type]].filter((limit): limit is number => limit != null)
+  return limits.length > 0 ? Math.min(...limits) : undefined
+}
+
+/** Values for the {{min}} and {{max}} of this field's error messages (TOO_SHORT, TOO_LONG, OUT_OF_RANGE). */
+export function messageParams(field: FieldDefinition | undefined): { min?: number; max?: number } {
+  if (!field) return {}
+  return { min: field.minLength ?? field.min ?? undefined, max: maxLengthOf(field) ?? field.max ?? undefined }
+}
 
 export function isGeoPoint(value: unknown): value is GeoPoint {
   return (
@@ -35,7 +50,8 @@ function validateField(field: FieldDefinition, value: FormValue | undefined): st
     case 'PHONE': {
       if (typeof value !== 'string') return 'NOT_A_STRING'
       const text = value.trim()
-      if (field.type === 'EMAIL' && text.length > MAX_EMAIL_LENGTH) return 'TOO_LONG'
+      const builtInMax = BUILT_IN_MAX_LENGTH[field.type]
+      if (builtInMax != null && text.length > builtInMax) return 'TOO_LONG'
       if (field.type === 'EMAIL' && !EMAIL.test(text)) return 'INVALID_EMAIL'
       if (field.type === 'PHONE' && !PHONE.test(text)) return 'INVALID_PHONE'
       if (field.minLength != null && text.length < field.minLength) return 'TOO_SHORT'

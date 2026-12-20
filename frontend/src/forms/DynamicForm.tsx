@@ -4,7 +4,7 @@ import type { FieldError } from '../api/http'
 import type { FieldDefinition, FormData, FormSchema, FormValue, GeoPoint } from '../api/types'
 import { useLocalized } from '../i18n/useLocalized'
 import { fieldId } from './fieldId'
-import { isGeoPoint } from './validateForm'
+import { isGeoPoint, maxLengthOf, messageParams } from './validateForm'
 import { LinesSkeleton } from '../components/Skeleton'
 
 // Leaflet is large and touches `window`: load it only for forms that have a map.
@@ -76,7 +76,7 @@ function Field({ field, value, error, onChange }: FieldProps) {
           {...common}
           className="input min-h-28"
           value={typeof value === 'string' ? value : ''}
-          maxLength={field.maxLength ?? undefined}
+          maxLength={maxLengthOf(field)}
           onChange={(e) => onChange(e.target.value)}
         />
       )
@@ -163,7 +163,7 @@ function Field({ field, value, error, onChange }: FieldProps) {
           type={field.type === 'EMAIL' ? 'email' : field.type === 'PHONE' ? 'tel' : 'text'}
           className="input"
           value={typeof value === 'string' ? value : ''}
-          maxLength={field.maxLength ?? undefined}
+          maxLength={maxLengthOf(field)}
           autoComplete={field.type === 'EMAIL' ? 'email' : field.type === 'PHONE' ? 'tel' : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -198,11 +198,7 @@ function FieldMessages(props: {
       )}
       {props.errorId && props.error && (
         <p id={props.errorId} className="mt-1 text-sm font-medium text-red-800">
-          {t(`errors.${props.error}`, {
-            defaultValue: t('errors.GENERIC'),
-            min: props.field.minLength ?? props.field.min,
-            max: props.field.maxLength ?? props.field.max,
-          })}
+          {t(`errors.${props.error}`, { defaultValue: t('errors.GENERIC'), ...messageParams(props.field) })}
         </p>
       )}
     </>
