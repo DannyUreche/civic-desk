@@ -367,9 +367,13 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   a violation fails the test. Use role/label locators.
 - Accessibility (`Layout`): the document title follows the page's `h1`; focus moves to `main` after a
   navigation; the language button shows the other language's name (Label in Name).
-- Look: tokens in `src/index.css` (`brand-*` navy for text and actions, `accent-*` amber for focus and the main call
-  to action, never as text on white), fonts self-hosted with `@fontsource-variable` (Inter, Space Grotesk for
-  headings), shared classes `page-title`, `section-title`, `eyebrow`, `card`, `card-hover`, `btn-*`.
+- Look: a city hall's signage. Tokens in `src/index.css` (`brand-*` navy for text and actions, `accent-*` amber for
+  focus and the main call to action, never as text on white); self-hosted fonts: Barlow Semi Condensed for headings
+  (`font-display`), Atkinson Hyperlegible Next for everything read or typed. Corners by role: `rounded-control`
+  (buttons, fields), `rounded-surface` (panels); panels are flat. Lists of things are ruled rows (home directory,
+  service catalogue), not card grids; the home hero is the one street-name plate (`plate`). Facts about one thing go
+  in `MetaList`, never joined with " · ". Shared classes `page-title`, `section-title`, `eyebrow`, `card`,
+  `card-hover`, `btn-*`.
 - Dark theme: class `dark` on `<html>` (`ThemeToggle`, `src/theme.ts`, applied before paint by `index.html`).
   `:root.dark` re-steps the colour variables, so pages need no `dark:` classes; panels that stay navy carry
   `navy-panel`. Chart marks use `--color-chart-1` (validated per theme).
