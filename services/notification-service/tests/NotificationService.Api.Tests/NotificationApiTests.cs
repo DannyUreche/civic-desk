@@ -94,6 +94,36 @@ public sealed class NotificationApiTests(NotificationServiceFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task MarkingReadSeveralTimesAtOnceIsHarmless()
+    {
+        // Two tabs, a double click, or a notification opened while "mark all as read" runs.
+        for (var i = 0; i < 3; i++)
+        {
+            await StoreAsync(TestEvents.Case("CASE_SUBMITTED", applicantId: "api-citizen-twice"));
+        }
+
+        using var client = factory.ClientFor("api-citizen-twice", Citizen);
+        var list = await client.GetFromJsonAsync<List<NotificationResponse>>("/api/notifications");
+
+        var responses = await Task.WhenAll(list!
+            .SelectMany(n => Enumerable.Range(0, 8).Select(_ => client.PostAsync($"/api/notifications/{n.Id}/read", null)))
+            .Concat(Enumerable.Range(0, 4).Select(_ => client.PostAsync("/api/notifications/read-all", null))));
+
+        try
+        {
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+            Assert.Equal(0, (await client.GetFromJsonAsync<UnreadCount>("/api/notifications/unread-count"))!.Count);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
     private async Task<CaseEventMessage> StoreAsync(CaseEventMessage e)
     {
         await using var scope = factory.Services.CreateAsyncScope();
