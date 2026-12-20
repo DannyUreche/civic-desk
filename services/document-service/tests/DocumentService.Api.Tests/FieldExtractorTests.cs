@@ -63,6 +63,29 @@ public sealed class FieldExtractorTests
     }
 
     [Fact]
+    public void RedactionRemovesTheNameWhenTheTextHasDecomposedDiacritics()
+    {
+        // PDF text layers can spell "ș" as "s" and a combining comma below: the folded text is then shorter.
+        var text = "Domiciliu: Brașov\nNume: ȘTEFĂNESCU\nPrenume: Ion";
+
+        var redacted = FieldExtractor.Redact(text, "Ion Ștefănescu", 10_000);
+
+        Assert.Equal("Domiciliu: Brașov\nNume: [NAME]\nPrenume: [NAME]", redacted);
+    }
+
+    [Fact]
+    public void TextWithABrokenSurrogateIsStillReadAndRedacted()
+    {
+        // A broken font map in a PDF can yield half a surrogate pair, which string.Normalize refuses.
+        var text = "CARTE DE IDENTITATE \uD800 Nume: POPESCU valabil pana la 01.02.2031";
+
+        Assert.Equal("CARTE DE IDENTITATE \uD800 Nume: [NAME] valabil pana la ##.##.####",
+            FieldExtractor.Redact(text, "Ion Popescu", 10_000));
+        Assert.True(FieldExtractor.ContainsName(text + " Ion", "Ion Popescu"));
+        Assert.Equal(new DateOnly(2031, 2, 1), FieldExtractor.ExpiryDate(text));
+    }
+
+    [Fact]
     public void RedactionCutsLongTexts() => Assert.Equal(10, FieldExtractor.Redact(new string('a', 50), null, 10).Length);
 
     [Fact]

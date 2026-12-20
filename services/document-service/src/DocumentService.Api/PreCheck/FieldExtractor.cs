@@ -175,19 +175,38 @@ public static partial class FieldExtractor
     }
 
     /// <summary>Upper case without diacritics: "Ștefan" and "STEFAN" compare equal.</summary>
-    public static string Normalize(string value)
+    public static string Normalize(string value) => Fold(value, origins: null);
+
+    /// <summary>
+    /// <see cref="Normalize"/>, noting for each character of the result the index in <paramref name="value"/> it
+    /// comes from. The lengths differ when the text spells a diacritic as a separate combining mark, as PDF text
+    /// layers can. Folds one character at a time, so half a surrogate pair (a broken font map), which
+    /// string.Normalize refuses, is kept as it is.
+    /// </summary>
+    private static string Fold(string value, List<int>? origins)
     {
-        var decomposed = value.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(decomposed.Length);
-        foreach (var c in decomposed)
+        var builder = new StringBuilder(value.Length);
+        for (var index = 0; index < value.Length; index++)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            var c = value[index];
+            if (char.IsAscii(c) || char.IsSurrogate(c))
             {
                 builder.Append(char.ToUpperInvariant(c));
+                origins?.Add(index);
+                continue;
+            }
+
+            foreach (var part in c.ToString().Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(part) != UnicodeCategory.NonSpacingMark)
+                {
+                    builder.Append(char.ToUpperInvariant(part));
+                    origins?.Add(index);
+                }
             }
         }
 
-        return builder.ToString().Normalize(NormalizationForm.FormC);
+        return builder.ToString();
     }
 
     private static List<string> NameParts(string fullName) =>
@@ -197,20 +216,29 @@ public static partial class FieldExtractor
 
     private static string ReplaceIgnoringDiacritics(string text, string normalizedPart)
     {
-        var normalized = Normalize(text);
-        if (normalized.Length != text.Length)
-        {
-            return text; // positions would not line up; the case-insensitive replacement already ran
-        }
-
+        var origins = new List<int>(text.Length);
+        var folded = Fold(text, origins);
         var builder = new StringBuilder(text.Length);
         var from = 0;
-        var index = normalized.IndexOf(normalizedPart, StringComparison.Ordinal);
+        var index = folded.IndexOf(normalizedPart, StringComparison.Ordinal);
         while (index >= 0)
         {
-            builder.Append(text, from, index - from).Append("[NAME]");
-            from = index + normalizedPart.Length;
-            index = normalized.IndexOf(normalizedPart, from, StringComparison.Ordinal);
+            var start = origins[index];
+            var end = origins[index + normalizedPart.Length - 1] + 1;
+            while (end < text.Length && CharUnicodeInfo.GetUnicodeCategory(text[end]) == UnicodeCategory.NonSpacingMark)
+            {
+                end++; // the last letter's own diacritics, written after it
+            }
+
+            if (start >= from)
+            {
+                builder.Append(text, from, start - from).Append("[NAME]");
+            }
+
+            // A character that folds to several (a Hangul syllable) can hold the end of one match and the start of
+            // the next: the second only widens the replaced span.
+            from = Math.Max(from, end);
+            index = folded.IndexOf(normalizedPart, index + normalizedPart.Length, StringComparison.Ordinal);
         }
 
         return builder.Append(text, from, text.Length - from).ToString();
