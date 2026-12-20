@@ -19,8 +19,10 @@ Each finding was fixed with a test that failed before, in its own commit:
 - **Bounded input before expensive work.** Public tracking checks the format of the number and code before BCrypt and
   keeps a bounded number of keys (IPv6 clients per /64). Form values are length-checked before patterns; an
   administrator's pattern may read one million characters per value. Image headers are read before OCR decodes a
-  bitmap (at most 20 megapixels, 16 384 px a side); PDFs are read to 20 pages. A case holds at most 20 documents and a
-  user may upload 30 files a minute. A user holds at most 10 live streams.
+  bitmap (at most 20 megapixels, 16 384 px a side). PDFs are read to 20 pages, two at a time, and their streams may
+  decode to 8 MB: PdfPig inflates a stream whole, so Flate, LZW and run-length data are measured with a small buffer
+  first (a 255 KB file inflating to 256 MB had needed 641 MB, past the container's 512 MB). A case holds at most 20
+  documents and a user may upload 30 files a minute. A user holds at most 10 live streams.
 - **Closed by default.** The .NET services need a signed-in user unless an endpoint says `AllowAnonymous`, as
   case-service already did with `anyRequest().authenticated()`. JwtBearer's grace past a token's expiry is one minute,
   not five. Development ports are published on 127.0.0.1 only. Open registration has a password policy. The shared

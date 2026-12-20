@@ -1,7 +1,6 @@
 using DocumentService.Api.Configuration;
 using DocumentService.Api.PreCheck;
 using Microsoft.Extensions.Options;
-using UglyToad.PdfPig;
 
 namespace DocumentService.Api.Dossiers;
 
@@ -42,7 +41,7 @@ public sealed class DossierChecker(
                     contentType.StartsWith("image/", StringComparison.Ordinal),
                     requirement.Kind),
                 ct);
-            var facts = new DocumentFacts(text.Text, CountPages(content, contentType), classification);
+            var facts = new DocumentFacts(text.Text, text.Pages, classification);
             return Evaluate(requirement, facts, applicantName, DateOnly.FromDateTime(time.GetUtcNow().Date));
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -133,16 +132,5 @@ public sealed class DossierChecker(
             : findings.Any(f => f.Severity == Severity.Warning) ? CheckStatus.Warning
             : CheckStatus.Ok;
         return new DossierCheck(status, classification.DocumentType, classification.Confidence, classification.Classifier, findings);
-    }
-
-    private static int CountPages(byte[] content, string contentType)
-    {
-        if (contentType != "application/pdf")
-        {
-            return 1;
-        }
-
-        using var pdf = PdfDocument.Open(content);
-        return pdf.NumberOfPages;
     }
 }

@@ -296,7 +296,9 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   deterministic checks (`FieldExtractor`: CNP checksum, numbers, expiry, name), then classification:
   Claude (`claude-opus-5-5`, redacted text only) when `ANTHROPIC_API_KEY` is set, else `HeuristicClassifier`.
   Images over 20 megapixels or 16 384 px a side are not decoded (`ImageSize` reads the PNG/JPEG header first); PDFs
-  are read to 20 pages and text is cut at 100 000 characters (`TextExtractor`).
+  are read to 20 pages, two at a time, and may decode to 8 MB (`PdfDecodeBudget` measures Flate, LZW and run-length
+  streams before PdfPig inflates them; past the budget a PDF is unreadable), and text is cut at 100 000 characters
+  (`TextExtractor`).
   Advisory only: it never changes the case. Text is not stored; numbers only as HMAC fingerprints
   (`PRECHECK_HASH_KEY`, required). Report: `GET /api/staff/documents/pre-check?caseId=` (compared with the
   form at read time). The real-OCR test runs on Windows only (`WindowsOnlyFact`).

@@ -11,6 +11,12 @@ public sealed record ExtractedText(string Text, TextSource Source, float? OcrCon
 
     /// <summary>An image that was not decoded (too large, or not a valid PNG/JPEG): no text, so unreadable.</summary>
     public static readonly ExtractedText UnreadableImage = new("", TextSource.Ocr, 0);
+
+    /// <summary>A PDF that decodes to more than the budget: not read, so unreadable.</summary>
+    public static readonly ExtractedText UnreadablePdf = new("", TextSource.PdfText, null) { Pages = 0 };
+
+    /// <summary>Pages of a PDF (0 when it was not read); an image is one page.</summary>
+    public int Pages { get; init; } = 1;
 }
 
 /// <summary>Optical character recognition of an image (PNG/JPEG).</summary>
@@ -64,14 +70,27 @@ public sealed class TesseractOcrEngine(IOptions<PreCheckOptions> options) : IOcr
 
 /// <summary>
 /// Chooses how to get text out of a file: the PDF text layer, or OCR for images. Bounded, because the files come
-/// from citizens: images too large to decode are not decoded, and only the first pages and characters are read.
+/// from citizens: images too large to decode are not decoded, a PDF is read within a decoding budget and two at a
+/// time, and only the first pages and characters are read.
 /// </summary>
-public sealed class TextExtractor(IOcrEngine ocr, ILogger<TextExtractor> log)
+public sealed class TextExtractor(IOcrEngine ocr, ILogger<TextExtractor> log) : IDisposable
 {
     /// <summary>Identity cards and certificates are a few pages; the start of a document identifies it.</summary>
     public const int MaxPdfPages = 20;
 
     public const int MaxTextLength = 100_000;
+
+    /// <summary>
+    /// What the streams of one PDF may decode to (<see cref="PdfDecodeBudget"/>). Text documents need a few hundred
+    /// kilobytes, fonts included; reading costs about twenty times the decoded size again (8 MB of drawing
+    /// operators take some 160 MB of objects), so this also bounds the memory of a read.
+    /// </summary>
+    public const long MaxPdfDecodedBytes = 8 << 20;
+
+    /// <summary>PDFs read at the same time: uploads arrive in parallel, and each read may take its budget's memory.</summary>
+    private const int ConcurrentPdfReads = 2;
+
+    private readonly SemaphoreSlim _pdfGate = new(ConcurrentPdfReads, ConcurrentPdfReads);
 
     public async Task<ExtractedText> ExtractAsync(byte[] content, string contentType, CancellationToken ct) =>
         contentType switch
@@ -79,7 +98,7 @@ public sealed class TextExtractor(IOcrEngine ocr, ILogger<TextExtractor> log)
             "image/png" or "image/jpeg" => await FromImageAsync(content, contentType, ct),
             // Scanned PDFs have no text layer and come back empty: the pre-check reports them as unreadable
             // instead of rasterizing pages (ADR 0013).
-            "application/pdf" => FromPdf(content),
+            "application/pdf" => await FromPdfAsync(content, ct),
             _ => ExtractedText.Empty,
         };
 
@@ -96,14 +115,43 @@ public sealed class TextExtractor(IOcrEngine ocr, ILogger<TextExtractor> log)
         return text with { Text = Cut(text.Text) };
     }
 
-    private static ExtractedText FromPdf(byte[] content)
+    private async Task<ExtractedText> FromPdfAsync(byte[] content, CancellationToken ct)
     {
-        using var pdf = PdfDocument.Open(content);
-        var text = string.Join('\n', pdf.GetPages()
-            .Take(MaxPdfPages)
-            .Select(page => string.Join(' ', page.GetWords().Select(w => w.Text))));
-        return new ExtractedText(Cut(text), TextSource.PdfText, null);
+        await _pdfGate.WaitAsync(ct);
+        try
+        {
+            return FromPdf(content);
+        }
+        finally
+        {
+            _pdfGate.Release();
+        }
+    }
+
+    private ExtractedText FromPdf(byte[] content)
+    {
+        var budget = new PdfDecodeBudget(MaxPdfDecodedBytes);
+        try
+        {
+            using var pdf = PdfDocument.Open(content, new ParsingOptions { FilterProvider = budget });
+            var text = string.Join('\n', pdf.GetPages()
+                .Take(MaxPdfPages)
+                .Select(page => string.Join(' ', page.GetWords().Select(w => w.Text))));
+            if (!budget.Exceeded)
+            {
+                return new ExtractedText(Cut(text), TextSource.PdfText, null) { Pages = pdf.NumberOfPages };
+            }
+        }
+        catch (Exception) when (budget.Exceeded)
+        {
+            // PdfTooLargeException, possibly wrapped by PdfPig.
+        }
+
+        log.PdfNotDecoded(content.Length, MaxPdfDecodedBytes);
+        return ExtractedText.UnreadablePdf;
     }
 
     private static string Cut(string text) => text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+
+    public void Dispose() => _pdfGate.Dispose();
 }

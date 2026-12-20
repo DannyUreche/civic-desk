@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text;
 using DocumentService.Api.PreCheck;
 using Microsoft.Extensions.Logging.Abstractions;
 using UglyToad.PdfPig.Content;
@@ -93,6 +95,148 @@ public sealed class TextExtractionLimitsTests
         Assert.Equal(1, ocr.Calls);
         Assert.Equal(ExtractedText.UnreadableImage, bomb);
         Assert.Equal(TextExtractor.MaxTextLength, photo.Text.Length);
+    }
+
+    private const string Text = "BT /F1 12 Tf 40 700 Td (Ion) Tj ET";
+
+    /// <summary>A one-page PDF that shows "Ion" after <paramref name="padding"/> spaces, its content encoded by <paramref name="filter"/>.</summary>
+    private static byte[] PdfWithContent(string filter, long padding) => filter switch
+    {
+        "flate" => Pdf("/Filter /FlateDecode", Zlib(padding)),
+        "lzw" => Pdf("/Filter /LZWDecode", Lzw(padding)),
+        "runLength" => Pdf("/Filter /RunLengthDecode", RunLength(padding)),
+        // PNG "Up" rows of the given length: one row of the text with a filter byte; a long row is padded with zeros.
+        "predictor" => Pdf($"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns {Math.Max(padding, 64)} >>",
+            Zlib(0, [0, .. Encoding.ASCII.GetBytes(Text.PadRight(64))])),
+        _ => throw new ArgumentOutOfRangeException(nameof(filter)),
+    };
+
+    private static byte[] Zlib(long padding, byte[]? content = null)
+    {
+        var output = new MemoryStream();
+        using (var zlib = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            var spaces = Enumerable.Repeat((byte)' ', 1 << 20).ToArray();
+            for (var left = padding; left > 0; left -= spaces.Length)
+            {
+                zlib.Write(spaces, 0, (int)Math.Min(left, spaces.Length));
+            }
+
+            zlib.Write(content ?? Encoding.ASCII.GetBytes(Text));
+        }
+
+        return output.ToArray();
+    }
+
+    /// <summary>Run-length runs of 128 spaces, the text as one literal run, then the end-of-data byte.</summary>
+    private static byte[] RunLength(long padding)
+    {
+        var output = new MemoryStream();
+        for (var left = padding; left > 0; left -= 128)
+        {
+            output.Write([129, (byte)' ']);
+        }
+
+        output.WriteByte((byte)(Text.Length - 1));
+        output.Write(Encoding.ASCII.GetBytes(Text));
+        output.WriteByte(128);
+        return output.ToArray();
+    }
+
+    /// <summary>
+    /// LZW codes that each add one more space to the previous run (the table entry not yet defined), then repeat the
+    /// longest run; the text as literal codes, then end of data. Code widths follow the decoder (early change).
+    /// </summary>
+    private static byte[] Lzw(long padding)
+    {
+        var codes = new List<int> { ' ' };
+        long written = 1;
+        for (var code = 258; written < padding; code = Math.Min(code + 1, 4095))
+        {
+            codes.Add(code);
+            written += code - 256;
+        }
+
+        codes.AddRange(Text.Select(c => (int)c));
+        codes.Add(257);
+
+        var output = new MemoryStream();
+        long bits = 0;
+        var pending = 0;
+        var tableSize = 258;
+        var width = 9;
+        foreach (var code in codes)
+        {
+            bits = (bits << width) | (uint)code;
+            pending += width;
+            while (pending >= 8)
+            {
+                output.WriteByte((byte)(bits >> (pending - 8)));
+                pending -= 8;
+            }
+
+            bits &= (1L << pending) - 1;
+            tableSize += code == codes[0] ? 0 : 1;
+            width = tableSize >= 2047 ? 12 : tableSize >= 1023 ? 11 : tableSize >= 511 ? 10 : 9;
+        }
+
+        if (pending > 0)
+        {
+            output.WriteByte((byte)(bits << (8 - pending)));
+        }
+
+        return output.ToArray();
+    }
+
+    private static byte[] Pdf(string filter, byte[] content)
+    {
+        var pdf = new MemoryStream();
+        var offsets = new List<long>();
+        void Write(string text) => pdf.Write(Encoding.ASCII.GetBytes(text));
+        void Object(string body)
+        {
+            offsets.Add(pdf.Position);
+            Write($"{offsets.Count} 0 obj {body} endobj\n");
+        }
+
+        Write("%PDF-1.7\n");
+        Object("<< /Type /Catalog /Pages 2 0 R >>");
+        Object("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Object("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+            + "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>");
+        offsets.Add(pdf.Position);
+        Write($"4 0 obj << /Length {content.Length} {filter} >>\nstream\n");
+        pdf.Write(content);
+        Write("\nendstream\nendobj\n");
+        var xref = pdf.Position;
+        Write($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+        {
+            Write($"{offset:D10} 00000 n \n");
+        }
+
+        Write($"trailer << /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return pdf.ToArray();
+    }
+
+    [Theory]
+    [InlineData("flate", 32L << 20)] // 32 KB that inflate to 32 MB
+    [InlineData("lzw", 16L << 20)] // 9 KB of codes: 16 MB of output and as much again in the code table
+    [InlineData("runLength", 16L << 20)]
+    [InlineData("predictor", 50_000_000L)] // two rows of 50 MB allocated for a 100-byte stream
+    public async Task APdfThatDecodesPastTheBudgetIsUnreadableWithoutBeingDecoded(string filter, long size)
+    {
+        var extractor = new TextExtractor(new CountingOcr(), NullLogger<TextExtractor>.Instance);
+
+        var small = await extractor.ExtractAsync(PdfWithContent(filter, 1000), "application/pdf", CancellationToken.None);
+        var bomb = PdfWithContent(filter, size);
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var large = await extractor.ExtractAsync(bomb, "application/pdf", CancellationToken.None);
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+
+        Assert.Equal("Ion", small.Text);
+        Assert.Equal(ExtractedText.UnreadablePdf, large);
+        Assert.True(allocated < 8 << 20, $"{allocated} bytes allocated");
     }
 
     [Fact]

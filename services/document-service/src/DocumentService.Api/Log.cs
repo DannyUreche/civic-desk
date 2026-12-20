@@ -21,6 +21,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "Image not decoded for OCR: {ContentType} header unreadable or too large ({Width} x {Height})")]
     public static partial void ImageNotDecoded(this ILogger logger, string contentType, int width, int height);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "PDF of {Length} bytes not read: its streams decode to more than {Budget} bytes")]
+    public static partial void PdfNotDecoded(this ILogger logger, int length, long budget);
+
     [LoggerMessage(Level = LogLevel.Error, Message = "Dossier check of a file for requirement {RequirementId} failed")]
     public static partial void DossierCheckFailed(this ILogger logger, Exception exception, Guid requirementId);
 
