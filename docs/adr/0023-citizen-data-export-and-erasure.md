@@ -18,7 +18,8 @@ record that the city hall must keep under the archives law (art. 17(3)(b)), even
   and no service reads another service's data. Files are not embedded: each one can still be downloaded from
   its request.
 - **Erasure**: `POST /api/me/erasure` in case-service. In one transaction it:
-  - deletes the user's drafts;
+  - deletes the user's drafts, with their history and their outbox events (which carry the applicant's name and
+    e-mail address);
   - keeps the submitted requests;
   - writes `ACCOUNT_ERASED` to the audit log;
   - publishes `account.erased` through the outbox (ADR 0011).

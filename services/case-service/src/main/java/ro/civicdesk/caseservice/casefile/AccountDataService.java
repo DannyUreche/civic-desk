@@ -97,6 +97,11 @@ public class AccountDataService {
                 DELETE FROM case_event WHERE case_id IN
                     (SELECT id FROM civic_case WHERE applicant_id = :me AND status = 'DRAFT')
                 """).param("me", user.id()).update();
+        // The events of a draft carry the applicant's name and e-mail address: they go with the draft.
+        jdbc.sql("""
+                DELETE FROM outbox_event WHERE aggregate_type = 'CASE' AND aggregate_id IN
+                    (SELECT CAST(id AS text) FROM civic_case WHERE applicant_id = :me AND status = 'DRAFT')
+                """).param("me", user.id()).update();
         int deleted = jdbc.sql("DELETE FROM civic_case WHERE applicant_id = :me AND status = 'DRAFT'")
                 .param("me", user.id()).update();
         int kept = ownCaseIds(user).size();

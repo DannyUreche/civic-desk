@@ -34,6 +34,8 @@ back; publishing to RabbitMQ after commit can lose the event if the process dies
 ## Consequences
 
 - Events reach RabbitMQ a couple of seconds after the change; acceptable for notifications.
-- Published rows accumulate; a cleanup job (keep e.g. 30 days) is needed before production.
+- Published rows are deleted after `OUTBOX_RETENTION` (7 days by default, checked hourly): their payload holds
+  the applicant's name and e-mail address, and a delivered event has no further use. Unpublished rows stay,
+  however old.
 - Ordering is per case only as long as one publisher instance runs; consumers must not assume a
   global order.

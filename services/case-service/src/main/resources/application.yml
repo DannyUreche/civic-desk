@@ -99,5 +99,8 @@ civicdesk:
     enabled: ${ACCOUNT_ERASURE_ENABLED:true}   # off in the public demo, whose accounts are shared (ADR 0023)
   outbox:
     publish-interval: ${OUTBOX_PUBLISH_INTERVAL:PT2S}   # ADR 0011
+    # Published events are deleted after this: they carry the applicant's name and e-mail address.
+    retention: ${OUTBOX_RETENTION:P7D}
+    purge-interval: PT1H
   sla:
     check-interval: ${SLA_CHECK_INTERVAL:PT1M}   # how often SlaMonitor looks for overdue cases (ADR 0010)

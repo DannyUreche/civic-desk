@@ -16,6 +16,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import com.jayway.jsonpath.JsonPath;
+
 /** A citizen's copy of their data and the erasure of their account (ADR 0023). */
 class AccountDataTests extends CaseTestSupport {
 
@@ -42,10 +44,11 @@ class AccountDataTests extends CaseTestSupport {
     void erasureDeletesDraftsKeepsSubmittedRequestsAndTellsTheOtherServices() throws Exception {
         RequestPostProcessor citizen = user("citizen.gdpr3", "CITIZEN");
         UUID submitted = submitTax(citizen);
-        mockMvc.perform(post("/api/cases").with(citizen)
+        String draft = JsonPath.read(mockMvc.perform(post("/api/cases").with(citizen)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"requestTypeCode\": \"TAX_CERTIFICATE\", \"formData\": {}}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
 
         mockMvc.perform(post("/api/me/erasure").with(citizen))
                 .andExpect(status().isOk())
@@ -58,6 +61,11 @@ class AccountDataTests extends CaseTestSupport {
         assertThat(jdbc.sql("""
                 SELECT routing_key FROM outbox_event WHERE aggregate_type = 'ACCOUNT' AND aggregate_id = 'sub-citizen.gdpr3'
                 """).query(String.class).list()).containsExactly("account.erased");
+        // The draft's events held the citizen's name and e-mail address: they go with it.
+        assertThat(jdbc.sql("SELECT count(*) FROM outbox_event WHERE aggregate_type = 'CASE' AND aggregate_id = :draft")
+                .param("draft", draft).query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM outbox_event WHERE aggregate_type = 'CASE' AND aggregate_id = :kept")
+                .param("kept", submitted.toString()).query(Long.class).single()).isPositive();
         assertThat(jdbc.sql("""
                 SELECT count(*) FROM audit_log WHERE action = 'ACCOUNT_ERASED' AND entity_id = 'sub-citizen.gdpr3'
                 """).query(Long.class).single()).isEqualTo(1);

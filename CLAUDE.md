@@ -252,6 +252,8 @@ cd services\case-service
   transaction (`OutboxWriter`); `OutboxPublisher` (every `OUTBOX_PUBLISH_INTERVAL`, default `PT2S`)
   publishes them with publisher confirms to the topic exchange `civicdesk.events`, routing key
   `case.<event>` (e.g. `case.info_requested`). Delivery is at-least-once: consumers must be idempotent.
+  Published events are deleted after `OUTBOX_RETENTION` (default `P7D`, checked hourly): they carry the applicant's
+  name and e-mail address. Account erasure deletes the events of the drafts it deletes.
 - Tracing (ADR 0015): `spring-boot-starter-opentelemetry`; spans always created and propagated, exported
   over OTLP/HTTP only with `TRACING_ENABLED=true` (`OTEL_EXPORTER_OTLP_ENDPOINT`, default :4318).
   `OutboxWriter` stores the request's `traceparent` (V7) and `OutboxPublisher` sends it as a message header.

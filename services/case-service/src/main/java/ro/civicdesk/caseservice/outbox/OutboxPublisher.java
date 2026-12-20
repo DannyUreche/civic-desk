@@ -3,6 +3,7 @@ package ro.civicdesk.caseservice.outbox;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Sends outbox rows to RabbitMQ (ADR 0011). Rows are locked with SKIP LOCKED, so several instances
  * can run it; a row is marked published only after the broker confirmed it (at-least-once delivery).
+ * Published rows are deleted after the retention: their payload holds the applicant's name and e-mail.
  */
 @Component
 public class OutboxPublisher {
@@ -32,11 +35,14 @@ public class OutboxPublisher {
     private final JdbcClient jdbc;
     private final RabbitTemplate rabbit;
     private final Clock clock;
+    private final Duration retention;
 
-    public OutboxPublisher(JdbcClient jdbc, RabbitTemplate rabbit, Clock clock) {
+    public OutboxPublisher(JdbcClient jdbc, RabbitTemplate rabbit, Clock clock,
+            @Value("${civicdesk.outbox.retention}") Duration retention) {
         this.jdbc = jdbc;
         this.rabbit = rabbit;
         this.clock = clock;
+        this.retention = retention;
     }
 
     private record Pending(UUID id, String eventType, String routingKey, String payload, String traceParent) {
@@ -75,6 +81,22 @@ public class OutboxPublisher {
             published++;
         }
         return published;
+    }
+
+    /**
+     * Deletes events published longer than the retention ago and returns how many. Unpublished rows stay,
+     * however old: they still have to be delivered.
+     */
+    @Scheduled(fixedDelayString = "${civicdesk.outbox.purge-interval}", initialDelayString = "${civicdesk.outbox.purge-interval}")
+    @Transactional
+    public int purgePublished() {
+        int deleted = jdbc.sql("DELETE FROM outbox_event WHERE published_at < :before")
+                .param("before", Timestamp.from(clock.instant().minus(retention)))
+                .update();
+        if (deleted > 0) {
+            log.info("Outbox: deleted {} events published before the retention of {}", deleted, retention);
+        }
+        return deleted;
     }
 
     private void send(Pending event) {

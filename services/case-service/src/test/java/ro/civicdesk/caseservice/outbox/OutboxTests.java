@@ -5,6 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +90,39 @@ class OutboxTests extends IntegrationTest {
         assertThat((String) JsonPath.read(body, "$.applicant.email")).isEqualTo("citizen.outbox@example.ro");
         assertThat((String) JsonPath.read(body, "$.requestTypeName.ro")).isEqualTo("Certificat de atestare fiscală");
         admin.deleteQueue(queue.getName());
+    }
+
+    @Test
+    void publishedEventsAreDeletedAfterTheRetention() {
+        // Events carry the applicant's name and e-mail address; once delivered, the row has no use left.
+        Instant now = Instant.now();
+        UUID old = insertEvent(now.minus(Duration.ofDays(30)), now.minus(Duration.ofDays(8)));
+        UUID recent = insertEvent(now.minus(Duration.ofDays(1)), now.minus(Duration.ofDays(1)));
+        UUID unpublished = insertEvent(now.minus(Duration.ofDays(30)), null);
+        try {
+            assertThat(publisher.purgePublished()).isPositive();
+
+            assertThat(jdbc.sql("SELECT id FROM outbox_event WHERE id IN (:ids)")
+                    .param("ids", List.of(old, recent, unpublished))
+                    .query(UUID.class).list())
+                    .containsExactlyInAnyOrder(recent, unpublished);
+        } finally {
+            jdbc.sql("DELETE FROM outbox_event WHERE id IN (:ids)").param("ids", List.of(old, recent, unpublished)).update();
+        }
+    }
+
+    private UUID insertEvent(Instant occurredAt, Instant publishedAt) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO outbox_event (id, aggregate_type, aggregate_id, event_type, routing_key, payload, occurred_at, published_at)
+                VALUES (:id, 'CASE', :aggregateId, 'CASE_CREATED', 'case.created', '{}', :occurredAt, :publishedAt)
+                """)
+                .param("id", id)
+                .param("aggregateId", UUID.randomUUID().toString())
+                .param("occurredAt", Timestamp.from(occurredAt))
+                .param("publishedAt", publishedAt == null ? null : Timestamp.from(publishedAt), Types.TIMESTAMP)
+                .update();
+        return id;
     }
 
     @Test
