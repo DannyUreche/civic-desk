@@ -145,6 +145,7 @@ Each decision has an Architecture Decision Record in [docs/adr](docs/adr). Highl
 | [0033](docs/adr/0033-installable-web-app.md) | Installable web app: manifest and a service worker that caches only the shell and public data |
 | [0034](docs/adr/0034-supply-chain-checks.md) | Supply-chain checks: CycloneDX SBOM and Trivy scan per image, weekly CI run |
 | [0035](docs/adr/0035-resilience-test.md) | Resilience test: a broker outage during submissions loses no event, checked end to end |
+| [0036](docs/adr/0036-security-review-and-hardening.md) | Security review: input bounded before expensive work, deny by default, real client addresses behind the ingress, retried event handlers |
 
 ## Running it
 

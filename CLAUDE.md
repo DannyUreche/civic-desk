@@ -199,7 +199,9 @@ cd services\case-service
   `/api/admin/request-types` (ADMIN: GET, POST, PUT with `version`); `/api/cases` (CITIZEN: create draft,
   list, get, `PUT /{id}/form-data`, `POST /{id}/payment` simulated, `POST /{id}/submit`).
 - Request types are data (ADR 0004): form schema and required documents are JSONB, validated by
-  `SchemaDefinitionValidator` on save and `FormDataValidator` on submit.
+  `SchemaDefinitionValidator` on save and `FormDataValidator` on submit. Lengths are checked before any pattern
+  (e-mail at most 254 characters, phone 32); an administrator's pattern is compiled once and may read one million
+  characters per value, then the value fails with `PATTERN` (ADR 0036).
 - Registration numbers `CD-YYYY-NNNNNN` come from a gapless counter row locked in the submit
   transaction (ADR 0005); the 8-character access code is shown once and stored as a BCrypt hash.
 - Calls document-service with the citizen's own token (`DOCUMENT_SERVICE_URL`, default :8082).
@@ -270,11 +272,20 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   continues the publisher's trace from the `traceparent` header (source `RabbitMQ.Client.Subscriber`).
 - In Development the services read the repository `.env` (`Configuration/DotEnv.cs`); the connection
   string and MinIO keys are built from it, never stored in `appsettings.json`.
+- Both .NET services deny by default (ADR 0036): the fallback policy needs a signed-in user, so `/health` and every
+  `/api/public` endpoint say `.AllowAnonymous()` (`AuthorizationTests` checks exactly those do). JwtBearer accepts a
+  token one minute past its expiry at most (`ClockSkew`, as case-service).
+- Catch filters that must not swallow shutdown use `when (!ct.IsCancellationRequested)`, never
+  `when (ex is not OperationCanceledException)`: an HTTP timeout (Anthropic SDK, HttpClient) is an
+  OperationCanceledException too. Consumers retry a failing handler after 1, 5 and 15 s (`Retry`) before
+  dead-lettering; unreadable messages go to the dead-letter queue at once.
 - document-service (ADR 0006): `/api/documents` (CITIZEN) upload / list by case / download / delete /
   lock. File type is detected from magic bytes, the SHA-256 is stored, files go to MinIO bucket
   `civicdesk-documents`. Ownership and upload rules are checked by calling case-service with the
   forwarded token; documents are locked when the case is submitted. Staff read documents through
-  `/api/staff/documents` (CLERK, HEAD_OF_DEPARTMENT); access is decided by case-service.
+  `/api/staff/documents` (CLERK, HEAD_OF_DEPARTMENT); access is decided by case-service. A case holds at most
+  20 documents (`TOO_MANY_DOCUMENTS`); case documents and dossier files share 30 uploads per user and minute, and
+  every rate limit answers 429 `TOO_MANY_REQUESTS`. Certificate PDFs are stored under their own id.
 - EF Core migrations (document-service), with the local tool:
   `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.
   They are applied on startup (`Database:MigrateOnStartup`).
@@ -283,6 +294,8 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   (Tesseract; `ron`/`eng` data downloaded by the build into `services/document-service/tessdata`, git-ignored),
   deterministic checks (`FieldExtractor`: CNP checksum, numbers, expiry, name), then classification:
   Claude (`claude-opus-5-5`, redacted text only) when `ANTHROPIC_API_KEY` is set, else `HeuristicClassifier`.
+  Images over 20 megapixels or 16 384 px a side are not decoded (`ImageSize` reads the PNG/JPEG header first); PDFs
+  are read to 20 pages and text is cut at 100 000 characters (`TextExtractor`).
   Advisory only: it never changes the case. Text is not stored; numbers only as HMAC fingerprints
   (`PRECHECK_HASH_KEY`, required). Report: `GET /api/staff/documents/pre-check?caseId=` (compared with the
   form at read time). The real-OCR test runs on Windows only (`WindowsOnlyFact`).
@@ -318,8 +331,9 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   attempts. API (any role): `GET /api/notifications[?unreadOnly=true]`, `GET /api/notifications/unread-count`,
   `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. Live (ADR 0026): `GET /api/live` is a
   Server-Sent Events stream of the user's new notifications (ids only; `LiveFeed`, published after commit, per instance),
-  read with fetch + Authorization header; it ends when the token expires. Frontend: `LiveUpdates` (one connection per
-  tab, toast), pages call `useLiveReload(caseId, reload)`. Never wait for `networkidle` in Playwright: the stream stays open. A notification addressed to a
+  read with fetch + Authorization header; it ends when the token expires (a token already past it gets 401), and a user
+  holds at most 10 streams (429). Frontend: `LiveUpdates` (one connection per tab, toast; waits before reconnecting
+  when a stream ends within 5 s), pages call `useLiveReload(caseId, reload)`. Never wait for `networkidle` in Playwright: the stream stays open. A notification addressed to a
   department + role is visible to users with both; read state is per user. Migrations live in
   `Notifications\Migrations`.
 
@@ -342,6 +356,8 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   `/employer` (dossier list, editor, candidates), `/citizen/new/:code` (wizard: details,
   documents, payment, review), `/citizen/cases/:id` (answers NEEDS_INFO), `/back-office` (work lists),
   `/back-office/cases/:id` (review, actions and the document pre-check panel), `/notifications` (inbox; bell in the header), `/admin` (request-type editor), `/admin/audit`.
+- Login: every login button calls `signinRedirect({ state: currentPath() })`; the sign-in callback (`oidcConfig.ts`)
+  goes back to that path through `returnPath` (a path of this site only, anything else goes home).
 - Resilience (ADR 0035): `E2E_CHAOS=1 npx playwright test e2e/resilience.spec.ts` stops RabbitMQ with docker compose,
   submits requests, starts it again and expects each notification and pre-check exactly once (CI runs it after e2e).
 - End-to-end tests (`e2e/`, not part of `npm test`): one serial journey (citizen -> clerk -> certificate ->
@@ -381,7 +397,8 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   the backend enforces them.
 - UI text lives in `frontend/src/i18n/{ro,en}.json`; never hard-code user-facing strings. A test checks
   that both files have the same keys.
-- API errors are RFC 9457 problem details with a stable `code` and, for 422, `errors: [{field, code}]`;
+- API errors are RFC 9457 problem details with a stable `code` and, for 422, `errors: [{field, code}]`; unreadable JSON
+  and missing or mistyped parameters are 400 `MALFORMED_REQUEST`;
   the frontend translates codes, it never shows server messages.
 - A resource that belongs to someone else answers 404, not 403.
 - Tests must not depend on manually started infrastructure (use Testcontainers / WebApplicationFactory).
