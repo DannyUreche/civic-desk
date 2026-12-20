@@ -168,8 +168,10 @@
       has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent-500;
   }
 
+  /* The context of a page title (an organization, a section), in sentence case: capitals spaced out read as a
+     template label, not as information. */
   .eyebrow {
-    @apply text-sm font-semibold tracking-wider text-slate-700 uppercase;
+    @apply text-sm font-semibold text-slate-700;
   }
 
   .page-title {

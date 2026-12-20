@@ -35,7 +35,7 @@ export function HomePage() {
         <div aria-hidden="true" className="absolute -top-24 -right-24 size-72 rounded-full bg-brand-800 opacity-60" />
         <div className="relative flex flex-wrap items-center gap-8">
           <div className="max-w-2xl flex-[1_1_28rem] space-y-5">
-            <p className="text-sm font-semibold tracking-wider text-accent-300 uppercase">{t('home.eyebrow')}</p>
+            <p className="font-semibold text-accent-300">{t('home.eyebrow')}</p>
             <h1 className="font-display text-4xl leading-tight font-bold sm:text-5xl">{t('home.title')}</h1>
             <p className="text-lg text-brand-100">{t('home.intro')}</p>
             <div className="flex flex-wrap gap-3 pt-2">
