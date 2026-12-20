@@ -60,7 +60,7 @@ export function FindingList({ findings }: { findings: DossierFinding[] }) {
   )
 }
 
-/** The rules of a requirement in plain words, e.g. "issued in the last 3 months · at most 2 pages". */
+/** The rules of a requirement in plain words, one chip each: "issued in the last 3 months", "at most 2 pages". */
 export function RequirementRules({ requirement }: { requirement: Requirement }) {
   const { t } = useTranslation()
   const rules = [

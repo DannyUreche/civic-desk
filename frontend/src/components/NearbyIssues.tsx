@@ -5,6 +5,7 @@ import { fetchNearbyIssues, type NearbyIssue, supportIssue } from '../api/issueA
 import type { GeoPoint } from '../api/types'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useLocalized } from '../i18n/useLocalized'
+import { MetaList } from './MetaList'
 
 /** Waits for the citizen to stop moving the pin before asking the server. */
 const DEBOUNCE_MS = 400
@@ -79,17 +80,18 @@ export function NearbyIssues({ location, category }: { location: GeoPoint | null
       <ul className="space-y-3">
         {issues.map((issue) => (
           <li key={issue.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-            <div>
+            <div className="space-y-1">
               <p className="font-medium">
                 {t(`issueMap.category.${issue.category}`, { defaultValue: t('issueMap.category.OTHER') })}
-                {' · '}
-                {t('nearby.distance', { meters: issue.distanceMeters })}
               </p>
-              <p className="text-sm text-slate-600">
-                {t('nearby.reportedOn', { date: date(issue.reportedOn) })}
-                {' · '}
-                {t('nearby.supporters', { count: issue.supporters })}
-              </p>
+              <MetaList
+                className="text-sm text-slate-600"
+                items={[
+                  t('nearby.distance', { meters: issue.distanceMeters }),
+                  t('nearby.reportedOn', { date: date(issue.reportedOn) }),
+                  t('nearby.supporters', { count: issue.supporters }),
+                ]}
+              />
             </div>
             {issue.mine ? (
               <span className="text-sm">{t('nearby.mine')}</span>

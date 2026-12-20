@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { TimelineEntry } from '../api/types'
 import { useLocalized } from '../i18n/useLocalized'
 import { Avatar } from './Avatar'
+import { MetaList } from './MetaList'
 
 type Tone = 'brand' | 'good' | 'bad' | 'wait'
 
@@ -55,12 +56,18 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
                 </span>
               )}
             </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-              <Avatar name={entry.actorName} size="sm" />
-              <span>{entry.actorName}</span>
-              <span aria-hidden="true">·</span>
-              <time dateTime={entry.createdAt}>{dateTime(entry.createdAt)}</time>
-            </p>
+            <MetaList
+              className="mt-1 text-sm text-slate-700"
+              items={[
+                <span key="actor" className="flex items-center gap-2">
+                  <Avatar name={entry.actorName} size="sm" />
+                  {entry.actorName}
+                </span>,
+                <time key="at" dateTime={entry.createdAt}>
+                  {dateTime(entry.createdAt)}
+                </time>,
+              ]}
+            />
             {entry.message && <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">{entry.message}</p>}
           </li>
         )

@@ -16,6 +16,7 @@ import { ApiError } from '../api/http'
 import { formatDateTime, formatDay, formatTime } from '../appointments/time'
 import { useAccessToken } from '../auth/useAccessToken'
 import { LinesSkeleton } from '../components/Skeleton'
+import { MetaList } from '../components/MetaList'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 
@@ -111,10 +112,13 @@ export function AppointmentsPage() {
       {booked && (
         <div role="status" className="pop-in rounded border-2 border-green-700 bg-green-50 p-4 text-green-900">
           <p className="font-semibold">{t('appointments.booked', { reference: booked.reference })}</p>
-          <p>
-            {t(`appointments.departments.${booked.department}`)} · {formatDateTime(booked.startsAt, locale)} ·{' '}
-            {t('appointments.desk', { desk: booked.desk })}
-          </p>
+          <MetaList
+            items={[
+              t(`appointments.departments.${booked.department}`),
+              formatDateTime(booked.startsAt, locale),
+              t('appointments.desk', { desk: booked.desk }),
+            ]}
+          />
         </div>
       )}
       {error && (
@@ -234,10 +238,16 @@ export function AppointmentsPage() {
             {upcoming.map((a) => (
               <li key={a.id} className="border-t border-slate-200 pt-3">
                 <p className="font-medium">{formatDateTime(a.startsAt, locale)}</p>
-                <p className="text-sm">
-                  {t(`appointments.departments.${a.department}`)} · {t('appointments.desk', { desk: a.desk })} ·{' '}
-                  <span className="font-mono">{a.reference}</span>
-                </p>
+                <MetaList
+                  className="text-sm"
+                  items={[
+                    t(`appointments.departments.${a.department}`),
+                    t('appointments.desk', { desk: a.desk }),
+                    <span key="reference" className="font-mono">
+                      {a.reference}
+                    </span>,
+                  ]}
+                />
                 {a.registrationNumber && <p className="font-mono text-sm">{a.registrationNumber}</p>}
                 <button type="button" className="mt-1 text-sm text-brand-900 underline" onClick={() => void cancel(a.id)}>
                   {t('appointments.cancel')}

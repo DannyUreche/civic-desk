@@ -46,7 +46,8 @@ describe('PreCheckPanel', () => {
     render(<PreCheckPanel caseId="case-1" type={type} />)
 
     expect(await screen.findByText('1 point to check')).toBeInTheDocument()
-    expect(screen.getByText('Looks like: Identity card (90% confidence) · valid until 12 May 2026')).toBeInTheDocument()
+    expect(screen.getByText('Looks like: Identity card (90% confidence)')).toBeInTheDocument()
+    expect(screen.getByText('Valid until 12 May 2026')).toBeInTheDocument()
     expect(screen.getByText('"Personal number" from the form was not found in the document.')).toBeInTheDocument()
     expect(screen.getByText('The document type matches the declared one.')).toBeInTheDocument()
     expect(documentApi.fetchPreCheck).toHaveBeenCalledWith('token', 'case-1', expect.anything())

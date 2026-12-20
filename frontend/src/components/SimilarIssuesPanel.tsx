@@ -4,6 +4,7 @@ import { fetchIssueContext } from '../api/issueApi'
 import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { StatusBadge } from './StatusBadge'
+import { MetaList } from './MetaList'
 
 /**
  * Beside an issue report in the back office (ADR 0024): how many citizens support it, and the open reports of the
@@ -34,9 +35,13 @@ export function SimilarIssuesPanel({ caseId }: { caseId: string }) {
                   {issue.registrationNumber}
                 </Link>
                 <StatusBadge status={issue.status} />
-                <span className="text-sm text-slate-600">
-                  {t('nearby.distance', { meters: issue.distanceMeters })} · {t('nearby.supporters', { count: issue.supporters })}
-                </span>
+                <MetaList
+                  className="text-sm text-slate-600"
+                  items={[
+                    t('nearby.distance', { meters: issue.distanceMeters }),
+                    t('nearby.supporters', { count: issue.supporters }),
+                  ]}
+                />
               </li>
             ))}
           </ul>

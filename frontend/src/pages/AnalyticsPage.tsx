@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ANALYTICS_PERIODS, type AnalyticsPeriod, fetchProcessReport, type PhaseStats } from '../api/analyticsApi'
 import { useAccessToken } from '../auth/useAccessToken'
 import { PageSkeleton } from '../components/Skeleton'
+import { MetaList } from '../components/MetaList'
 import { useAsync } from '../hooks/useAsync'
 
 /** The slowest phase by median, if any takes an hour or more: the one a head should look at first. */
@@ -152,11 +153,16 @@ export function AnalyticsPage() {
                     <ul className="space-y-2">
                       {report.stuck.map((s) => (
                         <li key={s.caseId} className="border-t border-slate-200 pt-2">
-                          <Link to={`/back-office/cases/${s.caseId}`} className="font-mono text-brand-900 underline">
-                            {s.registrationNumber}
-                          </Link>{' '}
-                          · {t(`analytics.phase.${s.phase}`)} · {duration(s.hours)}
-                          {s.assigneeName && <span className="text-slate-600"> · {s.assigneeName}</span>}
+                          <MetaList
+                            items={[
+                              <Link key="case" to={`/back-office/cases/${s.caseId}`} className="font-mono text-brand-900 underline">
+                                {s.registrationNumber}
+                              </Link>,
+                              t(`analytics.phase.${s.phase}`),
+                              duration(s.hours),
+                              s.assigneeName && <span className="text-slate-600">{s.assigneeName}</span>,
+                            ]}
+                          />
                         </li>
                       ))}
                     </ul>

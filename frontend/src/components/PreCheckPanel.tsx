@@ -59,8 +59,10 @@ export function PreCheckPanel({ caseId, type }: { caseId: string; type: RequestT
                       type: documentLabel(doc.detectedType),
                       confidence: Math.round((doc.typeConfidence ?? 0) * 100),
                     })}
-                    {doc.expiresOn && ` · ${t('preCheck.expiresOn', { date: date(doc.expiresOn) })}`}
                   </p>
+                )}
+                {doc.detectedType && doc.expiresOn && (
+                  <p className="text-sm text-slate-700">{t('preCheck.expiresOn', { date: date(doc.expiresOn) })}</p>
                 )}
                 {doc.summary && <p className="text-sm text-slate-700 italic">{doc.summary}</p>}
                 {doc.findings.length > 0 && (

@@ -101,9 +101,11 @@ export function TrackPage() {
             </dl>
             <ol className="space-y-1 border-l-2 border-slate-300 pl-4">
               {result.steps.map((step) => (
-                <li key={`${step.type}-${step.at}`}>
-                  {t(`timeline.${step.type}`, { defaultValue: step.type })}{' '}
-                  <span className="text-sm text-slate-600">· {dateTime(step.at)}</span>
+                <li key={`${step.type}-${step.at}`} className="flex flex-wrap items-baseline gap-x-3">
+                  <span>{t(`timeline.${step.type}`, { defaultValue: step.type })}</span>
+                  <time dateTime={step.at} className="text-sm text-slate-600">
+                    {dateTime(step.at)}
+                  </time>
                 </li>
               ))}
             </ol>

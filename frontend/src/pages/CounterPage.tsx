@@ -51,7 +51,8 @@ export function CounterPage() {
                   <tr key={a.id} className="border-b border-slate-100 align-top">
                     <td className="py-2 pr-4 font-semibold">{formatTime(a.startsAt, locale)}</td>
                     <td className="py-2 pr-4">
-                      {t(`appointments.departments.${a.department}`)} · {a.desk}
+                      <span className="block">{t(`appointments.departments.${a.department}`)}</span>
+                      <span className="block text-sm text-slate-700">{t('appointments.desk', { desk: a.desk })}</span>
                     </td>
                     <td className="py-2 pr-4">{a.citizenName}</td>
                     <td className="py-2 pr-4">

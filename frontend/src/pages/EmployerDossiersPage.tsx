@@ -5,6 +5,7 @@ import { useAccessToken } from '../auth/useAccessToken'
 import { useAsync } from '../hooks/useAsync'
 import { useLocalized } from '../i18n/useLocalized'
 import { CardsSkeleton } from '../components/Skeleton'
+import { MetaList } from '../components/MetaList'
 
 const STATUS_STYLES: Record<DossierStatus, string> = {
   DRAFT: 'bg-slate-100 text-slate-800 border-slate-400',
@@ -60,10 +61,13 @@ export function EmployerDossiersPage() {
                   {d.title}
                 </Link>
               </h2>
-              <p className="text-sm text-slate-700">
-                {t('dossiers.documentCount', { count: d.requirements.length })}
-                {d.deadline && <> · {t('dossiers.deadline', { date: date(d.deadline) })}</>}
-              </p>
+              <MetaList
+                className="text-sm text-slate-700"
+                items={[
+                  t('dossiers.documentCount', { count: d.requirements.length }),
+                  d.deadline && t('dossiers.deadline', { date: date(d.deadline) }),
+                ]}
+              />
               <dl className="mt-auto grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-green-50 px-3 py-2">
                   <dt className="text-sm text-green-900">{t('employer.submitted')}</dt>
