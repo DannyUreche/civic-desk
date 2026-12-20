@@ -285,7 +285,7 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   `civicdesk-documents`. Ownership and upload rules are checked by calling case-service with the
   forwarded token; documents are locked when the case is submitted. Staff read documents through
   `/api/staff/documents` (CLERK, HEAD_OF_DEPARTMENT); access is decided by case-service. A case holds at most
-  20 documents (`TOO_MANY_DOCUMENTS`); case documents and dossier files share 30 uploads per user and minute, and
+  20 unlocked documents and 40 in all (`TOO_MANY_DOCUMENTS`; the citizen can call `/lock` too); case documents and dossier files share 30 uploads per user and minute, and
   every rate limit answers 429 `TOO_MANY_REQUESTS`. Certificate PDFs are stored under their own id.
 - EF Core migrations (document-service), with the local tool:
   `dotnet tool restore; dotnet ef migrations add <Name> --project src\DocumentService.Api --output-dir Documents\Migrations`.

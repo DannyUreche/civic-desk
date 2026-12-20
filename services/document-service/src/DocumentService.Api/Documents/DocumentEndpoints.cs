@@ -37,6 +37,13 @@ public static class DocumentEndpoints
     /// </summary>
     public const int MaxDocumentsPerCase = 20;
 
+    /// <summary>
+    /// Files a case may hold in all, locked ones included: room for the files of a request for information after a
+    /// full submission. Locking is the citizen's own call (case-service makes it with their token), so without a
+    /// total, locking and uploading again would take any number of files.
+    /// </summary>
+    public const int MaxDocumentsPerCaseInTotal = 40;
+
     /// <summary>Uploads per user and minute, case documents and dossier files together.</summary>
     public const string UploadRateLimit = "uploads";
 
@@ -103,7 +110,9 @@ public static class DocumentEndpoints
             return Invalid("file", "FILE_TOO_LARGE");
         }
 
-        if (await db.Documents.CountAsync(d => d.CaseId == caseId && !d.Locked, ct) >= MaxDocumentsPerCase)
+        var held = db.Documents.Where(d => d.CaseId == caseId);
+        if (await held.CountAsync(d => !d.Locked, ct) >= MaxDocumentsPerCase
+            || await held.CountAsync(ct) >= MaxDocumentsPerCaseInTotal)
         {
             return Invalid("file", "TOO_MANY_DOCUMENTS");
         }

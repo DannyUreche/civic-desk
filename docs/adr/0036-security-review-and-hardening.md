@@ -22,7 +22,8 @@ Each finding was fixed with a test that failed before, in its own commit:
   bitmap (at most 20 megapixels, 16 384 px a side). PDFs are read to 20 pages, two at a time, and their streams may
   decode to 8 MB: PdfPig inflates a stream whole, so Flate, LZW and run-length data are measured with a small buffer
   first (a 255 KB file inflating to 256 MB had needed 641 MB, past the container's 512 MB). A case holds at most 20
-  documents and a user may upload 30 files a minute. A user holds at most 10 live streams.
+  documents the citizen can still delete and 40 in all (a request for information adds a round; the lock call
+  carries the citizen's token, so it cannot be what bounds a draft), and a user may upload 30 files a minute. A user holds at most 10 live streams.
 - **Closed by default.** The .NET services need a signed-in user unless an endpoint says `AllowAnonymous`, as
   case-service already did with `anyRequest().authenticated()`. JwtBearer's grace past a token's expiry is one minute,
   not five. Development ports are published on 127.0.0.1 only. Open registration has a password policy. The shared

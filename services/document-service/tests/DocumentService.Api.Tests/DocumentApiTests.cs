@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DocumentService.Api.Documents;
 using DocumentService.Api.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DocumentService.Api.Tests;
 
@@ -90,6 +91,49 @@ public sealed class DocumentApiTests(DocumentServiceFactory factory)
         using var requested = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
             Form(caseId, "ID_CARD", PdfBytes, "requested.pdf", "application/pdf"));
         Assert.Equal(HttpStatusCode.Created, requested.StatusCode);
+    }
+
+    [Fact]
+    public async Task LockingTheirOwnFilesDoesNotLetACitizenPastTheCap()
+    {
+        var caseId = factory.Cases.NewCase("citizen-self-lock");
+        using var client = factory.ClientFor("citizen-self-lock", "CITIZEN");
+        for (var i = 0; i < DocumentEndpoints.MaxDocumentsPerCase; i++)
+        {
+            using var upload = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+                Form(caseId, "ID_CARD", PdfBytes, $"file{i}.pdf", "application/pdf"));
+            Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+        }
+
+        // The lock call is meant for case-service at submission, but it carries the citizen's own token.
+        using (var locked = await client.PostAsJsonAsync(new Uri("/api/documents/lock", UriKind.Relative), new LockRequest(caseId)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, locked.StatusCode);
+        }
+
+        // Repeating that (the upload rate only slows it down) fills the case up to the total.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<DocumentsDbContext>();
+            for (var i = DocumentEndpoints.MaxDocumentsPerCase; i < DocumentEndpoints.MaxDocumentsPerCaseInTotal; i++)
+            {
+                var id = Guid.NewGuid();
+                db.Documents.Add(new StoredDocument
+                {
+                    Id = id, CaseId = caseId, OwnerId = "citizen-self-lock", DocumentType = "ID_CARD",
+                    FileName = $"file{i}.pdf", ContentType = "application/pdf", SizeBytes = PdfBytes.Length,
+                    Sha256 = "0", ObjectKey = $"cases/{caseId}/{id}", Locked = true, UploadedAt = DateTimeOffset.UtcNow,
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        using var oneMore = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+            Form(caseId, "ID_CARD", PdfBytes, "one-more.pdf", "application/pdf"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, oneMore.StatusCode);
+        Assert.Equal("TOO_MANY_DOCUMENTS", await ErrorCode(oneMore));
     }
 
     [Fact]
