@@ -168,14 +168,16 @@ function Initialize-PasswordPolicy {
 function Disable-SelfServiceActions {
     $admin = Get-AdminToken
     $api = "$($KeycloakUrl -replace '/realms/.*$', '')/admin/realms/civicdesk"
-    foreach ($alias in @('UPDATE_PASSWORD', 'CONFIGURE_TOTP', 'UPDATE_PROFILE', 'UPDATE_EMAIL', 'webauthn-register',
-            'webauthn-register-passwordless', 'CONFIGURE_RECOVERY_AUTHN_CODES', 'delete_credential')) {
-        $action = Invoke-Api Get "$api/authentication/required-actions/$alias" $admin
-        if ($action.enabled) {
-            Write-Host "Switching off Keycloak's $alias action (shared demo accounts)..."
-            $action.enabled = $false
-            Invoke-Api Put "$api/authentication/required-actions/$alias" $admin $action | Out-Null
-        }
+    $selfService = @('UPDATE_PASSWORD', 'CONFIGURE_TOTP', 'UPDATE_PROFILE', 'UPDATE_EMAIL', 'webauthn-register',
+        'webauthn-register-passwordless', 'CONFIGURE_RECOVERY_AUTHN_CODES', 'delete_credential')
+    # From the realm's list: an action that a realm imported by another Keycloak version never registered answers
+    # 404 when asked for by name, which would stop the seed. Kept in a variable so that Windows PowerShell 5.1, which
+    # returns a JSON array as one object, enumerates it in the pipeline.
+    $registered = Invoke-Api Get "$api/authentication/required-actions" $admin
+    foreach ($action in ($registered | Where-Object { $selfService -contains $_.alias -and $_.enabled })) {
+        Write-Host "Switching off Keycloak's $($action.alias) action (shared demo accounts)..."
+        $action.enabled = $false
+        Invoke-Api Put "$api/authentication/required-actions/$($action.alias)" $admin $action | Out-Null
     }
 }
 
