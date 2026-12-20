@@ -33,6 +33,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Error, Message = "Could not handle message {MessageId}; sent to the dead-letter queue")]
     public static partial void MessageDeadLettered(this ILogger logger, Exception exception, string? messageId);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Attempt {Attempt} at message {MessageId} failed; trying again")]
+    public static partial void MessageRetrying(this ILogger logger, Exception exception, string? messageId, int attempt);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Account erased: {Documents} documents and {Applications} job applications deleted")]
     public static partial void AccountErased(this ILogger logger, int documents, int applications);
 

@@ -162,7 +162,7 @@ public sealed class ClaudeDossierClassifier(
                 answer.Summary.Length > 400 ? answer.Summary[..400] : answer.Summary,
                 response.Model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             log.ClassifierUnavailable(ex, ex.GetType().Name);
             return await fallback.ClassifyAsync(request, ct);

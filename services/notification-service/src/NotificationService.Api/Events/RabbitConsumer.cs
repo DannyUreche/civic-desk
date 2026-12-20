@@ -9,8 +9,8 @@ namespace NotificationService.Api.Events;
 
 /// <summary>
 /// Consumes case events (ADR 0012) and account.erased (ADR 0023): own durable queue bound to case.# and
-/// account.erased on civicdesk.events, manual acks,
-/// failures dead-lettered (no requeue, so a poison message cannot loop). Reconnects if RabbitMQ is down.
+/// account.erased on civicdesk.events, manual acks. A failure is retried a few times (<see cref="Retry"/>), then
+/// dead-lettered (no requeue, so a poison message cannot loop). Reconnects if RabbitMQ is down.
 /// </summary>
 public sealed class RabbitConsumer(
     IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger<RabbitConsumer> log) : BackgroundService
@@ -35,7 +35,7 @@ public sealed class RabbitConsumer(
             {
                 return;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 log.BrokerUnavailable(ex);
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
@@ -91,27 +91,61 @@ public sealed class RabbitConsumer(
 
     private async Task OnMessageAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
     {
+        if (await HandleWithRetriesAsync(delivery, ct))
+        {
+            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
+        }
+        else
+        {
+            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
+        }
+    }
+
+    /// <summary>True once handled; false (dead-lettered) when the message is unreadable or still fails after the retries.</summary>
+    private async Task<bool> HandleWithRetriesAsync(BasicDeliverEventArgs delivery, CancellationToken ct)
+    {
+        var messageId = delivery.BasicProperties.MessageId;
+        Func<IServiceProvider, CancellationToken, Task> handle;
         try
         {
-            await using var scope = scopes.CreateAsyncScope();
             if (delivery.RoutingKey == "account.erased")
             {
                 var erased = JsonSerializer.Deserialize<AccountErasedMessage>(delivery.Body.Span, Json)
                     ?? throw new JsonException("Empty message");
-                await scope.ServiceProvider.GetRequiredService<AccountEraser>().EraseAsync(erased.UserId, ct);
+                handle = (services, token) => services.GetRequiredService<AccountEraser>().EraseAsync(erased.UserId, token);
             }
             else
             {
                 var message = JsonSerializer.Deserialize<CaseEventMessage>(delivery.Body.Span, Json)
                     ?? throw new JsonException("Empty message");
-                await scope.ServiceProvider.GetRequiredService<CaseEventProcessor>().HandleAsync(message, ct);
+                handle = (services, token) => services.GetRequiredService<CaseEventProcessor>().HandleAsync(message, token);
             }
-            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (JsonException ex)
         {
-            log.MessageDeadLettered(ex, delivery.BasicProperties.MessageId);
-            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
+            // An unreadable message never gets better: no retries.
+            log.MessageDeadLettered(ex, messageId);
+            return false;
         }
+
+        return await Retry.RunAsync(
+            async token =>
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await handle(scope.ServiceProvider, token);
+            },
+            Retry.Delays,
+            (ex, attempt) =>
+            {
+                if (attempt > Retry.Delays.Count)
+                {
+                    log.MessageDeadLettered(ex, messageId);
+                }
+                else
+                {
+                    log.MessageRetrying(ex, messageId, attempt);
+                }
+            },
+            ct);
     }
 }

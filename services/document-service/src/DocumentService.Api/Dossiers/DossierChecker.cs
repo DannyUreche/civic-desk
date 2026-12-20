@@ -45,7 +45,7 @@ public sealed class DossierChecker(
             var facts = new DocumentFacts(text.Text, CountPages(content, contentType), classification);
             return Evaluate(requirement, facts, applicantName, DateOnly.FromDateTime(time.GetUtcNow().Date));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             log.DossierCheckFailed(ex, requirement.Id);
             return new DossierCheck(CheckStatus.Warning, null, null, HeuristicClassifier.Name,

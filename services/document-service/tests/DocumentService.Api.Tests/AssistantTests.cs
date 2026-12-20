@@ -71,6 +71,38 @@ public sealed class ClaudeAssistantTests
     }
 
     [Fact]
+    public async Task FallsBackToTheKeywordRulesWhenTheApiTimesOut()
+    {
+        // The port accepts connections and never answers: the SDK's timeout ends the call, not the caller.
+        var hanging = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        hanging.Start();
+        try
+        {
+            var port = ((System.Net.IPEndPoint)hanging.LocalEndpoint).Port;
+            var client = new Anthropic.AnthropicClient
+            {
+                ApiKey = "test",
+                BaseUrl = $"http://127.0.0.1:{port}",
+                MaxRetries = 0,
+                Timeout = TimeSpan.FromMilliseconds(300),
+            };
+            var assistant = new ClaudeAssistant(
+                client,
+                Microsoft.Extensions.Options.Options.Create(new DocumentService.Api.Configuration.PreCheckOptions()),
+                new KeywordAssistant(),
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<ClaudeAssistant>.Instance);
+
+            var reply = await assistant.AnswerAsync("certificat de urbanism", "ro", SampleCatalog.Services, CancellationToken.None);
+
+            Assert.Equal(AssistantReply.RulesSource, reply.Source);
+        }
+        finally
+        {
+            hanging.Stop();
+        }
+    }
+
+    [Fact]
     public void PromptHoldsTheCatalogInTheAnswerLanguage()
     {
         var prompt = ClaudeAssistant.SystemPrompt("en", SampleCatalog.Services);

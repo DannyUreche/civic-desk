@@ -83,7 +83,7 @@ public sealed class DocumentAnalyzer(
                 AnalyzedAt = time.GetUtcNow(),
             };
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             log.DocumentAnalysisFailed(ex, document.Id);
             AppMetrics.DocumentsAnalyzed.WithLabels(HeuristicClassifier.Name, "failed").Inc();

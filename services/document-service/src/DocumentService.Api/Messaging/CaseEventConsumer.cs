@@ -27,8 +27,8 @@ public sealed record LocalizedName(string Ro, string En);
 public sealed record PayloadApplicant(string Id, string? Name);
 
 /// <summary>
-/// One durable queue bound to one routing key on civicdesk.events, manual acks, failures dead-lettered,
-/// reconnects when RabbitMQ is down. Each subclass handles one kind of case event.
+/// One durable queue bound to one routing key on civicdesk.events, manual acks, failures retried and then
+/// dead-lettered (<see cref="Retry"/>), reconnects when RabbitMQ is down. Each subclass handles one kind of case event.
 /// </summary>
 public abstract class CaseEventConsumer(
     IOptions<RabbitOptions> options, IServiceScopeFactory scopes, ILogger log) : BackgroundService
@@ -59,7 +59,7 @@ public abstract class CaseEventConsumer(
             {
                 return;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 log.BrokerUnavailable(ex);
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
@@ -110,19 +110,52 @@ public abstract class CaseEventConsumer(
 
     private async Task OnMessageAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
     {
-        try
+        if (await HandleWithRetriesAsync(delivery, ct))
         {
-            var payload = JsonSerializer.Deserialize<CaseEventPayload>(delivery.Body.Span, Json)
-                ?? throw new JsonException("Empty message");
-            await using var scope = scopes.CreateAsyncScope();
-            await HandleAsync(payload, scope.ServiceProvider, ct);
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        else
         {
-            log.MessageDeadLettered(ex, delivery.BasicProperties.MessageId);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
         }
+    }
+
+    /// <summary>True once handled; false (dead-lettered) when the message is unreadable or still fails after the retries.</summary>
+    private async Task<bool> HandleWithRetriesAsync(BasicDeliverEventArgs delivery, CancellationToken ct)
+    {
+        var messageId = delivery.BasicProperties.MessageId;
+        CaseEventPayload payload;
+        try
+        {
+            payload = JsonSerializer.Deserialize<CaseEventPayload>(delivery.Body.Span, Json)
+                ?? throw new JsonException("Empty message");
+        }
+        catch (JsonException ex)
+        {
+            // An unreadable message never gets better: no retries.
+            log.MessageDeadLettered(ex, messageId);
+            return false;
+        }
+
+        return await Retry.RunAsync(
+            async token =>
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await HandleAsync(payload, scope.ServiceProvider, token);
+            },
+            Retry.Delays,
+            (ex, attempt) =>
+            {
+                if (attempt > Retry.Delays.Count)
+                {
+                    log.MessageDeadLettered(ex, messageId);
+                }
+                else
+                {
+                    log.MessageRetrying(ex, messageId, attempt);
+                }
+            },
+            ct);
     }
 }
 

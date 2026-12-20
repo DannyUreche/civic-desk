@@ -25,7 +25,7 @@ public sealed class EmailDispatcher(
             {
                 await DispatchPendingAsync(stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 log.DispatchFailed(ex);
             }
@@ -60,7 +60,7 @@ public sealed class EmailDispatcher(
                 notification.EmailLastError = null;
                 sent++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 notification.EmailLastError = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message;
                 if (notification.EmailAttempts >= settings.MaxAttempts)

@@ -69,7 +69,7 @@ public sealed class ClaudeAssistant(
                 answer.Services.Where(known.Contains).Distinct().Take(KeywordAssistant.MaxSuggestions).ToList(),
                 AssistantReply.ModelSource);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             log.AssistantUnavailable(ex, ex.GetType().Name);
             return await fallback.AnswerAsync(question, language, catalog, ct);

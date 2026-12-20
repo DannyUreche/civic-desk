@@ -89,7 +89,7 @@ public sealed class ClaudeCopilotWriter(AnthropicClient client, IOptions<PreChec
             var text = JsonSerializer.Deserialize<ModelText>(json, JsonOptions) ?? throw new InvalidOperationException("Empty");
             return (Cut(text.Summary), Cut(text.Draft));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             log.CopilotUnavailable(ex, ex.GetType().Name);
             return null;
