@@ -37,6 +37,9 @@ public sealed class FakeCaseServiceClient : ICaseServiceClient
         return id;
     }
 
+    /// <summary>Moves a case on, as the workflow would (submitted, information requested...).</summary>
+    public void SetStatus(Guid caseId, string status) => _cases[caseId] = (_cases[caseId].Owner, status);
+
     public Task<CaseInfo?> GetOwnCaseAsync(Guid caseId, string accessToken, CancellationToken ct) =>
         Task.FromResult(_cases.TryGetValue(caseId, out var c) && c.Owner == accessToken
             ? new CaseInfo(caseId, c.Status, "TEST_TYPE")

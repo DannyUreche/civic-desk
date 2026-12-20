@@ -68,6 +68,31 @@ public sealed class DocumentApiTests(DocumentServiceFactory factory)
     }
 
     [Fact]
+    public async Task ARequestForInformationTakesANewFileAfterTwentySubmittedOnes()
+    {
+        var caseId = factory.Cases.NewCase("citizen-full-case");
+        using var client = factory.ClientFor("citizen-full-case", "CITIZEN");
+        for (var i = 0; i < DocumentEndpoints.MaxDocumentsPerCase; i++)
+        {
+            using var upload = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+                Form(caseId, "ID_CARD", PdfBytes, $"file{i}.pdf", "application/pdf"));
+            Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+        }
+
+        // Submitted: the files are locked and cannot be deleted. Then the clerk asks for one more document.
+        using (var locked = await client.PostAsJsonAsync(new Uri("/api/documents/lock", UriKind.Relative), new LockRequest(caseId)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, locked.StatusCode);
+        }
+
+        factory.Cases.SetStatus(caseId, "NEEDS_INFO");
+
+        using var requested = await client.PostAsync(new Uri("/api/documents", UriKind.Relative),
+            Form(caseId, "ID_CARD", PdfBytes, "requested.pdf", "application/pdf"));
+        Assert.Equal(HttpStatusCode.Created, requested.StatusCode);
+    }
+
+    [Fact]
     public async Task CitizenUploadsListsDownloadsAndDeletesADocument()
     {
         var caseId = factory.Cases.NewCase("citizen-1");

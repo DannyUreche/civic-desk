@@ -31,8 +31,9 @@ public static class DocumentEndpoints
     public const long MaxUploadBytes = 25L * 1024 * 1024;
 
     /// <summary>
-    /// Files one case may hold. Every file is stored and later read by the pre-check (OCR): without a cap one
-    /// draft could fill the storage.
+    /// Files a case may take before they are locked (at submission, or when the citizen answers a request for
+    /// information). Every file is stored and later read by the pre-check (OCR): without a cap one draft could fill
+    /// the storage. Locked files do not count, since they cannot be deleted to make room for the one a clerk asks for.
     /// </summary>
     public const int MaxDocumentsPerCase = 20;
 
@@ -102,7 +103,7 @@ public static class DocumentEndpoints
             return Invalid("file", "FILE_TOO_LARGE");
         }
 
-        if (await db.Documents.CountAsync(d => d.CaseId == caseId, ct) >= MaxDocumentsPerCase)
+        if (await db.Documents.CountAsync(d => d.CaseId == caseId && !d.Locked, ct) >= MaxDocumentsPerCase)
         {
             return Invalid("file", "TOO_MANY_DOCUMENTS");
         }
