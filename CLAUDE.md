@@ -379,7 +379,8 @@ npm run e2e        # Playwright against a running app (docker compose --profile 
   Uploads use `FileDropZone`; a dossier upload shows `AgentSteps` (only the rules the requirement has).
 - PWA (ADR 0033): `public/manifest.webmanifest`, icons in `public/icons/`, hand-written `public/sw.js` registered in
   production builds only (`src/pwa.ts`); it never caches requests with a token or non-GET; bump `VERSION` when changing it.
-  `OfflineBanner` (`useOnline`) shows when offline.
+  Once the worker controls the page, `pwa.ts` fetches the catalogue, tracking and verification chunks at idle, so they
+  open offline. `OfflineBanner` (`useOnline`) shows when offline.
 - Loading: every page but the home page is a lazy chunk (`App.tsx`); `PageFrame` (in `Layout`) shows `PageSkeleton`
   while it loads and a reload message if it fails (offline, or a deploy renamed the chunks). Tests that open a lazy page
   use `findBy`. React, the router, i18next and the OIDC client form the `framework` chunk (`vite.config.ts`), cached
