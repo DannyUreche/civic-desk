@@ -193,8 +193,16 @@ public static class DocumentEndpoints
                 extensions: new Dictionary<string, object?> { ["code"] = "DOCUMENT_LOCKED" });
         }
 
-        db.Documents.Remove(document);
-        await db.SaveChangesAsync(ct);
+        // One conditional statement: a lock that lands between the read above and here wins.
+        var deleted = await db.Documents.Where(d => d.Id == document.Id && !d.Locked).ExecuteDeleteAsync(ct);
+        if (deleted == 0)
+        {
+            return TypedResults.Problem(
+                detail: "Documents of a submitted case cannot be deleted.",
+                statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?> { ["code"] = "DOCUMENT_LOCKED" });
+        }
+
         await storage.DeleteAsync(document.ObjectKey, ct);
         return TypedResults.NoContent();
     }

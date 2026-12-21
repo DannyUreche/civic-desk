@@ -22,6 +22,12 @@ public sealed class DocumentAnalyzer(
 {
     public async Task<int> AnalyzeCaseAsync(Guid caseId, string? applicantName, CancellationToken ct)
     {
+        // case-service locks the documents over HTTP just before it commits the submission: a file uploaded in
+        // between was accepted (the case was still a draft) and would stay unlocked, so the citizen could delete it.
+        await db.Documents
+            .Where(d => d.CaseId == caseId && !d.Locked)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Locked, true), ct);
+
         var done = await db.Analyses.Where(a => a.CaseId == caseId).Select(a => a.DocumentId).ToListAsync(ct);
         var documents = await db.Documents
             .Where(d => d.CaseId == caseId && !done.Contains(d.Id))

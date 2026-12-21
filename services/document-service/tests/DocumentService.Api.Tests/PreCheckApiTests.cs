@@ -67,6 +67,18 @@ public sealed class PreCheckApiTests(DocumentServiceFactory factory)
     }
 
     [Fact]
+    public async Task TheSubmittedEventLocksAFileUploadedAfterTheLockCall()
+    {
+        // The upload passed while the case was still a draft, after case-service had called /lock.
+        var (caseId, _) = await SubmittedCaseWithIdCardAsync("citizen-pc-late", "clerk-pc-late", new { });
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var documents = await scope.ServiceProvider.GetRequiredService<DocumentsDbContext>()
+            .Documents.AsNoTracking().Where(d => d.CaseId == caseId).ToListAsync();
+        Assert.All(documents, d => Assert.True(d.Locked));
+    }
+
+    [Fact]
     public async Task AnalyzingTwiceChangesNothing()
     {
         var (caseId, _) = await SubmittedCaseWithIdCardAsync("citizen-pc-4", "clerk-pc-4", new { });
