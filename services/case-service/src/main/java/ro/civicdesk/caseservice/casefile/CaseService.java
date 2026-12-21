@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import ro.civicdesk.caseservice.audit.Actor;
 import ro.civicdesk.caseservice.casefile.CaseDtos.CaseDetail;
@@ -58,12 +59,14 @@ public class CaseService {
     private final PasswordEncoder passwordEncoder;
     private final JsonMapper jsonMapper;
     private final Clock clock;
+    private final TransactionTemplate transactions;
+    private final TransactionTemplate reads;
 
     public CaseService(CaseFileRepository cases, CaseEventRepository events, CaseHistory history,
             CaseWorkflow workflow, RequestTypeRepository requestTypes,
             RequestTypeService requestTypeService, FormDataValidator formDataValidator, DocumentClient documentClient,
             RegistrationNumberGenerator registrationNumbers, AccessCodeGenerator accessCodes,
-            PasswordEncoder passwordEncoder, JsonMapper jsonMapper, Clock clock) {
+            PasswordEncoder passwordEncoder, JsonMapper jsonMapper, Clock clock, TransactionTemplate transactions) {
         this.cases = cases;
         this.events = events;
         this.history = history;
@@ -77,6 +80,9 @@ public class CaseService {
         this.passwordEncoder = passwordEncoder;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+        this.transactions = transactions;
+        this.reads = new TransactionTemplate(transactions.getTransactionManager());
+        this.reads.setReadOnly(true);
     }
 
     @Transactional
@@ -116,74 +122,124 @@ public class CaseService {
 
     /**
      * Validates everything, then assigns the registration number as the last database step
-     * (keeps the counter row lock short, see ADR 0005).
+     * (keeps the counter row lock short, see ADR 0005). The calls to document-service and BCrypt run outside any
+     * transaction, so a slow document-service does not hold database connections; the final transaction checks the
+     * case again, as it may have changed meanwhile.
      */
-    @Transactional
     public SubmitResponse submit(CurrentUser user, UUID caseId) {
-        CaseFile c = ownCase(user, caseId);
+        Draft draft = reads.execute(tx -> {
+            CaseFile c = ownCase(user, caseId);
+            if (c.getStatus() != CaseStatus.DRAFT) {
+                throw new ConflictException("NOT_A_DRAFT", "The case was already submitted");
+            }
+            RequestType t = requestTypeOf(c);
+            return new Draft(t, formErrors(c.getFormData(), t), c.requiresPayment() && !c.isPaid());
+        });
+        // Form errors and missing documents are reported in one answer.
+        List<FieldError> errors = new ArrayList<>(draft.formErrors());
+        errors.addAll(missingDocuments(draft.type(), caseId, user.accessToken()));
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+        if (draft.unpaid()) {
+            throw new ConflictException("PAYMENT_REQUIRED", "The fee must be paid before submission");
+        }
+
+        String accessCode = accessCodes.generate();
+        String accessCodeHash = passwordEncoder.encode(accessCode);
+        documentClient.lockCase(caseId, user.accessToken());
+
+        return transactions.execute(tx -> {
+            CaseFile c = ownCase(user, caseId);
+            RequestType current = requestTypeOf(c);
+            submittable(c, current);
+            Instant now = clock.instant();
+            Instant slaDueAt = now.plus(Duration.ofDays(current.getSlaDays()));
+            String registrationNumber = registrationNumbers.next();
+            c.submit(registrationNumber, accessCodeHash, slaDueAt, current.isRequiresApproval(), now);
+            cases.saveAndFlush(c);
+            record(c, CaseEvent.Type.SUBMITTED, CaseStatus.DRAFT, user, "Registration number " + registrationNumber, now);
+
+            // Same transaction: if the process cannot start, the submission (and its number) rolls back.
+            c.attachProcess(workflow.start(c, current));
+            return new SubmitResponse(c.getId(), registrationNumber, accessCode, slaDueAt);
+        });
+    }
+
+    private record Draft(RequestType type, List<FieldError> formErrors, boolean unpaid) {
+    }
+
+    private List<FieldError> formErrors(String formData, RequestType type) {
+        return formDataValidator.validate(requestTypeService.formSchemaOf(type), jsonMapper.readTree(formData));
+    }
+
+    /** The checks again, in the final transaction: the draft may have changed during the calls to document-service. */
+    private void submittable(CaseFile c, RequestType type) {
         if (c.getStatus() != CaseStatus.DRAFT) {
             throw new ConflictException("NOT_A_DRAFT", "The case was already submitted");
         }
-        RequestType type = requestTypeOf(c);
-
-        List<FieldError> errors = new ArrayList<>(
-                formDataValidator.validate(requestTypeService.formSchemaOf(type), jsonMapper.readTree(c.getFormData())));
-        errors.addAll(missingDocuments(type, c.getId(), user.accessToken()));
+        List<FieldError> errors = formErrors(c.getFormData(), type);
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
         if (c.requiresPayment() && !c.isPaid()) {
             throw new ConflictException("PAYMENT_REQUIRED", "The fee must be paid before submission");
         }
-
-        Instant now = clock.instant();
-        String accessCode = accessCodes.generate();
-        Instant slaDueAt = now.plus(Duration.ofDays(type.getSlaDays()));
-        // Slow work first, while no lock is held (ADR 0005): every submission waits for the counter row until
-        // the previous one commits. BCrypt takes tens of milliseconds by design, the document lock is an HTTP call.
-        String accessCodeHash = passwordEncoder.encode(accessCode);
-        documentClient.lockCase(c.getId(), user.accessToken());
-
-        String registrationNumber = registrationNumbers.next();
-        c.submit(registrationNumber, accessCodeHash, slaDueAt, type.isRequiresApproval(), now);
-        cases.saveAndFlush(c);
-        record(c, CaseEvent.Type.SUBMITTED, CaseStatus.DRAFT, user, "Registration number " + registrationNumber, now);
-
-        // Same transaction: if the process cannot start, the submission (and its number) rolls back.
-        c.attachProcess(workflow.start(c, type));
-        return new SubmitResponse(c.getId(), registrationNumber, accessCode, slaDueAt);
     }
 
     /**
      * The citizen answers a NEEDS_INFO request: optional corrected form data, new documents already
      * uploaded to document-service, and a message. The case goes back to the same clerk.
      */
-    @Transactional
     public CaseDetail respondToInfoRequest(CurrentUser user, UUID caseId, String message, JsonNode formData) {
-        CaseFile c = ownCase(user, caseId);
-        if (c.getStatus() != CaseStatus.NEEDS_INFO) {
-            throw new ConflictException("INVALID_TRANSITION", "The case is not waiting for information");
-        }
-        RequestType type = requestTypeOf(c);
-        String text = requireMessage(message);
-        Instant now = clock.instant();
-        if (formData != null && !formData.isNull()) {
-            c.replaceFormData(toJson(formData), now);
-        }
-
-        List<FieldError> errors = new ArrayList<>(
-                formDataValidator.validate(requestTypeService.formSchemaOf(type), jsonMapper.readTree(c.getFormData())));
-        errors.addAll(missingDocuments(type, c.getId(), user.accessToken()));
+        // As in submit: the calls to document-service run outside any transaction.
+        Answer answer = reads.execute(tx -> {
+            CaseFile c = ownCase(user, caseId);
+            if (c.getStatus() != CaseStatus.NEEDS_INFO) {
+                throw new ConflictException("INVALID_TRANSITION", "The case is not waiting for information");
+            }
+            String checked = requireMessage(message);
+            String data = formData != null && !formData.isNull() ? toJson(formData) : null;
+            RequestType t = requestTypeOf(c);
+            return new Answer(t, checked, data, formErrors(data != null ? data : c.getFormData(), t));
+        });
+        String text = answer.text();
+        String newFormData = answer.formData();
+        List<FieldError> errors = new ArrayList<>(answer.formErrors());
+        errors.addAll(missingDocuments(answer.type(), caseId, user.accessToken()));
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
+        documentClient.lockCase(caseId, user.accessToken());
 
-        c.provideInfo(now);
-        record(c, CaseEvent.Type.INFO_PROVIDED, CaseStatus.NEEDS_INFO, user, text, now);
-        workflow.completeProvideInfo(c);
-        cases.saveAndFlush(c);
-        documentClient.lockCase(c.getId(), user.accessToken());
-        return toDetail(c, type);
+        return transactions.execute(tx -> {
+            CaseFile c = ownCase(user, caseId);
+            RequestType current = requestTypeOf(c);
+            answerable(c, current, newFormData);
+            Instant now = clock.instant();
+            if (newFormData != null) {
+                c.replaceFormData(newFormData, now);
+            }
+            c.provideInfo(now);
+            record(c, CaseEvent.Type.INFO_PROVIDED, CaseStatus.NEEDS_INFO, user, text, now);
+            workflow.completeProvideInfo(c);
+            cases.saveAndFlush(c);
+            return toDetail(c, current);
+        });
+    }
+
+    private record Answer(RequestType type, String text, String formData, List<FieldError> formErrors) {
+    }
+
+    /** Throws unless the case waits for information and the answer (new form data, if any) is complete. */
+    private void answerable(CaseFile c, RequestType type, String newFormData) {
+        if (c.getStatus() != CaseStatus.NEEDS_INFO) {
+            throw new ConflictException("INVALID_TRANSITION", "The case is not waiting for information");
+        }
+        List<FieldError> errors = formErrors(newFormData != null ? newFormData : c.getFormData(), type);
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
     }
 
     /** Free-text messages between clerk and citizen: required, trimmed, bounded. */

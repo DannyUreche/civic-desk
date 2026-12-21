@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import ro.civicdesk.caseservice.common.ApiExceptions.NotFoundException;
 import ro.civicdesk.caseservice.common.ApiExceptions.TooManyRequestsException;
@@ -66,7 +65,10 @@ public class PublicTrackingService {
             List<PublicStep> steps) {
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Not one transaction: each read takes its own, so no database connection waits while BCrypt checks the code
+     * (tens of milliseconds by design) and slow guesses cannot drain the pool.
+     */
     public PublicCaseStatus track(TrackRequest request, String clientAddress) {
         String number = normalize(request.registrationNumber());
         String code = normalize(request.accessCode());
