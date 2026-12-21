@@ -120,6 +120,11 @@ public class AppointmentService {
     }
 
     private UUID insert(CurrentUser citizen, BookingRequest request, String topic) {
+        // One booking per citizen at a time, until this transaction ends: parallel requests would all count
+        // fewer than the limit before any of them inserted.
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext('appointment:' || :me))")
+                .param("me", citizen.id())
+                .query((rs, n) -> 0).list();
         int upcoming = jdbc.sql("""
                         SELECT count(*) FROM appointment
                         WHERE citizen_id = :me AND status = 'BOOKED' AND starts_at > :now

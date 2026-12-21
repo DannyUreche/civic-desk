@@ -120,6 +120,26 @@ class AppointmentTests extends CaseTestSupport {
     }
 
     @Test
+    void parallelBookingsOfOneCitizenStopAtTheLimit() throws Exception {
+        RequestPostProcessor citizen = user("citizen.hoarder", "CITIZEN");
+        LocalDate friday = day(DayOfWeek.FRIDAY);
+        List<Callable<MvcResult>> attempts = new ArrayList<>();
+        for (int hour = 9; hour < 16; hour++) {
+            String startsAt = at(friday, hour, 0);
+            attempts.add(() -> book(citizen, "TAX", startsAt, "").andReturn());
+        }
+        List<Integer> statuses = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(attempts.size())) {
+            for (Future<MvcResult> result : pool.invokeAll(attempts)) {
+                statuses.add(result.get().getResponse().getStatus());
+            }
+        }
+
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(3);
+        assertThat(statuses).filteredOn(s -> s == 409).hasSize(attempts.size() - 3);
+    }
+
+    @Test
     void onlyOpenSlotsOfKnownDepartmentsAndOwnRequestsCanBeBooked() throws Exception {
         RequestPostProcessor citizen = user("citizen.appt4", "CITIZEN");
         LocalDate thursday = day(DayOfWeek.THURSDAY);
