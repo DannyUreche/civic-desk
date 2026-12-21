@@ -97,6 +97,9 @@ civicdesk:
     url: ${DOCUMENT_SERVICE_URL:http://localhost:8082}
   account-erasure:
     enabled: ${ACCOUNT_ERASURE_ENABLED:true}   # off in the public demo, whose accounts are shared (ADR 0023)
+  # Home page totals, issue map and open data are the same for every visitor (no personal data): computed at most
+  # once per this interval.
+  public-cache-ttl: PT30S
   outbox:
     publish-interval: ${OUTBOX_PUBLISH_INTERVAL:PT2S}   # ADR 0011
     # Published events are deleted after this: they carry the applicant's name and e-mail address.

@@ -22,7 +22,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  */
 // Background jobs are off: tests trigger them explicitly. MockMvc reaches only the main context, so the actuator
 // (health, metrics) stays on it instead of its own port.
-@SpringBootTest(properties = {"civicdesk.scheduling.enabled=false", "management.server.port="})
+@SpringBootTest(properties = {"civicdesk.scheduling.enabled=false", "civicdesk.public-cache-ttl=PT0S", "management.server.port="})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
