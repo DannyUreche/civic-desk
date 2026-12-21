@@ -135,8 +135,9 @@ docker compose --profile app --profile loadtest run --rm k6 run --tag testid=x /
 
 - Run from PowerShell (Git Bash rewrites `/loadtest/...`). Tokens are fetched once in `setup()`: parallel logins
   to one account trip Keycloak's brute-force guard. `submit.js` creates real requests.
-- Submit path: keep slow work (BCrypt, HTTP calls) before `registrationNumbers.next()`; the counter row stays
-  locked until commit (ADR 0005), so anything after it serializes every submission.
+- Submit path: slow work (BCrypt, HTTP calls) runs outside any transaction, so it holds no pooled connection; the
+  final transaction checks the draft again and takes `registrationNumbers.next()` last: the counter row stays locked
+  until commit (ADR 0005), so anything after it serializes every submission. The info response works the same way.
 
 ### Kubernetes (k3d, ADR 0016)
 
@@ -217,6 +218,8 @@ cd services\case-service
   `AuditLog.append` inside the business transaction. `/api/admin/audit` and `/api/admin/audit/verify`.
 - Statistics: `GET /api/public/stats` (totals for the home page, no personal data) and `GET /api/back-office/stats`
   (clerk dashboard, token's departments only; submissions per day for 14 days), `StatsService` (plain SQL).
+  The public totals, the issue map and the open data are cached `civicdesk.public-cache-ttl` (30 s; tests: 0) by
+  `PublicCache`.
   `GET /api/public/issue-map`: submitted public issue reports of the last year (category, coordinates rounded to
   4 decimals, solved or not, date, citizens it stands for); never the description, address, number or reporter.
 - Process analytics (ADR 0032, `analytics/ProcessAnalytics`): `GET /api/back-office/analytics?days=30|90|365` (heads only,
@@ -237,7 +240,8 @@ cd services\case-service
   `account/delete-account`; `seed-demo.ps1` adds both to older imports, `-DisableAccountDeletion` in the demo).
 - Counter appointments (ADR 0029, package `appointment`): `GET /api/public/appointments/days` (open days; the page never
   computes holidays itself), `GET /api/public/appointments/slots?department&date`,
-  `/api/appointments` (CITIZEN: book, list, `POST /{id}/cancel`; max 3 upcoming), `GET /api/back-office/appointments?date`.
+  `/api/appointments` (CITIZEN: book, list, `POST /{id}/cancel`; max 3 upcoming, one booking per citizen at a time
+  through an advisory lock), `GET /api/back-office/appointments?date`.
   Slots are computed (`AppointmentSchedule`: working days minus `PublicHolidays`, 09:00-16:00 Romanian time, 1 h to
   30 days ahead, `civicdesk.appointments.desks` per department); a partial unique index makes double booking impossible
   (`SLOT_FULL`, `ALREADY_BOOKED`). Frontend: `/appointments` (citizen), `/counter` (clerks).
@@ -338,7 +342,8 @@ dotnet run --project src\DocumentService.Api   # :8082 (notification-service: :8
   Server-Sent Events stream of the user's new notifications (ids only; `LiveFeed`, published after commit, per instance),
   read with fetch + Authorization header; it ends when the token expires (a token already past it gets 401), and a user
   holds at most 10 streams (429). Frontend: `LiveUpdates` (one connection per tab, toast; waits before reconnecting
-  when a stream ends within 5 s), pages call `useLiveReload(caseId, reload)`. Never wait for `networkidle` in Playwright: the stream stays open. A notification addressed to a
+  when a stream ends within 5 s), pages call `useLiveReload(caseId, reload)`;
+  the bell polls only every 5 minutes as a fallback. Never wait for `networkidle` in Playwright: the stream stays open. A notification addressed to a
   department + role is visible to users with both; read state is per user. Migrations live in
   `Notifications\Migrations`.
 

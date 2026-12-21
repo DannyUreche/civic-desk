@@ -40,4 +40,6 @@ abandoned drafts do not consume numbers.
 
 - Submissions are serialized per year only for the short counter update (fine for a city hall's
   volume; a very high-traffic system would prefer a sequence and accept gaps).
-- The counter must be updated as late as possible in the submit transaction to keep the lock short.
+- The counter must be updated as late as possible in the submit transaction to keep the lock short. BCrypt and the
+  calls to document-service run before that transaction, outside any, so they hold neither the lock nor a pooled
+  connection; the transaction then checks the draft again, as it may have changed meanwhile.
