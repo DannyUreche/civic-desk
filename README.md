@@ -105,20 +105,75 @@ candidate in plain words what is wrong.
 
 ## Screenshots
 
+Taken from the seeded demo by a Playwright script ([screenshots.spec.ts](frontend/e2e/screenshots.spec.ts)), so they show the current build.
+
+**Citizens**
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/back-office-case.png" alt="A request under review with the copilot panel"><br><sub>Clerk: a request with the copilot</sub></td>
-    <td width="50%"><img src="docs/screenshots/citizen.png" alt="A citizen's list of requests in every state"><br><sub>Citizen: my requests</sub></td>
+    <td width="50%"><img src="docs/screenshots/citizen.png" alt="A citizen's requests in every state"><br><sub>My requests, in every state</sub></td>
+    <td width="50%"><img src="docs/screenshots/wizard.png" alt="The new request wizard"><br><sub>A new request: the form is built from data</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/back-office.png" alt="Clerk dashboard with a chart of submissions"><br><sub>Clerk: dashboard</sub></td>
-    <td width="50%"><img src="docs/screenshots/issue-map.png" alt="Map of reported issues"><br><sub>Public map of reported issues</sub></td>
+    <td width="50%"><img src="docs/screenshots/dossier-agent.png" alt="A job application checked by the agent"><br><sub>A job file: the agent checks every document</sub></td>
+    <td width="50%"><img src="docs/screenshots/citizen-certificate.png" alt="An approved request with its certificate"><br><sub>Approved: the signed certificate and its code</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/appointments.png" alt="Booking a counter visit"><br><sub>Counter appointments</sub></td>
-    <td width="50%"><img src="docs/screenshots/home-dark.png" alt="Home page in the dark theme"><br><sub>Dark theme</sub></td>
+    <td width="50%"><img src="docs/screenshots/notifications.png" alt="The notification inbox"><br><sub>Notifications, delivered live</sub></td>
+    <td width="50%"><img src="docs/screenshots/appointments.png" alt="Booking a counter visit"><br><sub>Booking a visit at the counter</sub></td>
   </tr>
 </table>
+
+**Clerks and heads of department**
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/back-office-case.png" alt="A request under review with the copilot"><br><sub>A request under review: the copilot lists what to check</sub></td>
+    <td width="50%"><img src="docs/screenshots/back-office.png" alt="The clerk's dashboard"><br><sub>The department's dashboard</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/analytics.png" alt="Where requests wait"><br><sub>Process analytics: where requests wait</sub></td>
+    <td width="50%"><img src="docs/screenshots/audit.png" alt="The audit log, checked intact"><br><sub>The hash-chained audit log, checked in one click</sub></td>
+  </tr>
+</table>
+
+**Public pages and trust**
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/verify.png" alt="A verified certificate with its signer"><br><sub>Anyone can verify a certificate and its signature</sub></td>
+    <td width="50%"><img src="docs/screenshots/assistant.png" alt="The assistant suggesting a service"><br><sub>The assistant picks the right service</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/issue-map.png" alt="Map of reported issues"><br><sub>Reported issues on the map</sub></td>
+    <td width="50%"><img src="docs/screenshots/transparency.png" alt="Open data and audit anchors"><br><sub>Open data and the public audit anchors</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="The home page"><br><sub>The home page</sub></td>
+    <td width="50%"><img src="docs/screenshots/dossiers.png" alt="Published jobs"><br><sub>Jobs with their document requirements</sub></td>
+  </tr>
+</table>
+
+**Administration, dark theme and phone**
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-request-types.png" alt="Request types edited by an administrator"><br><sub>Services are data, edited by an administrator</sub></td>
+    <td width="50%"><img src="docs/screenshots/employer.png" alt="The employer's dossiers"><br><sub>An employer's hiring dossiers</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/command-palette.png" alt="The command palette"><br><sub>Ctrl+K: pages, actions and registration numbers</sub></td>
+    <td width="50%"><img src="docs/screenshots/issue-map-dark.png" alt="The issue map in the dark theme"><br><sub>Dark theme</sub></td>
+  </tr>
+</table>
+
+<p>
+  <img src="docs/screenshots/mobile-home.png" alt="The home page on a phone" width="260">
+  &nbsp;
+  <img src="docs/screenshots/mobile-services.png" alt="The services on a phone" width="260">
+  &nbsp;
+  <img src="docs/screenshots/home-dark.png" alt="The home page in the dark theme" width="420">
+</p>
 
 ## Architecture
 
