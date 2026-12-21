@@ -4,9 +4,10 @@ import { Link } from 'react-router'
 import { fetchUnreadCount, NOTIFICATIONS_CHANGED } from '../api/notificationApi'
 import { useAccessToken } from '../auth/useAccessToken'
 
-const POLL_MS = 30_000
+/** A fallback only: the live stream (LiveUpdates) refreshes the count as soon as a notification arrives. */
+const POLL_MS = 300_000
 
-/** Link to the inbox with the unread count, polled every 30 s and refreshed after read changes. */
+/** Link to the inbox with the unread count, refreshed by the live stream, after read changes and every 5 minutes. */
 export function NotificationBell() {
   const { t } = useTranslation()
   const token = useAccessToken()
@@ -15,9 +16,14 @@ export function NotificationBell() {
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
+    let latest = 0
     const load = () => {
+      // Answers can arrive out of order (a slow poll after a quick refresh): only the newest request sets the count.
+      const request = ++latest
       fetchUnreadCount(token, controller.signal)
-        .then(setCount)
+        .then((value) => {
+          if (request === latest) setCount(value)
+        })
         .catch(() => {
           // The bell is a hint: if notification-service is down the rest of the app keeps working.
         })
