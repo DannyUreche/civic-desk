@@ -292,7 +292,17 @@ Prerequisite: Docker Desktop. Copy the settings file once and change the passwor
 Copy-Item .env.example .env
 ```
 
-**Everything in Docker** (no JDK, .NET or Node needed):
+**The quickest look: the demo** on http://localhost:8088, with a button per role on the home page (no JDK, .NET or Node needed):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app up -d --build --wait
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app --profile seed run --rm demo-seed   # first time only
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile app down                               # when done; data is kept
+```
+
+Later starts need only the first line, without `--build`. Add `-v` to `down` to start again from empty.
+
+**Everything in Docker, development ports** (no JDK, .NET or Node needed):
 
 ```powershell
 docker compose --profile app up -d --build --wait     # infrastructure + the four application images
