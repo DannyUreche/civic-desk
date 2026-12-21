@@ -2,8 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DocumentService.Api.Documents;
 using DocumentService.Api.Dossiers;
 using DocumentService.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DocumentService.Api.Tests;
 
@@ -125,6 +128,35 @@ public sealed class DossierApiTests(DocumentServiceFactory factory)
         Assert.Equal("OK", Assert.Single(replaced.Items).State);
         Assert.Equal(HttpStatusCode.OK, again.StatusCode);
         Assert.Equal(application.Id, (await again.Content.ReadFromJsonAsync<ApplicationResponse>())!.Id);
+    }
+
+    [Fact]
+    public async Task ApplyingAndUploadingSeveralTimesAtOnceKeepsOneApplicationAndOneFile()
+    {
+        // A double click on "apply" or on the upload button.
+        using var employer = Employer("employer-d9");
+        var dossier = await CreateAsync(employer, Input(Medical));
+        await PublishAsync(employer, dossier.Id);
+        using var candidate = Candidate("citizen-d9", "Ion Popescu");
+
+        var applies = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
+            candidate.PostAsJsonAsync(new Uri("/api/dossier-applications", UriKind.Relative), new ApplyRequest(dossier.Code))));
+        Assert.All(applies, r => Assert.True(r.IsSuccessStatusCode, r.StatusCode.ToString()));
+        var ids = await Task.WhenAll(applies.Select(async r => (await r.Content.ReadFromJsonAsync<ApplicationResponse>())!.Id));
+        var applicationId = Assert.Single(ids.Distinct());
+
+        factory.Ocr.Text = $"ADEVERINTA MEDICALA\nApt de munca\nData: {D(Today.AddDays(-3))}";
+        var uploads = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
+            PostFileAsync(candidate, applicationId, Requirement(dossier, Medical))));
+        Assert.All(uploads, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DocumentsDbContext>();
+        Assert.Equal(1, await db.Files.CountAsync(f => f.ApplicationId == applicationId));
+        foreach (var response in applies.Concat(uploads))
+        {
+            response.Dispose();
+        }
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using DocumentService.Api.Documents;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DocumentService.Api.Dossiers;
 
@@ -277,7 +278,19 @@ public static class DossierEndpoints
             CreatedAt = time.GetUtcNow(),
         };
         db.Applications.Add(application);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // "Apply" twice at once (a double click): the other request created it, answer with that one.
+            db.ChangeTracker.Clear();
+            var created = await db.Applications.Include(a => a.Files)
+                .FirstAsync(a => a.DossierId == dossier.Id && a.ApplicantId == applicant, ct);
+            return TypedResults.Ok(View(dossier, created, today));
+        }
+
         return TypedResults.Created($"/api/dossier-applications/{application.Id}", View(dossier, application, today));
     }
 
@@ -330,7 +343,8 @@ public static class DossierEndpoints
 
         await using var buffer = new MemoryStream((int)file.Length);
         await file.CopyToAsync(buffer, ct);
-        var content = buffer.ToArray();
+        // The buffer was sized to the file: its array is the content, no second copy of up to 10 MB.
+        var content = buffer.Length == buffer.Capacity ? buffer.GetBuffer() : buffer.ToArray();
         var contentType = FileSignature.Detect(content.AsSpan(0, Math.Min(content.Length, FileSignature.HeaderLength)));
         if (contentType is null || !AcceptedTypes.Contains(contentType))
         {
@@ -359,10 +373,38 @@ public static class DossierEndpoints
         };
 
         await storage.PutAsync(stored.ObjectKey, new MemoryStream(content), contentType, ct);
-        var replaced = application.Files.Where(f => f.RequirementId == requirement.Id).ToList();
-        db.Files.RemoveRange(replaced);
-        db.Files.Add(stored);
-        await db.SaveChangesAsync(ct);
+        List<DossierFile> replaced;
+        try
+        {
+            // The uploads of one application are saved one at a time, under its row lock: two at once for the same
+            // requirement both replaced the old file and the second failed on the unique index, and a submit that
+            // landed after the check above must win. The slow check of the file ran before, without the lock.
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var status = await db.Database
+                .SqlQuery<string>($"SELECT status AS \"Value\" FROM dossier_application WHERE id = {application.Id} FOR UPDATE")
+                .SingleAsync(ct);
+            application.Status = Enum.Parse<ApplicationStatus>(status);
+            if (EditBlocked(dossier, application, today) is { } nowBlocked)
+            {
+                await storage.DeleteAsync(stored.ObjectKey, ct);
+                return nowBlocked;
+            }
+
+            replaced = await db.Files
+                .Where(f => f.ApplicationId == application.Id && f.RequirementId == requirement.Id)
+                .ToListAsync(ct);
+            db.Files.RemoveRange(replaced);
+            db.Files.Add(stored);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch
+        {
+            // Nothing refers to the new object: remove it instead of leaving it in the bucket.
+            await storage.DeleteAsync(stored.ObjectKey, CancellationToken.None);
+            throw;
+        }
+
         foreach (var old in replaced)
         {
             await storage.DeleteAsync(old.ObjectKey, ct);
