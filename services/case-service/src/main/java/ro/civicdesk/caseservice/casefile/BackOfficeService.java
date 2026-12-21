@@ -74,7 +74,7 @@ public class BackOfficeService {
         Page<CaseFile> result = switch (scope) {
             case UNASSIGNED -> cases.findForDepartments(user.departments(), Set.of(CaseStatus.IN_REVIEW), true,
                     byDueDate);
-            case MINE -> cases.findByAssigneeIdAndStatusIn(user.id(),
+            case MINE -> cases.findByAssigneeIdAndDepartmentInAndStatusIn(user.id(), user.departments(),
                     Set.of(CaseStatus.IN_REVIEW, CaseStatus.NEEDS_INFO), byDueDate);
             case APPROVALS -> cases.findForDepartments(user.departments(), Set.of(CaseStatus.PENDING_APPROVAL),
                     false, byDueDate);

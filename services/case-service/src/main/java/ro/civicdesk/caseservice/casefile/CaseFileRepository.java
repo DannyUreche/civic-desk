@@ -27,7 +27,9 @@ interface CaseFileRepository extends JpaRepository<CaseFile, UUID> {
             @Param("statuses") Collection<CaseStatus> statuses, @Param("unassignedOnly") boolean unassignedOnly,
             Pageable pageable);
 
-    Page<CaseFile> findByAssigneeIdAndStatusIn(String assigneeId, Collection<CaseStatus> statuses, Pageable pageable);
+    /** The clerk's own cases, only in the departments the token carries now (a moved clerk loses the old ones). */
+    Page<CaseFile> findByAssigneeIdAndDepartmentInAndStatusIn(String assigneeId, Collection<String> departments,
+            Collection<CaseStatus> statuses, Pageable pageable);
 
     /**
      * Open cases past their due date that are not yet marked. SKIP LOCKED lets several service

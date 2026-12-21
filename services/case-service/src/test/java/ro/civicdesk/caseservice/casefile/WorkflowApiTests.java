@@ -85,6 +85,10 @@ class WorkflowApiTests extends CaseTestSupport {
                 .andExpect(jsonPath("$.status").value("IN_REVIEW"));
         mockMvc.perform(get("/api/back-office/cases").param("scope", "MINE").with(clerk))
                 .andExpect(jsonPath("$.items[*].id", hasItem(id.toString())));
+        // Moved to another department, the clerk no longer sees the case in their list.
+        mockMvc.perform(get("/api/back-office/cases").param("scope", "MINE")
+                        .with(staff("clerk.urbanism", "TAX", "CLERK")))
+                .andExpect(jsonPath("$.items[*].id", not(hasItem(id.toString()))));
 
         // The clerk proposes; an ordinary clerk cannot approve, a head of department can.
         action(post("/api/back-office/cases/{id}/decision", id), clerk, "{\"decision\": \"APPROVE\"}")
