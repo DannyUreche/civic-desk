@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DocumentService.Api.Cases;
 
@@ -57,7 +58,7 @@ public interface ICaseServiceClient
 /// Calls case-service with the citizen's own token, so case-service applies its own ownership rules:
 /// a citizen cannot attach files to somebody else's case.
 /// </summary>
-public sealed class HttpCaseServiceClient(HttpClient http) : ICaseServiceClient
+public sealed class HttpCaseServiceClient(HttpClient http, IMemoryCache? cache = null) : ICaseServiceClient
 {
     public async Task<CaseInfo?> GetOwnCaseAsync(Guid caseId, string accessToken, CancellationToken ct)
     {
@@ -73,7 +74,22 @@ public sealed class HttpCaseServiceClient(HttpClient http) : ICaseServiceClient
         return await response.Content.ReadFromJsonAsync<CaseInfo>(ct);
     }
 
+    /// <summary>Rules change only when an administrator edits the service: kept a minute, not asked on every upload.</summary>
     public async Task<IReadOnlyList<RequiredDocumentRule>> GetDocumentRulesAsync(string requestTypeCode, CancellationToken ct)
+    {
+        if (cache is null)
+        {
+            return await FetchDocumentRulesAsync(requestTypeCode, ct);
+        }
+
+        return await cache.GetOrCreateAsync(("document-rules", requestTypeCode), entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            return FetchDocumentRulesAsync(requestTypeCode, ct);
+        }) ?? [];
+    }
+
+    private async Task<IReadOnlyList<RequiredDocumentRule>> FetchDocumentRulesAsync(string requestTypeCode, CancellationToken ct)
     {
         var type = await http.GetFromJsonAsync<RequestTypeDocuments>(
             new Uri($"/api/public/request-types/{Uri.EscapeDataString(requestTypeCode)}", UriKind.Relative), ct);

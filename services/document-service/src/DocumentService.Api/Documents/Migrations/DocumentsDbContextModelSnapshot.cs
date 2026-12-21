@@ -184,6 +184,8 @@ namespace DocumentService.Api.Documents.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OwnerId");
+
                     b.HasIndex("CaseId", "OwnerId");
 
                     b.ToTable("document", (string)null);

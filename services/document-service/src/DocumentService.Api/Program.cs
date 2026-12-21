@@ -168,6 +168,7 @@ builder.Services.AddRateLimiter(o => o.OnRejected = (context, _) => new ValueTas
     .ExecuteAsync(context.HttpContext)));
 
 // --- case-service client ---
+builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<ICaseServiceClient, HttpCaseServiceClient>((sp, http) =>
 {
     http.BaseAddress = new Uri(sp.GetRequiredService<IOptions<CaseServiceOptions>>().Value.BaseUrl);

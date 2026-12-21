@@ -36,6 +36,8 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
             entity.Property(d => d.Locked).HasColumnName("locked");
             entity.Property(d => d.UploadedAt).HasColumnName("uploaded_at");
             entity.HasIndex(d => new { d.CaseId, d.OwnerId });
+            // Export and account erasure look a citizen's documents up without a case.
+            entity.HasIndex(d => d.OwnerId);
         });
 
         modelBuilder.Entity<DocumentAnalysis>(entity =>
